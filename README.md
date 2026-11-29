@@ -4,6 +4,8 @@
 
 # NeoTalkie
 
+[![E2E by Midscene](https://badge.midscenejs.com/by-midscene)](https://www.midscenejs.com/)
+
 **把一台不到 300 元的安卓对讲机，变成开箱即用、可自由魔改的 AI 硬件——尤其为语音交互而生。**
 
 > An open-source, pixel-styled device software suite that turns an off-the-shelf Android walkie-talkie into a genuinely fun, voice-first hackable AI hardware platform.
