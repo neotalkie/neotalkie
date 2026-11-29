@@ -1,0 +1,159 @@
+cases:
+  - name: 完整一轮与长文翻行
+    steps:
+      - talk.step: {"action": {"type": "setup", "channels": 3}, "expect": {"phase": "idle", "channel": "默认频道", "hasContext": false}}
+      - recordToReport: ready
+      - talk.step: {"action": {"type": "ptt", "down": true}, "expect": {"phase": "listening", "recording": true}}
+      - recordToReport: listening · 按住 PTT
+      - talk.step: {"action": {"type": "event", "event": "level"}, "expect": {"phase": "listening"}}
+      - recordToReport: meter-50 · 讲话电平
+      - aiAssert: 画面显示正在听的提示，并且没有显示测试识别原文。
+      - talk.step: {"action": {"type": "ptt", "down": false}, "expect": {"phase": "recognizing", "recording": false}}
+      - recordToReport: recognizing · 松开 PTT
+      - talk.step: {"action": {"type": "event", "event": "recognitionDone"}, "expect": {"phase": "thinking"}}
+      - recordToReport: thinking · 已识别并开始思考
+      - aiAssert: 画面出现思考中的提示，没有显示测试识别原文。
+      - talk.step: {"action": {"type": "event", "event": "search"}, "expect": {"phase": "searching"}}
+      - recordToReport: searching · 联网查询
+      - aiAssert: 画面显示联网查询的状态提示。
+      - talk.step: {"action": {"type": "event", "event": "synthesis"}, "expect": {"phase": "synthesizing"}}
+      - recordToReport: synthesizing · 语音合成
+      - talk.step: {"action": {"type": "event", "event": "reply"}, "expect": {"phase": "speaking"}}
+      - recordToReport: long-answer · 长回答首屏
+      - aiAssert: 画面正文出现第一段山路内容，没有显示测试识别原文。
+      - talk.step: {"action": {"type": "key", "key": "DPAD_UP"}, "expect": {"phase": "speaking", "scrolled": false}}
+      - recordToReport: long-answer · 首行向上仍在首屏
+      - talk.step: {"action": {"type": "key", "key": "DPAD_DOWN"}, "expect": {"phase": "speaking", "scrolled": true}}
+      - recordToReport: scroll-middle · 向下翻行
+      - talk.step: {"action": {"type": "key", "key": "DPAD_UP"}, "expect": {"phase": "speaking", "scrolled": false}}
+      - recordToReport: long-answer · 返回首行
+      - talk.step: {"action": {"type": "event", "event": "playbackDone"}, "expect": {"phase": "finished", "hasContext": true, "topic": "山路路线"}}
+      - recordToReport: finished · 回答结束
+      - talk.step: {"action": {"type": "key", "key": "BACK"}, "expect": {"phase": "followup", "hasContext": true}}
+      - recordToReport: followup-topic · EXIT 回到追问主题
+      - aiAssert: 上下文提示中出现“山路路线”四个字。
+      - talk.step: {"action": {"type": "ptt", "down": true}, "expect": {"phase": "listening", "contextTurns": 1, "continued": false}}
+      - recordToReport: listening-followup · 追加追问
+      - talk.step: {"action": {"type": "ptt", "down": false}, "expect": {"phase": "recognizing"}}
+      - recordToReport: recognizing · 追问松手
+      - talk.step: {"action": {"type": "key", "key": "BACK"}, "expect": {"phase": "followup", "hasContext": true}}
+      - recordToReport: followup-topic · 取消本轮保留上轮
+      - talk.step: {"action": {"type": "key", "key": "F7"}, "expect": {"phase": "idle", "hasContext": false}}
+      - recordToReport: ready · F7 新对话
+      - talk.step: {"action": {"type": "ptt", "down": true}, "expect": {"phase": "listening", "contextTurns": 0}}
+      - recordToReport: listening · 新对话没有历史
+      - talk.step: {"action": {"type": "key", "key": "BACK"}, "expect": {"phase": "idle"}}
+      - recordToReport: ready · 结束检查
+      - talk.step: {"action": {"type": "ptt", "down": false}, "expect": {"phase": "idle"}}
+      - recordToReport: ready · 松开 PTT
+  - name: 播报中按 PTT 打断并追加
+    steps:
+      - talk.step: {"action": {"type": "setup", "channels": 3}, "expect": {"phase": "idle", "channel": "默认频道", "hasContext": false}}
+      - recordToReport: ready
+      - talk.step: {"action": {"type": "ptt", "down": true}, "expect": {"phase": "listening", "recording": true}}
+      - recordToReport: listening · 按住 PTT
+      - talk.step: {"action": {"type": "event", "event": "level"}, "expect": {"phase": "listening"}}
+      - recordToReport: meter-50 · 讲话电平
+      - aiAssert: 画面显示正在听的提示，并且没有显示测试识别原文。
+      - talk.step: {"action": {"type": "ptt", "down": false}, "expect": {"phase": "recognizing", "recording": false}}
+      - recordToReport: recognizing · 松开 PTT
+      - talk.step: {"action": {"type": "event", "event": "recognitionDone"}, "expect": {"phase": "thinking"}}
+      - recordToReport: thinking · 已识别并开始思考
+      - aiAssert: 画面出现思考中的提示，没有显示测试识别原文。
+      - talk.step: {"action": {"type": "event", "event": "synthesis"}, "expect": {"phase": "synthesizing"}}
+      - recordToReport: synthesizing · 语音合成
+      - talk.step: {"action": {"type": "event", "event": "reply"}, "expect": {"phase": "speaking"}}
+      - recordToReport: long-answer · 长回答首屏
+      - aiAssert: 画面正文出现第一段山路内容，没有显示测试识别原文。
+      - talk.step: {"action": {"type": "ptt", "down": true}, "expect": {"phase": "listening", "continued": true, "contextTurns": 1, "interruptedContext": true, "recording": true}}
+      - recordToReport: listening-followup · 打断并开始新录音
+      - talk.step: {"action": {"type": "event", "event": "late"}, "expect": {"phase": "listening", "recording": true}}
+      - recordToReport: listening-followup · 旧回调未覆盖画面
+      - aiAssert: 画面仍显示正在听，未出现连接失败或旧回答正文。
+      - talk.step: {"action": {"type": "ptt", "down": false}, "expect": {"phase": "recognizing"}}
+      - recordToReport: recognizing · 新一轮松手
+      - talk.step: {"action": {"type": "key", "key": "BACK"}, "expect": {"phase": "followup", "hasContext": true}}
+      - recordToReport: followup-topic · 取消追加后保留被打断上下文
+  - name: 多频道轮换、处理中切换与回绕
+    steps:
+      - talk.step: {"action": {"type": "setup", "channels": 3}, "expect": {"phase": "idle", "channel": "默认频道", "hasContext": false}}
+      - recordToReport: ready
+      - talk.step: {"action": {"type": "key", "key": "F8"}, "expect": {"phase": "idle", "channel": "户外向导", "replySeconds": 60}}
+      - recordToReport: channel-custom · 户外向导
+      - talk.step: {"action": {"type": "ptt", "down": true}, "expect": {"phase": "listening", "contextTurns": 0}}
+      - recordToReport: listening · 户外频道开始
+      - talk.step: {"action": {"type": "ptt", "down": false}, "expect": {"phase": "recognizing"}}
+      - recordToReport: recognizing · 户外频道松手
+      - talk.step: {"action": {"type": "event", "event": "recognitionDone"}, "expect": {"phase": "thinking"}}
+      - recordToReport: thinking · 切换前的旧轮
+      - talk.step: {"action": {"type": "key", "key": "F8"}, "expect": {"phase": "thinking", "channel": "英语陪练", "replySeconds": 120}}
+      - recordToReport: channel-custom · 处理中切换英语陪练
+      - talk.step: {"action": {"type": "event", "event": "synthesis"}, "expect": {"phase": "synthesizing"}}
+      - recordToReport: synthesizing · 旧轮继续合成
+      - talk.step: {"action": {"type": "event", "event": "reply"}, "expect": {"phase": "speaking"}}
+      - recordToReport: long-answer · 旧轮继续回答
+      - talk.step: {"action": {"type": "key", "key": "F8"}, "expect": {"phase": "speaking", "channel": "默认频道", "replySeconds": 30}}
+      - recordToReport: ready · 播报时回绕默认频道
+      - talk.step: {"action": {"type": "event", "event": "playbackLimit"}, "expect": {"phase": "finished", "hasContext": false, "playbackLimited": true, "outputBytes": 2880000}}
+      - recordToReport: finished · 旧轮按原频道 60 秒上限完成
+      - talk.step: {"action": {"type": "key", "key": "BACK"}, "expect": {"phase": "idle", "channel": "默认频道", "hasContext": false}}
+      - recordToReport: ready · 新频道待机
+      - aiAssert: 底部显示默认频道，画面提示开始新对话或按住讲话。
+      - talk.step: {"action": {"type": "ptt", "down": true}, "expect": {"phase": "listening", "contextTurns": 0}}
+      - recordToReport: listening · 新频道无旧轮历史
+      - talk.step: {"action": {"type": "ptt", "down": false}, "expect": {"phase": "recognizing"}}
+      - recordToReport: recognizing · 新频道松手
+      - talk.step: {"action": {"type": "key", "key": "BACK"}, "expect": {"phase": "idle"}}
+      - recordToReport: ready · 结束检查
+  - name: 单频道按 F8 保持当前频道
+    steps:
+      - talk.step: {"action": {"type": "setup", "channels": 1}, "expect": {"phase": "idle", "channel": "默认频道", "hasContext": false}}
+      - recordToReport: ready
+      - talk.step: {"action": {"type": "key", "key": "F8"}, "expect": {"phase": "idle", "channel": "默认频道", "replySeconds": 30, "hasContext": false}}
+      - recordToReport: ready · 单频道 F8
+  - name: 太短、空转写、服务失败和断网恢复
+    steps:
+      - talk.step: {"action": {"type": "setup", "channels": 3}, "expect": {"phase": "idle", "channel": "默认频道", "hasContext": false}}
+      - recordToReport: ready
+      - talk.step: {"action": {"type": "key", "key": "F1"}, "expect": {"phase": "recognizing", "recording": false}}
+      - recordToReport: recognizing · ADB F1 按下与松开
+      - talk.step: {"action": {"type": "event", "event": "shortInput"}, "expect": {"phase": "tooShort"}}
+      - recordToReport: too-short · 短输入
+      - aiAssert: 画面显示“说话太短”或请重说的提示。
+      - talk.step: {"action": {"type": "key", "key": "F1"}, "expect": {"phase": "recognizing"}}
+      - recordToReport: recognizing · 短输入后可再讲话
+      - talk.step: {"action": {"type": "event", "event": "emptyInput"}, "expect": {"phase": "nospeech"}}
+      - recordToReport: nospeech · 空转写
+      - aiAssert: 画面显示“没听清”或请重说的提示。
+      - talk.step: {"action": {"type": "key", "key": "F1"}, "expect": {"phase": "recognizing"}}
+      - recordToReport: recognizing · 空转写后可再讲话
+      - talk.step: {"action": {"type": "event", "event": "failure"}, "expect": {"phase": "error"}}
+      - recordToReport: error-请检查网络 · 服务失败
+      - aiAssert: 画面显示连接失败以及请检查网络的提示。
+      - talk.step: {"action": {"type": "network", "online": false}, "expect": {"phase": "offline"}}
+      - recordToReport: offline · 离线
+      - aiAssert: 画面提示网络未连接或连接 Wi-Fi。
+      - talk.step: {"action": {"type": "key", "key": "F1"}, "expect": {"phase": "offline", "recording": false}}
+      - recordToReport: offline · 断网时 PTT 被拦截
+      - talk.step: {"action": {"type": "network", "online": true}, "expect": {"phase": "idle"}}
+      - recordToReport: ready · 网络恢复
+      - talk.step: {"action": {"type": "key", "key": "F1"}, "expect": {"phase": "recognizing"}}
+      - recordToReport: recognizing · 网络恢复后 PTT 可用
+      - talk.step: {"action": {"type": "key", "key": "BACK"}, "expect": {"phase": "idle"}}
+      - recordToReport: ready · EXIT 返回
+  - name: 录音达到上限自动提交，长按不重复开启
+    steps:
+      - talk.step: { action: { type: setup, channels: 1 }, expect: { phase: idle } }
+      - recordToReport: ready · 录音上限检查
+      - talk.step: { action: { type: ptt, down: true }, expect: { phase: listening, recording: true } }
+      - recordToReport: listening · 按住 PTT
+      - talk.step: { action: { type: event, event: captureLimit }, expect: { phase: recognizing, recording: false, captureLimited: true } }
+      - recordToReport: limit · 到限自动提交
+      - talk.step: { action: { type: ptt, down: true }, expect: { phase: recognizing, recording: false, captureLimited: true } }
+      - recordToReport: limit · 保持按住不会再次录音
+      - talk.step: { action: { type: event, event: recognitionDone }, expect: { phase: thinking, captureLimited: true } }
+      - recordToReport: thinking · 到限后识别并进入思考
+      - talk.step: { action: { type: ptt, down: false }, expect: { phase: thinking, recording: false } }
+      - recordToReport: thinking · 松手不会重复提交
+      - talk.step: { action: { type: key, key: BACK }, expect: { phase: idle } }
+      - recordToReport: ready · EXIT 返回

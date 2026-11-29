@@ -72,4 +72,6 @@ PTT provider 和桌面内部页面由 `com.neotalkie.launcher.permission.CONTROL
 
 [Midscene Test 冒烟](../tools/midscene/README.md) 通过 ADB 串行运行四个 APK，用豆包检查关键画面并在本地生成 HTML 报告。该入口须显式启动，独立于离线构建和测试。
 
+对讲回归在调试 APK 中通过应用私有文件编排离线语音事件。真实 Talk 界面、按键路径与会话逻辑消费这些事件，运行时使用合成频道和内存会话。Midscene 将真机检查点截图写到本地报告。
+
 频道 System Prompt 只保存用户补充内容。手台发送请求时组合内置语音规则、频道提示和回答限时及主题格式要求。

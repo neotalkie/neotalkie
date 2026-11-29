@@ -15,7 +15,7 @@
 | `config/` | `config/radio-ui/` 为 UI 文案、布局、计时与回归场景的单一事实源；另含打包进对讲 APK 的默认提示词 `config/prompts/default.txt` 与公开示例配置 `config/device.example.json`。 |
 | `tools/simulator/` | 独立 Design Studio 导出的固定发行副本，覆盖全部 4 个手台应用的单页设计目录、Android 实图比对与旧版交互模拟器（`/lab`）。修改渲染逻辑请在独立仓库 `neo-talkie-design-studio` 中编辑并重新导出。 |
 | `tools/ui/` | UI 契约代码生成、Java/JS 一致性检查、视觉截图回归与漂移门禁；Node 依赖归属 `tools/package.json`。 |
-| `tools/midscene/` | 显式启动的 mx_b5 真机视觉验收。用 Midscene Test 驱动物理按键路径并生成本地 HTML 报告，独立于离线测试。 |
+| `tools/midscene/` | 显式启动的 mx_b5 真机视觉验收。用 Midscene Test 驱动物理按键路径、回归静音离线对讲并生成本地 HTML 报告，独立于离线测试。 |
 | `tools/scripts/` | 开源发布前敏感信息与公开源检查（`check-public.py`），不访问设备或外部服务。 |
 
 根目录 `Makefile` 协调各独立子工程，仓库根目录无 `package.json` 或 Node 依赖。Android 工程直接通过 Python + JDK 17 + Android SDK 构建，无 Gradle，构建 APK 不依赖 Node 运行时。调整源码目录时须保留被忽略的 `data/android/private/` 本地签名密钥与私有配置。

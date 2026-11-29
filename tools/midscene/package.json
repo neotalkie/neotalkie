@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "smoke": "midscene-test --reporter verbose"
+    "smoke": "midscene-test cases/smoke.yaml --reporter verbose",
+    "talk": "midscene-test cases/talk.yaml --reporter verbose"
   },
   "devDependencies": {
     "@midscene/android": "1.18.3",

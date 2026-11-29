@@ -9,6 +9,7 @@ import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
 import android.net.wifi.WifiManager;
 import android.os.*;
+import android.util.AtomicFile;
 import android.util.Log;
 import android.view.*;
 import java.io.*;
@@ -18,6 +19,7 @@ import org.json.JSONObject;
 public final class MainActivity extends Activity implements SpeechEngine.Listener, PttNavigation.TalkPage {
   private final Handler main = new Handler();
   private SpeechEngine engine;
+  private OfflineTalkScenario offlineScenario;
   private SpeechEngine.Turn active;
   private Panel panel;
   private StatusStrip statusStrip;
@@ -132,7 +134,9 @@ public final class MainActivity extends Activity implements SpeechEngine.Listene
       finish();
       return;
     }
-    if (!TalkNotice.accepted(this) && !new File(getFilesDir(), "command.json").isFile()) {
+    boolean scenarioCommand = offlineScenarioAllowed() && offlineScenarioFile().isFile();
+    if (!scenarioCommand && offlineScenario == null && !TalkNotice.accepted(this)
+        && !new File(getFilesDir(), "command.json").isFile()) {
       Intent intent = new Intent(this, TalkMenuActivity.class);
       intent.putExtra(TalkMenuActivity.EXTRA_NOTICE_GATE, true);
       startActivityForResult(intent, REQ_NOTICE);
@@ -144,9 +148,13 @@ public final class MainActivity extends Activity implements SpeechEngine.Listene
       registerReceiver(networkObserver, new IntentFilter(ConnectivityManager.CONNECTIVITY_ACTION));
       networkRegistered = true;
     }
-    readSelectedConfig();
+    if (scenarioCommand) readOfflineScenario();
+    if (offlineScenario != null) main.postDelayed(offlineCommands, 50);
+    if (offlineScenario == null) {
+      readSelectedConfig();
+      readPrivateCommand();
+    }
     statusStrip.start();
-    readPrivateCommand();
     PttNavigation.resume(this);
     panel.invalidate();
   }
@@ -160,6 +168,7 @@ public final class MainActivity extends Activity implements SpeechEngine.Listene
   }
 
   private void readSelectedConfig() {
+    if (offlineScenario != null) return;
     try {
       selectConfig(CompanionConfig.read(this));
     } catch (Exception e) {
@@ -184,6 +193,12 @@ public final class MainActivity extends Activity implements SpeechEngine.Listene
   // Each turn keeps its original engine until it finishes or the operator starts another turn.
   private void useSelectedConfig() {
     if (active != null || engineVersion == selectedVersion()) return;
+    if (offlineScenario != null) {
+      engineVersion = selectedVersion();
+      voiceConfigured = true;
+      offlineScenario.select();
+      return;
+    }
     Config config = null;
     if (selectedConfig != null) {
       try {
@@ -226,7 +241,7 @@ public final class MainActivity extends Activity implements SpeechEngine.Listene
 
   private void nextChannel() {
     try {
-      selectConfig(CompanionConfig.nextChannel(this));
+      selectConfig(offlineScenario == null ? CompanionConfig.nextChannel(this) : offlineScenario.nextChannel());
     } catch (Exception e) {
       android.widget.Toast.makeText(this, UiContract.T_CHANNEL_SWITCH_FAILED, android.widget.Toast.LENGTH_SHORT).show();
       return;
@@ -245,6 +260,7 @@ public final class MainActivity extends Activity implements SpeechEngine.Listene
 
   protected void onPause() {
     foreground = false;
+    main.removeCallbacks(offlineCommands);
     getContentResolver().unregisterContentObserver(configObserver);
     if (networkRegistered) {
       unregisterReceiver(networkObserver);
@@ -265,6 +281,7 @@ public final class MainActivity extends Activity implements SpeechEngine.Listene
   }
 
   private boolean online() {
+    if (offlineScenario != null) return offlineScenario.online;
     NetworkInfo n =
         ((ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE)).getActiveNetworkInfo();
     return n != null && n.isConnected();
@@ -276,7 +293,11 @@ public final class MainActivity extends Activity implements SpeechEngine.Listene
 
   private void refreshContext() {
     main.removeCallbacks(contextExpiry);
-    long remaining = engineVersion == selectedVersion() ? engine.contextRemaining(System.currentTimeMillis()) : 0;
+    long now = System.currentTimeMillis();
+    long remaining = 0;
+    if (engineVersion == selectedVersion()) {
+      remaining = offlineScenario == null ? engine.contextRemaining(now) : offlineScenario.remaining(now);
+    }
     hasContext = previewContext != null ? previewContext : remaining > 0;
     if (active == null && !compactText && (state.equals(UiContract.T_PHASE_IDLE) || state.equals(UiContract.T_FOLLOWUP)))
       state = idleTitle();
@@ -299,6 +320,7 @@ public final class MainActivity extends Activity implements SpeechEngine.Listene
     if (!hasContext) return;
     try {
       if (previewContext != null) previewContext = false;
+      else if (offlineScenario != null) offlineScenario.clear();
       else engine.clearConversation();
       stop(UiContract.T_HOLD_PTT);
     } catch (IOException e) {
@@ -405,7 +427,16 @@ public final class MainActivity extends Activity implements SpeechEngine.Listene
     detail = local ? UiContract.T_TEXT_042 : UiContract.T_RELEASE_SEND;
     if (captureCheck) detail = UiContract.T_TEXT_056;
     panel.invalidate();
-    engine.start(active, fixture, local);
+    if (offlineScenario == null) {
+      engine.start(active, fixture, local);
+    } else {
+      try {
+        offlineScenario.start(active, sameChannelConfig ? old : null,
+            CompanionConfig.active(selectedConfig).optInt("replySeconds"));
+      } catch (IOException | org.json.JSONException e) {
+        stop(UiContract.T_TEXT_129);
+      }
+    }
   }
 
   private void stop(String message) {
@@ -520,7 +551,7 @@ public final class MainActivity extends Activity implements SpeechEngine.Listene
       return true;
     }
     if (volumeStrip.handleKey(e, false)) {
-      if (down) engine.updatePlaybackVolume(active);
+      if (down && offlineScenario == null) engine.updatePlaybackVolume(active);
       return true;
     }
     if (k == KeyEvent.KEYCODE_BACK) {
@@ -585,6 +616,94 @@ public final class MainActivity extends Activity implements SpeechEngine.Listene
     browsingText = false;
     textKeyHeld = false;
     textOffset = 0;
+  }
+
+  private boolean offlineScenarioAllowed() {
+    return (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+  }
+
+  private final Runnable offlineCommands = new Runnable() {
+    @Override public void run() {
+      if (!foreground || offlineScenario == null) return;
+      readOfflineScenario();
+      main.postDelayed(this, 50);
+    }
+  };
+
+  private File offlineScenarioFile() {
+    return new File(getFilesDir(), "offline-scenario.json");
+  }
+
+  private void readOfflineScenario() {
+    File command = offlineScenarioFile();
+    if (!offlineScenarioAllowed() || !command.isFile()) return;
+    String id = "";
+    String error = null;
+    try {
+      JSONObject request = new JSONObject(Config.read(new FileInputStream(command)));
+      if (!command.delete()) throw new IOException("Scenario command removal failed");
+      id = request.getString("id");
+      String action = request.getString("action");
+      if (action.equals("setup")) {
+        if (offlineScenario != null) throw new IOException("Restart before starting another scenario");
+        offlineScenario = new OfflineTalkScenario(request.getInt("channelCount"));
+        selectConfig(offlineScenario.config);
+        engineVersion = Long.MIN_VALUE;
+        useSelectedConfig();
+        showReady();
+      } else if (offlineScenario == null) {
+        throw new IOException("Scenario not initialized");
+      } else if (action.equals("network")) {
+        offlineScenario.online = request.getBoolean("online");
+        stop(UiContract.T_HOLD_PTT);
+      } else if (action.equals("ptt")) {
+        int keyAction = request.getBoolean("down") ? KeyEvent.ACTION_DOWN : KeyEvent.ACTION_UP;
+        dispatchKeyEvent(new KeyEvent(keyAction, KeyEvent.KEYCODE_F1));
+      } else if (action.equals("event")) {
+        offlineScenario.event(this, active, request.getString("event"));
+      } else if (!action.equals("probe")) {
+        throw new IOException("Unknown scenario action");
+      }
+      panel.invalidate();
+    } catch (Exception e) {
+      error = e.getMessage();
+    }
+    final String requestId = id;
+    final String failure = error;
+    // Listener callbacks use the same main queue. Take the snapshot after they run.
+    main.post(() -> writeOfflineSnapshot(requestId, failure));
+  }
+
+  private void writeOfflineSnapshot(String id, String error) {
+    try {
+      JSONObject snapshot = new JSONObject().put("id", id).put("error", error);
+      if (offlineScenario != null) {
+        SpeechEngine.Turn turn = offlineScenario.lastStarted;
+        panel.layoutDetail();
+        snapshot.put("state", state).put("channel", channelName)
+            .put("hasContext", hasContext).put("topic", offlineScenario.topic())
+            .put("recording", active != null && active.recording)
+            .put("textOffset", textOffset)
+            .put("contextTurns", turn == null ? 0 : turn.history.size())
+            .put("continued", turn != null && turn.continuedFromTurn != 0)
+            .put("captureLimited", turn != null && turn.captureLimited)
+            .put("playbackLimited", turn != null && turn.limited)
+            .put("outputBytes", turn == null ? 0 : turn.audioBytes)
+            .put("interruptedContext", offlineScenario.hasInterruptedContext())
+            .put("replySeconds", CompanionConfig.active(selectedConfig).getInt("replySeconds"));
+      }
+      AtomicFile file = new AtomicFile(new File(getFilesDir(), "offline-snapshot.json"));
+      FileOutputStream stream = file.startWrite();
+      try {
+        stream.write(snapshot.toString().getBytes(Protocol.UTF8));
+        file.finishWrite(stream);
+      } catch (IOException e) {
+        file.failWrite(stream);
+        throw e;
+      }
+    } catch (Exception e) {
+      Log.w("NeoTalkie", "Offline scenario snapshot failed", e);
+    }
   }
 
   // Developer commands are read only from app-private storage populated through adb run-as.
@@ -659,6 +778,7 @@ public final class MainActivity extends Activity implements SpeechEngine.Listene
   }
 
   private void writeState(SpeechEngine.Turn t, boolean complete) {
+    if (offlineScenario != null) return;
     try {
       JSONObject o =
           new JSONObject()
@@ -722,7 +842,7 @@ public final class MainActivity extends Activity implements SpeechEngine.Listene
       // ASR text stays inside the speech pipeline, including after PTT release.
       String label = state;
       if (hasContext && state.equals(UiContract.T_FOLLOWUP)) {
-        String topic = engine.contextTopic();
+        String topic = offlineScenario == null ? engine.contextTopic() : offlineScenario.topic();
         if (!topic.isEmpty()) label = topic;
       }
       String content = processing ? "" : detail == null ? "" : detail;

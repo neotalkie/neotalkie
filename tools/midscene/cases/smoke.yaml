@@ -10,14 +10,14 @@ cases:
     steps:
       - radio.open: talk
       - recordToReport: 语音对讲初始页
-      - radio.key: { app: talk, key: VOLUME_UP }
+      - radio.key: { app: talk, key: VOLUME_DOWN }
       - recordToReport: 按音量键后的界面
       - aiAssert: 画面底部可见“音量”文字和一条由多段组成的音量条。
   - name: Bluetooth · home and volume overlay
     steps:
       - radio.open: hfpmic
       - recordToReport: 蓝牙耳机模式初始页
-      - radio.key: { app: hfpmic, key: VOLUME_UP }
+      - radio.key: { app: hfpmic, key: VOLUME_DOWN }
       - recordToReport: 按音量键后的界面
       - radio.footerOnly: {}
       - aiAssert: 可见“音量”文字和由多段组成的音量条。
@@ -25,7 +25,7 @@ cases:
     steps:
       - radio.open: lanlink
       - recordToReport: 局域网语音桥接初始页
-      - radio.key: { app: lanlink, key: VOLUME_UP }
+      - radio.key: { app: lanlink, key: VOLUME_DOWN }
       - recordToReport: 按音量键后的界面
       - radio.footerOnly: {}
       - aiAssert: 可见“音量”文字和由多段组成的音量条。

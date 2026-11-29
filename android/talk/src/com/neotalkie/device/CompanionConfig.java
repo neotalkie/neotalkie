@@ -43,12 +43,15 @@ final class CompanionConfig {
 
   static synchronized JSONObject nextChannel(Context c) throws Exception {
     JSONObject config = read(c);
+    String next = nextChannelId(config);
+    if (!next.equals(config.getString("activeChannelId"))) write(c, config, next);
+    return config;
+  }
+
+  static String nextChannelId(JSONObject config) throws JSONException {
     JSONArray channels = config.getJSONArray("channels");
     int next = (activeIndex(config) + 1) % channels.length();
-    if (channels.length() > 1) {
-      write(c, config, channels.getJSONObject(next).getString("id"));
-    }
-    return config;
+    return channels.getJSONObject(next).getString("id");
   }
 
   static JSONObject publicInfo(JSONObject o)throws Exception{

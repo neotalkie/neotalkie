@@ -34,7 +34,7 @@ final class ConversationMemory {
   ConversationMemory(File file,long idleMs) {
     this.idleMs=idleMs;
     this.file = file;
-    if (!file.isFile()) return;
+    if (file == null || !file.isFile()) return;
     try (DataInputStream in = new DataInputStream(new FileInputStream(file))) {
       int version = in.readInt();
       if (file.length() > 200000 || (version < 1 || version > 3)) throw new IOException("history format");
@@ -57,7 +57,7 @@ final class ConversationMemory {
     } catch (IOException e) {
       topic = conversationId = "";
       turns.clear();
-      file.delete();
+      if (file != null) file.delete();
     }
   }
 
@@ -65,7 +65,7 @@ final class ConversationMemory {
     if (now < touched || now - touched >= idleMs) {
       topic = conversationId = "";
       turns.clear();
-      file.delete();
+      if (file != null) file.delete();
     }
   }
 
@@ -130,6 +130,7 @@ final class ConversationMemory {
   }
 
   private void save() throws IOException {
+    if (file == null) return;
     File temp = new File(file.getPath() + ".tmp");
     try (FileOutputStream stream = new FileOutputStream(temp);
         DataOutputStream out = new DataOutputStream(stream)) {

@@ -1,3 +1,7 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { setTimeout as delay } from 'node:timers/promises';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import sharp from 'sharp';
@@ -13,6 +17,9 @@ const components = {
   lanlink: 'com.neotalkie.lanlink/.LanVoiceActivity',
 };
 const run = promisify(execFile);
+const talkPackage = components.talk.split('/')[0];
+const contract = JSON.parse(readFileSync(new URL('../../config/radio-ui/contract.json', import.meta.url)));
+const deviceKeys = ['DPAD_UP', 'DPAD_DOWN', 'BACK', 'F1', 'F7', 'F8', 'VOLUME_DOWN'];
 const fileSetup = defineFileSetup({
   name: 'mx_b5',
   async setup({ env, onTeardown }) {
@@ -22,8 +29,19 @@ const fileSetup = defineFileSetup({
       encoding: 'buffer', timeout: 8000,
     });
     const agent = await agentFromAdbDevice(serial);
-    onTeardown(() => agent.destroy());
     const context = { adb, agent };
+    onTeardown(async () => {
+      try {
+        if (context.offlineTalk) {
+          await adb('shell', 'am', 'force-stop', talkPackage);
+          await adb('shell', 'run-as', talkPackage, 'rm', '-f',
+            'files/offline-scenario.tmp', 'files/offline-scenario.json',
+            'files/offline-snapshot.json', 'files/offline-snapshot.json.bak');
+        }
+      } finally {
+        await agent.destroy();
+      }
+    });
     agent.interface.screenshotBase64 = async () => {
       if (!context.frame) throw new Error('Capture a verified foreground frame first');
       return context.frame;
@@ -64,7 +82,7 @@ const pressKey = defineNode({
   name: 'radio.key',
   inputSchema: z.strictObject({
     app: z.enum(Object.keys(components)),
-    key: z.enum(['DPAD_DOWN', 'VOLUME_UP']),
+    key: z.enum(deviceKeys),
   }),
   async execute({ context, input }) {
     await context.adb('shell', 'input', 'keyevent', 'KEYCODE_' + input.key);
@@ -87,10 +105,101 @@ const footerOnly = defineNode({
   },
 });
 
+async function requestTalk(context, action) {
+  const id = randomUUID();
+  const payload = JSON.stringify({ ...action, id });
+  const quote = value => "'" + value.replaceAll("'", "'\\''") + "'";
+  // This Android 5.1 shell has echo but no printf and does not close piped stdin.
+  const script = `echo ${quote(payload)} > files/offline-scenario.tmp`
+    + ' && mv files/offline-scenario.tmp files/offline-scenario.json';
+  await context.adb('shell', `run-as ${talkPackage} sh -c ${quote(script)}`);
+  if (action.action === 'setup') {
+    await context.adb('shell', 'input', 'keyevent', '224');
+    await context.adb('shell', 'am', 'start', '-W', '-n', components.talk);
+  }
+  const deadline = Date.now() + 5000;
+  while (Date.now() < deadline) {
+    const result = await context.adb('shell', 'run-as', talkPackage, 'cat', 'files/offline-snapshot.json')
+      .catch(() => null);
+    const raw = result?.stdout.toString().trim();
+    if (raw?.startsWith('{')) {
+      const snapshot = JSON.parse(raw);
+      if (snapshot.id === id) {
+        if (snapshot.error) throw new Error(snapshot.error);
+        return snapshot;
+      }
+    }
+    await delay(75);
+  }
+  throw new Error('Timed out waiting for the debug Talk scenario response');
+}
+
+const expectedTalk = z.strictObject({
+  phase: z.enum([...Object.keys(contract.states), 'followup', 'offline']),
+  channel: z.string().optional(),
+  recording: z.boolean().optional(),
+  hasContext: z.boolean().optional(),
+  topic: z.string().optional(),
+  contextTurns: z.number().int().optional(),
+  continued: z.boolean().optional(),
+  interruptedContext: z.boolean().optional(),
+  captureLimited: z.boolean().optional(),
+  playbackLimited: z.boolean().optional(),
+  outputBytes: z.number().int().optional(),
+  replySeconds: z.number().int().optional(),
+  scrolled: z.boolean().optional(),
+});
+
+const talkStep = defineNode({
+  name: 'talk.step',
+  inputSchema: z.strictObject({
+    action: z.discriminatedUnion('type', [
+      z.strictObject({ type: z.literal('setup'), channels: z.number().int().min(1).max(3) }),
+      z.strictObject({ type: z.literal('ptt'), down: z.boolean() }),
+      z.strictObject({ type: z.literal('key'), key: z.enum(deviceKeys) }),
+      z.strictObject({ type: z.literal('event'), event: z.string() }),
+      z.strictObject({ type: z.literal('network'), online: z.boolean() }),
+      z.strictObject({ type: z.literal('probe') }),
+    ]),
+    expect: expectedTalk,
+  }),
+  async execute({ context, input }) {
+    const { action, expect } = input;
+    context.frame = undefined;
+    if (action.type === 'setup') {
+      context.offlineTalk = true;
+      await context.adb('shell', 'am', 'force-stop', talkPackage);
+    } else if (!context.offlineTalk) {
+      throw new Error('Run a Talk scenario setup before driving the app');
+    }
+    if (action.type === 'key') {
+      await requestTalk(context, { action: 'probe' });
+      await context.adb('shell', 'input', 'keyevent', 'KEYCODE_' + action.key);
+    }
+    const request = {
+      action: action.type === 'key' ? 'probe' : action.type,
+      channelCount: action.channels,
+      down: action.down,
+      event: action.event,
+      online: action.online,
+    };
+    const snapshot = await requestTalk(context, request);
+    await capture(context, 'talk');
+    const { phase, scrolled, ...fields } = expect;
+    const label = contract.states[phase]?.label ?? phase;
+    assert.equal(snapshot.state, contract.copy[label], 'Talk phase');
+    if (scrolled !== undefined) assert.equal(snapshot.textOffset > 0, scrolled, 'Text scrolled');
+    for (const [field, value] of Object.entries(fields)) {
+      assert.equal(snapshot[field], value, field);
+    }
+    return { summary: `${snapshot.state} · ${snapshot.channel} · ${snapshot.contextTurns} context turns` };
+  },
+});
+
 export default defineTestProject({
   projects: [{ name: 'mx-b5', fileSetup, files: { include: ['cases/*.yaml'] } }],
-  nodes: [openApp, pressKey, footerOnly, ...createMidsceneNodes({
+  nodes: [openApp, pressKey, footerOnly, talkStep, ...createMidsceneNodes({
     agentClass: AndroidAgent, getAgent: ({ context }) => context.agent,
   })],
-  test: { maxConcurrentFiles: 1, testTimeout: 60000 },
+  test: { maxConcurrentFiles: 1, testTimeout: 180000 },
 });

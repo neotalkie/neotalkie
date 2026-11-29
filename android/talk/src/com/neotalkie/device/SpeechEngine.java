@@ -223,9 +223,7 @@ final class SpeechEngine {
               t.check();
               // The preceding worker saves interrupted context before this snapshot.
               if (!localOnly) {
-                ConversationMemory.TurnContext context = memory.beginTurn(System.currentTimeMillis());
-                t.history = context.history;
-                t.conversationId = context.id;
+                beginTurn(memory, t);
               }
               if (config == null && !localOnly) throw new IOException("尚未配置语音密钥");
               if (localOnly && t.captureCheck) localCaptureCheck(t);
@@ -291,21 +289,7 @@ final class SpeechEngine {
               // Exactly one history entry, committed before the next queued request. A
               // stopped replay/local check has no userText and cannot duplicate history.
               try {
-                if (t.interruptedByPtt) {
-                  memory.rememberIfCurrent(
-                      t.memoryGeneration, t.conversationId,
-                      t.interruptedUser,
-                      t.interruptedReply, t.topic,
-                      System.currentTimeMillis(),
-                      true);
-                } else if (completed) {
-                  memory.rememberIfCurrent(
-                      t.memoryGeneration, t.conversationId,
-                      t.userText,
-                      t.limited ? t.replyText + "（播报到达频道时长上限）" : t.replyText, t.topic,
-                      System.currentTimeMillis(),
-                      false);
-                }
+                rememberTurn(memory, t, completed);
               } catch (IOException e) {
                 Log.w("NeoTalkie", "history_save_failed");
               }
@@ -320,6 +304,39 @@ final class SpeechEngine {
             }
           }
         });
+  }
+
+  static int playbackBudgetBytes(int replySeconds) {
+    return replySeconds * 24000 * 2;
+  }
+
+  static int playbackFrameBytes(int bytes, int budget, long written) {
+    return Math.min(bytes, budget - (int) written);
+  }
+
+  static void beginTurn(ConversationMemory memory, Turn t) {
+    ConversationMemory.TurnContext context = memory.beginTurn(System.currentTimeMillis());
+    t.history = context.history;
+    t.conversationId = context.id;
+  }
+
+  static void rememberTurn(ConversationMemory memory, Turn t, boolean completed)
+      throws IOException {
+    if (t.interruptedByPtt) {
+      memory.rememberIfCurrent(
+          t.memoryGeneration, t.conversationId,
+          t.interruptedUser,
+          t.interruptedReply, t.topic,
+          System.currentTimeMillis(),
+          true);
+    } else if (completed) {
+      memory.rememberIfCurrent(
+          t.memoryGeneration, t.conversationId,
+          t.userText,
+          t.limited ? t.replyText + "（播报到达频道时长上限）" : t.replyText, t.topic,
+          System.currentTimeMillis(),
+          false);
+    }
   }
 
   private String safeError(Exception e) {
@@ -404,7 +421,7 @@ final class SpeechEngine {
         meterSamples++;
         listener.level(t, meter);
       }
-      if (total >= RecordingFeedback.MAX_BYTES) limitCapture(t);
+      if (total >= RecordingFeedback.MAX_BYTES) limitCapture(t, listener);
       Log.i(
           "NeoTalkie",
           "microphone_complete bytes="
@@ -457,14 +474,14 @@ final class SpeechEngine {
     return captureTimer.schedule(
         new Runnable() {
           public void run() {
-            limitCapture(t);
+            limitCapture(t, listener);
           }
         },
         RecordingFeedback.MAX_MILLIS,
         TimeUnit.MILLISECONDS);
   }
 
-  private void limitCapture(Turn t) {
+  static void limitCapture(Turn t, Listener listener) {
     synchronized (t) {
       if (!t.recording || t.cancelled) return;
       t.captureLimited = true;
@@ -626,7 +643,7 @@ final class SpeechEngine {
                   return null;
                 }
               });
-      final int maxAudioBytes = config.replySeconds * 24000 * 2;
+      final int maxAudioBytes = playbackBudgetBytes(config.replySeconds);
       while (true) {
         t.check();
         if (sender.isDone()) sender.get();
@@ -642,7 +659,7 @@ final class SpeechEngine {
             t.maxAudioArrivalGap = Math.max(t.maxAudioArrivalGap, arrived - t.lastAudioArrival);
           t.lastAudioArrival = arrived;
           if ((f.body.length & 1) != 0) throw new IOException("TTS 音频格式错误");
-          int n = Math.min(f.body.length, maxAudioBytes - (int)t.audioBytes);
+          int n = playbackFrameBytes(f.body.length, maxAudioBytes, t.audioBytes);
           if (t.firstAudio == 0) {
             t.firstAudio = SystemClock.elapsedRealtime();
             t.mark("ttsFirstAudio");
