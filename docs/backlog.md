@@ -7,3 +7,9 @@
 - [x] **购买并配置 `neotalkie.com` 域名**：已购买 `neotalkie.com`，OTA 主地址使用 `https://ota.neotalkie.com/latest/ota-manifest.json`（以 GitHub Releases 作为二层兜底）；`neotalkie.com` 与 `www.neotalkie.com` 通过 Cloudflare 302 跳转至 GitHub 项目首页。
 - [ ] **OTA 下载链接域名转发与地址替换**：接入自定义转发域名，支持将 GitHub Release 的 `ota-manifest.json` 与 APK 下载链接替换为自定义域名地址，以改善国内网络环境下的下载速度与稳定性。
   - 当前已在设备端 `OtaManifest.resolveUrl()` 与 `OtaUpdater` 中预留 `manifestUrl` / `mirrorPrefix` 替换钩子，后续补充转发域名配置及（可选的）小程序端远程配置入口。
+
+## 硬件厂商沟通重点
+
+- [ ] **出厂镜像将桌面 APK 预置至 `/system/priv-app/`（Android 5.1 无弹窗静默 OTA 必需）**：
+  - `mx_b5` 为 Android 5.1（API 22）非 root 正式版固件，AOSP 5.1 的 `PackageInstaller` 仅向 `/system/priv-app/` 下持有 `android.permission.INSTALL_PACKAGES` 的特权应用开放免弹窗静默安装（`dpm set-device-owner` 仅在 Android 6.0+ 生效）。
+  - 后续与硬件厂商沟通出厂/量产镜像时，须要求将 `neotalkie-launcher.apk` 预置到 `/system/priv-app/`（与原厂 `Launcher.apk` 同级目录），由系统自动授予已声明的 `INSTALL_PACKAGES` 权限，实现真正无弹窗全量静默 OTA；未预置的普通 `adb install` 测试机则自动降级为下载校验后拉起系统安装确认弹窗。

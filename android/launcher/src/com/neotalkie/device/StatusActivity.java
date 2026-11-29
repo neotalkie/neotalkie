@@ -150,15 +150,8 @@ public final class StatusActivity extends Activity {
     }
     if (mode == MODE_OTA) {
       if (otaState == OTA_AVAILABLE) {
-        if (otaPlan != null && otaSilentReady) {
+        if (otaPlan != null) {
           startOtaInstall(otaPlan);
-        } else {
-          otaState = OTA_ERROR;
-          otaLine1 = UiContract.T_OTA_NO_PERMISSION;
-          otaLine2 = UiContract.T_OTA_ADB_HINT;
-          otaLine3 = "";
-          updateKeepAwake();
-          panel.invalidate();
         }
       } else if (otaState == OTA_UP_TO_DATE || otaState == OTA_ERROR) {
         startOtaCheck();

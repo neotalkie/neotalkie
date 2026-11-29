@@ -249,17 +249,18 @@ public final class HomeActivity extends Activity {
     void drawHomeIcon(Canvas c, Entry entry, int x, int y) {
       String kind = entry.iconKind;
       if ("talk".equals(kind)) {
-        drawRoundedBox(c, x + 2, y + 2, 40, 40, 0xff142e28, 0xff2a5c50);
-        rect(c, x + 5, y + 4, 34, 1, 0xff224a40);
-        rect(c, x + 11, y + 16, 3, 2, UiContract.C_SELECTION);
-        rect(c, x + 13, y + 18, 3, 8, UiContract.C_SELECTION);
-        rect(c, x + 11, y + 26, 3, 2, UiContract.C_SELECTION);
-        rect(c, x + 19, y + 11, 3, 3, 0xffff7a45);
-        rect(c, x + 21, y + 14, 3, 16, 0xffff7a45);
-        rect(c, x + 19, y + 30, 3, 3, 0xffff7a45);
-        rect(c, x + 27, y + 8, 3, 3, UiContract.C_PTT);
-        rect(c, x + 29, y + 11, 3, 22, UiContract.C_PTT);
-        rect(c, x + 27, y + 33, 3, 3, UiContract.C_PTT);
+        // Transparent 9x10 pixel echo arcs (4px/cell, 36x40 inside 44x44 tile)
+        rect(c, x + 3, y + 14, 4, 4, UiContract.C_SELECTION);
+        rect(c, x + 7, y + 18, 4, 8, UiContract.C_SELECTION);
+        rect(c, x + 3, y + 26, 4, 4, UiContract.C_SELECTION);
+        rect(c, x + 15, y + 6, 4, 4, 0xffff7a45);
+        rect(c, x + 19, y + 10, 4, 24, 0xffff7a45);
+        rect(c, x + 15, y + 34, 4, 4, 0xffff7a45);
+        rect(c, x + 27, y + 2, 4, 4, UiContract.C_PTT);
+        rect(c, x + 31, y + 6, 4, 8, UiContract.C_PTT);
+        rect(c, x + 35, y + 14, 4, 16, UiContract.C_PTT);
+        rect(c, x + 31, y + 30, 4, 8, UiContract.C_PTT);
+        rect(c, x + 27, y + 38, 4, 4, UiContract.C_PTT);
       } else if ("device".equals(kind)) {
         rect(c, x + 13, y + 1, 4, 10, 0xff475569);
         rect(c, x + 14, y + 1, 2, 10, 0xff64748b);

@@ -56,7 +56,7 @@ async () => {
   const emptyIdle=renderScreen(idleCanvas,createState(),0);
   check('empty context uses new-conversation title',emptyIdle.lines[0]==='新对话');
   const emptyRow=Array.from(idleCanvas.getContext('2d').getImageData(6,83,148,22).data);
-  check('new-conversation action and icon are absent with no context',emptyRow.every((v,i)=>v===[12,27,24,255][i%4]));
+  check('new-conversation action and icon are absent with no context',emptyRow.every((v,i)=>v===[18,19,22,255][i%4]));
   sim.select('continue');
   check('saved context uses follow-up title',sim.layout.lines[0]==='继续追问');
   document.querySelector('[data-key=channel]').click();

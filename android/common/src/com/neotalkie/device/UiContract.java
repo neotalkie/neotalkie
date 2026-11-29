@@ -2,7 +2,7 @@
 package com.neotalkie.device;
 
 final class UiContract {
-  static final String HASH="edfde382c769697ef5d3b3029a699db2360162532b3b42bea2e8bd2d345849b5";
+  static final String HASH="9e1723c9b1bf20400ad6af5e68e76cfad213aa8b83a3ae1272f1404c1964fb90";
   static final String T_TEXT_000="";
   static final String T_TEXT_001=" 分钟";
   static final String T_TEXT_003=" 未通过";
@@ -292,28 +292,28 @@ final class UiContract {
   static final int HOME_TITLE_FONT=17;
   static final int HOME_DESC_Y=99;
   static final int HOME_DESC_FONT=13;
-  static final int C_BG=0xff0c1b18;
+  static final int C_BG=0xff121316;
   static final int C_WHITE=0xffffffff;
-  static final int C_INK=0xffe0eae4;
+  static final int C_INK=0xffe6e7e9;
   static final int C_PTT=0xff42b49a;
   static final int C_ACCENT=0xffff6b3d;
   static final int C_DIM=0xff666666;
-  static final int C_METER_BG=0xff24473e;
+  static final int C_METER_BG=0xff2c2e33;
   static final int C_METER=0xff78d9c1;
   static final int C_WAIT_BG=0xff222222;
   static final int C_WAIT_EDGE=0xff444444;
   static final int C_WAIT_BAR=0xff888888;
   static final int C_VOLUME_BG=0xff222222;
   static final int C_VOLUME_EMPTY=0xff444444;
-  static final int C_PAGE_TITLE=0xfff4f7ed;
+  static final int C_PAGE_TITLE=0xfff3f2ed;
   static final int C_SELECTION=0xfff04e1a;
   static final int C_CHECKING=0xffff6b3d;
-  static final int C_HOME_BG=0xff0c1b18;
-  static final int C_HOME_ICON=0xff183c35;
-  static final int C_HEADER_COMPACT_EDGE=0xff3b5952;
-  static final int C_HOME_TILE_HIGHLIGHT=0xff26554b;
-  static final int C_HOME_DOT_IDLE=0xff294a42;
-  static final int C_HOME_DESC=0xffb2c4be;
+  static final int C_HOME_BG=0xff121316;
+  static final int C_HOME_ICON=0xff1e2024;
+  static final int C_HEADER_COMPACT_EDGE=0xff36383e;
+  static final int C_HOME_TILE_HIGHLIGHT=0xff2c2e33;
+  static final int C_HOME_DOT_IDLE=0xff36383e;
+  static final int C_HOME_DESC=0xffb0b3b8;
   static final int CAPTURE_MS=30000;
   static final int SHORT_INPUT_MS=1000;
   static final int SHORT_NOTICE_MS=1500;

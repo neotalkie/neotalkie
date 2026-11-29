@@ -16,10 +16,9 @@ import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.*;
-import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicReference;
 import javax.net.ssl.SSLException;
 
 /**
@@ -220,10 +219,6 @@ final class OtaUpdater {
   }
 
   private void runUpdate(OtaManifest.UpdatePlan plan, Callback cb) {
-    if (!OtaAdminReceiver.isSilentInstallReady(appContext)) {
-      cb.onError(UiContract.T_OTA_NO_PERMISSION, UiContract.T_OTA_ADB_HINT);
-      return;
-    }
     if (!isOnline()) {
       cb.onError(UiContract.T_OFFLINE, UiContract.T_TEXT_130);
       return;
@@ -397,14 +392,12 @@ final class OtaUpdater {
     int sessionId = -1;
     final int reqId = NEXT_REQ.incrementAndGet();
     final String action = ACTION_INSTALL_RESULT + "." + reqId;
-    final CountDownLatch latch = new CountDownLatch(1);
-    final AtomicReference<Intent> resultRef = new AtomicReference<>();
+    final LinkedBlockingQueue<Intent> events = new LinkedBlockingQueue<>();
 
     BroadcastReceiver receiver =
         new BroadcastReceiver() {
           public void onReceive(Context context, Intent intent) {
-            resultRef.set(intent);
-            latch.countDown();
+            if (intent != null) events.offer(intent);
           }
         };
 
@@ -433,30 +426,49 @@ final class OtaUpdater {
       session.close();
       session = null;
 
-      if (!latch.await(INSTALL_TIMEOUT_SEC, TimeUnit.SECONDS)) {
-        return InstallOutcome.fail(UiContract.T_OTA_INSTALL_FAILED, UiContract.T_TEXT_142);
+      boolean promptedUser = false;
+      while (true) {
+        Intent res = events.poll(INSTALL_TIMEOUT_SEC, TimeUnit.SECONDS);
+        if (res == null) {
+          return InstallOutcome.fail(UiContract.T_OTA_INSTALL_FAILED, UiContract.T_TEXT_142);
+        }
+        int status =
+            res.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
+        String msg = res.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
+        Log.i(TAG, "Install result for " + item.packageName + ": status=" + status + " msg=" + msg);
+        if (status == PackageInstaller.STATUS_SUCCESS) {
+          return InstallOutcome.ok();
+        }
+        if (status == PackageInstaller.STATUS_PENDING_USER_ACTION && !promptedUser) {
+          promptedUser = true;
+          Intent confirm = res.getParcelableExtra(Intent.EXTRA_INTENT);
+          if (confirm == null) {
+            return InstallOutcome.fail(UiContract.T_OTA_NO_PERMISSION, UiContract.T_OTA_ADB_HINT);
+          }
+          try {
+            confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            appContext.startActivity(confirm);
+          } catch (ActivityNotFoundException | SecurityException e) {
+            Log.w(TAG, "Unable to launch interactive install confirmation", e);
+            return InstallOutcome.fail(UiContract.T_OTA_NO_PERMISSION, UiContract.T_OTA_ADB_HINT);
+          }
+          continue;
+        }
+        if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+          return InstallOutcome.fail(UiContract.T_OTA_NO_PERMISSION, UiContract.T_OTA_ADB_HINT);
+        }
+        if (status == PackageInstaller.STATUS_FAILURE_ABORTED) {
+          return InstallOutcome.fail(UiContract.T_OTA_INSTALL_FAILED, UiContract.T_TEXT_129);
+        }
+        if (status == PackageInstaller.STATUS_FAILURE_CONFLICT
+            || status == PackageInstaller.STATUS_FAILURE_INCOMPATIBLE) {
+          return InstallOutcome.fail(UiContract.T_OTA_SIGN_CONFLICT, UiContract.T_OTA_SIGN_HINT);
+        }
+        if (status == PackageInstaller.STATUS_FAILURE_STORAGE) {
+          return InstallOutcome.fail(UiContract.T_OTA_STORAGE_ERROR, UiContract.T_TEXT_129);
+        }
+        return InstallOutcome.fail(UiContract.T_OTA_INSTALL_FAILED, UiContract.T_TEXT_129);
       }
-      Intent res = resultRef.get();
-      int status =
-          res == null
-              ? PackageInstaller.STATUS_FAILURE
-              : res.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
-      String msg = res == null ? "" : res.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
-      Log.i(TAG, "Install result for " + item.packageName + ": status=" + status + " msg=" + msg);
-      if (status == PackageInstaller.STATUS_SUCCESS) {
-        return InstallOutcome.ok();
-      }
-      if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
-        return InstallOutcome.fail(UiContract.T_OTA_NO_PERMISSION, UiContract.T_OTA_ADB_HINT);
-      }
-      if (status == PackageInstaller.STATUS_FAILURE_CONFLICT
-          || status == PackageInstaller.STATUS_FAILURE_INCOMPATIBLE) {
-        return InstallOutcome.fail(UiContract.T_OTA_SIGN_CONFLICT, UiContract.T_OTA_SIGN_HINT);
-      }
-      if (status == PackageInstaller.STATUS_FAILURE_STORAGE) {
-        return InstallOutcome.fail(UiContract.T_OTA_STORAGE_ERROR, UiContract.T_TEXT_129);
-      }
-      return InstallOutcome.fail(UiContract.T_OTA_INSTALL_FAILED, UiContract.T_TEXT_129);
     } catch (Exception e) {
       Log.w(TAG, "Silent install failed for " + item.packageName, e);
       if (session != null) {

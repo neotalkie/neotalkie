@@ -277,18 +277,18 @@ function drawPixelCircle(c, cx, cy, r, color) {
 function drawHomeIcon(c, kind, x, y) {
   // 44x44 distinct app icons with independent silhouettes and palettes
   if (kind === "talk") {
-    // NeoTalkie Talk: dark-teal rounded square + ONLY the 3 bold pixel echo arcs
-    drawRoundedBox(c, x + 2, y + 2, 40, 40, "#142e28", "#2a5c50");
-    rect(c, x + 5, y + 4, 34, 1, "#224a40");
-    rect(c, x + 11, y + 16, 3, 2, COLORS.orange);
-    rect(c, x + 13, y + 18, 3, 8, COLORS.orange);
-    rect(c, x + 11, y + 26, 3, 2, COLORS.orange);
-    rect(c, x + 19, y + 11, 3, 3, "#ff7a45");
-    rect(c, x + 21, y + 14, 3, 16, "#ff7a45");
-    rect(c, x + 19, y + 30, 3, 3, "#ff7a45");
-    rect(c, x + 27, y + 8, 3, 3, COLORS.teal);
-    rect(c, x + 29, y + 11, 3, 22, COLORS.teal);
-    rect(c, x + 27, y + 33, 3, 3, COLORS.teal);
+    // NeoTalkie Talk: transparent 9x10 pixel echo arcs (4px/cell, 36x40 inside 44x44 tile)
+    rect(c, x + 3, y + 14, 4, 4, COLORS.orange);
+    rect(c, x + 7, y + 18, 4, 8, COLORS.orange);
+    rect(c, x + 3, y + 26, 4, 4, COLORS.orange);
+    rect(c, x + 15, y + 6, 4, 4, "#ff7a45");
+    rect(c, x + 19, y + 10, 4, 24, "#ff7a45");
+    rect(c, x + 15, y + 34, 4, 4, "#ff7a45");
+    rect(c, x + 27, y + 2, 4, 4, COLORS.teal);
+    rect(c, x + 31, y + 6, 4, 8, COLORS.teal);
+    rect(c, x + 35, y + 14, 4, 16, COLORS.teal);
+    rect(c, x + 31, y + 30, 4, 8, COLORS.teal);
+    rect(c, x + 27, y + 38, 4, 4, COLORS.teal);
   } else if (kind === "device") {
     // Device Settings: freeform walkie-talkie hardware silhouette (charcoal + amber + cyan LCD)
     rect(c, x + 13, y + 1, 4, 10, "#475569");
@@ -436,7 +436,7 @@ export function renderScreen(canvas, s, now = 0, footerOpacity) {
     0,
     WIDTH,
     HEIGHT,
-    s.view === "sleep" ? "#030605" : COLORS.bg,
+    s.view === "sleep" ? "#050506" : COLORS.bg,
   );
   if (s.view === "sleep")
     return { lines: [], maxOffset: 0, total: 0, offset: 0 };
