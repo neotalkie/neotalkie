@@ -1,8 +1,5 @@
 # NeoTalkie development
 
-Every commit message and PR/MR description must end with a blank line and:
-Co-Authored-By: Riff
-
 ## Scope and boundaries
 
 This repository contains device software only. Do not add legacy platform servers, account data, cloud credentials, or recordings. Tests and demos must not contact external services. Hardware and billable voice checks are explicit operator actions, never automatic tests.
