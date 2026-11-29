@@ -35,7 +35,9 @@ final class Config {
     speaker = channel.getString("speaker");
     webSearch = o.optBoolean("webSearch", true);
     prompt =
-        systemPrompt(c) + "\n" + channel.getString("systemPrompt") + "\n本轮语音回复最多" + replySeconds + "秒，正文最多" + (3 * replySeconds) + "个汉字或等长短句，直接回答重点。回答末尾另附 <topic>主题</topic>，用一至六个汉字概括用户这次说的内容。标签内仅写主题。";
+        systemPrompt(c).replace("{replySeconds}", Integer.toString(replySeconds))
+        + "\n频道指令：\n" + channel.getString("systemPrompt")
+        + "\n输出要求：正文最多" + (3 * replySeconds) + "个汉字或等长短句，直接回答重点。回答末尾另附 <topic>主题</topic>，用一至六个汉字概括用户这次说的内容。标签内仅写主题。";
   }
 
   static String read(InputStream in) throws IOException {

@@ -21,10 +21,13 @@ final class CompanionConfig {
       o.put("channels",new JSONArray().put(ch)).put("activeChannelId","ch-01").put("version",0);
     }
     JSONArray channels = o.getJSONArray("channels");
-    String builtIn = Config.systemPrompt(c);
+    // Older configurations copied the former built-in text into the editable field.
+    String legacyPrompt = "你是通过对讲机交流的中文语音助手。先直接回答问题，通常只说一到三句，尽量在十五秒内说完。不要使用Markdown、表格或长列表。听不清时简短请对方重说。用户输入音频超过3秒但没有可识别内容时，温和回复“我好像没听清，可以再说一遍吗？”，不要猜测内容；不超过3秒的无内容输入不回复。";
     for (int i = 0; i < channels.length(); i++) {
       JSONObject ch = channels.getJSONObject(i);
-      if (builtIn.equals(ch.optString("systemPrompt"))) ch.put("systemPrompt", "");
+      if (legacyPrompt.equals(ch.optString("systemPrompt"))) ch.put("systemPrompt", "");
+      int minutes = ch.optInt("contextMin", 5);
+      if (minutes == 15 || minutes == 1440) ch.put("contextMin", 5);
       if (!ch.has("replySeconds")) ch.put("replySeconds", 30);
     }
     return o;
@@ -57,7 +60,7 @@ final class CompanionConfig {
   static JSONObject publicInfo(JSONObject o)throws Exception{
     String apiMode = ApiMode.requireValid(o.getString("apiMode"));
     return new JSONObject().put("updated",o.optLong("updated")).put("version",o.getLong("version")).put("model",o.optString("model"))
-        .put("apiMode",apiMode)
+        .put("apiMode",apiMode).put("hasApiKey", !o.optString("apiKey").trim().isEmpty())
         .put("channels",o.getJSONArray("channels")).put("activeChannelId",o.getString("activeChannelId"));
   }
   static String field(JSONObject o,String key,int max,boolean empty)throws Exception{
@@ -84,7 +87,7 @@ final class CompanionConfig {
       JSONObject ch=input.getJSONObject(i);
       String id=field(ch,"id",64,false), speaker=field(ch,"speaker",128,false);
       int minutes=ch.getInt("contextMin");
-      if(!id.matches("[a-zA-Z0-9_-]+") || !ids.add(id) || !Arrays.asList(0,3,5,15,1440).contains(minutes))throw new JSONException("channel");
+      if(!id.matches("[a-zA-Z0-9_-]+") || !ids.add(id) || !Arrays.asList(0,3,5).contains(minutes))throw new JSONException("channel");
       Object seconds = ch.has("replySeconds") ? ch.get("replySeconds")
           : savedLimits.containsKey(id) ? savedLimits.get(id) : Integer.valueOf(30);
       if (!Arrays.asList(30,60,120).contains(seconds)) throw new JSONException("replySeconds");
@@ -95,8 +98,13 @@ final class CompanionConfig {
     if(!ids.contains(active))throw new JSONException("active");
     String apiMode = field(data, "apiMode", 32, false);
     if (!ApiMode.isValid(apiMode)) throw new JSONException("apiMode");
+    String key = data.has("apiKey") ? field(data, "apiKey", 512, true) : "";
+    if (!key.isEmpty()) o.put("apiKey", key);
+    else {
+      if (!apiMode.equals(o.getString("apiMode"))) throw new JSONException("apiKey");
+      field(o, "apiKey", 512, false);
+    }
     o.put("apiMode", apiMode);
-    o.put("apiKey", field(data, "apiKey", 512, false));
     o.put("model",model).put("channels",channels);
     write(c, o, active);
     return publicInfo(o);

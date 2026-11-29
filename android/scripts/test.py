@@ -5,12 +5,13 @@ from build import APP, JAVA, OUT, ROOT, run
 
 dest = OUT / 'test-classes'
 dest.mkdir(parents=True, exist_ok=True)
-names = ['ApiMode', 'ReplyTextStream', 'PttHandoff', 'PttLease', 'UiContract', 'Protocol', 'Sse', 'ConversationMemory', 'ServiceCheckResult', 'RecordingFeedback', 'TurnText', 'PlaybackVolume']
+names = ['RotaryVolume', 'ApiMode', 'ReplyTextStream', 'PttHandoff', 'PttLease', 'UiContract', 'Protocol', 'Sse', 'ConversationMemory', 'ServiceCheckResult', 'RecordingFeedback', 'TurnText', 'PlaybackVolume']
 sources = []
 for name in names:
     candidates = list((ROOT / 'android/common/src').rglob(name + '.java')) + list((APP / 'src').rglob(name + '.java'))
     assert len(candidates) == 1, name
     sources += candidates
+sources += list((ROOT / 'android/common/tests').rglob('*.java'))
 sources += list((APP / 'tests').rglob('*.java'))
 sources += [ROOT / ('android/launcher/src/com/neotalkie/device/'+name+'.java') for name in ['BleProbeProtocol','WifiProvisionSession','LanHandshake','OtaManifest']]
 sources += list((ROOT / 'android/launcher/tests').rglob('*.java'))
@@ -21,6 +22,7 @@ for name in ['LanAuth', 'WebSocketCodec']:
     sources.append(ROOT / 'android/lan-link/src/com/neotalkie/lanlink' / (name + '.java'))
 sources += list((ROOT / 'android/lan-link/tests').rglob('*.java'))
 run(JAVA / 'bin/javac', '-encoding', 'UTF-8', '-d', dest, *sources)
+run(JAVA / 'bin/java', '-cp', dest, 'com.neotalkie.device.RotaryVolumeTest')
 run(JAVA / 'bin/java', '-cp', dest, 'com.neotalkie.device.ApiModeTest')
 run(JAVA / 'bin/java', '-cp', dest, 'com.neotalkie.device.ReplyTextStreamTest')
 run(JAVA / 'bin/java', '-cp', dest, 'com.neotalkie.device.ProtocolTest')

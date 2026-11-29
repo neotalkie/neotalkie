@@ -63,10 +63,9 @@ final class VolumeStrip {
       InputDevice device = event.getDevice();
       boolean rotary = device != null && "walktalk_encode_volum".equals(device.getName());
       boolean raise = rotary ? down : up;
-      audio.adjustStreamVolume(
-          stream,
-          raise ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER,
-          0);
+      if (!rotary || !RotaryVolume.recover(audio, stream)) {
+        audio.adjustStreamVolume(stream, raise ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER, 0);
+      }
       show(stream);
     }
     return true;
