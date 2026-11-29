@@ -14,13 +14,18 @@ import java.util.concurrent.*;
 
 /** Small native, keyboard-first status pages. Network checks run only on explicit selection. */
 public final class TalkMenuActivity extends Activity {
+  static final String EXTRA_NOTICE_GATE = "notice_gate";
+  private static final int MENU_NOTICE = 2;
+  private static final String[] MENU_ITEMS = { UiContract.MENU[0], UiContract.MENU[1], "使用须知" };
+  private static final String NOTICE_AGREE = "MENU 同意";
+  private static final String NOTICE_EXIT = "EXIT 退出";
   private final Handler main = new Handler();
   private final ArrayList<Page> pages = new ArrayList<>();
   private Panel panel;
   private StatusStrip strip;
   private VolumeStrip volume;
   private int page, generation, networkPageCount;
-  private boolean running, menu = true;
+  private boolean running, menu = true, noticeGate;
   private int selected;
   private String checking = "";
   private long acceptKeysAfter;
@@ -45,7 +50,23 @@ public final class TalkMenuActivity extends Activity {
     strip = new StatusStrip(this, panel);
     volume = new VolumeStrip(this, panel);
     setContentView(panel);
+    if (getIntent().getBooleanExtra(EXTRA_NOTICE_GATE, false)) {
+      noticeGate = true;
+      openNoticePages();
+    }
+  }
 
+  private void openNoticePages() {
+    pages.clear();
+    for (TalkNotice.Page p : TalkNotice.PAGES) pages.add(new Page(p.title, p.lines));
+    menu = false;
+    showPages();
+  }
+
+  private void agreeNotice() {
+    TalkNotice.accept(this);
+    setResult(RESULT_OK);
+    finish();
   }
 
   protected void onResume() {
@@ -53,11 +74,11 @@ public final class TalkMenuActivity extends Activity {
     acceptKeysAfter =
         SystemClock.elapsedRealtime() + 350; // Ignore the opening key's ROM duplicate.
     strip.start();
-    PttNavigation.resume(this);
+    if (!noticeGate) PttNavigation.resume(this);
   }
 
   protected void onPause() {
-    PttNavigation.pause(this);
+    if (!noticeGate) PttNavigation.pause(this);
     strip.stop();
     volume.hide();
     if (running) {
@@ -74,7 +95,13 @@ public final class TalkMenuActivity extends Activity {
   }
 
   private void activate() {
+    if (noticeGate) {
+      agreeNotice();
+      return;
+    }
+    if (!menu) return;
     if (selected == UiContract.MENU_NETWORK) startActivity(new Intent(this, ServiceStatusActivity.class));
+    else if (selected == MENU_NOTICE) openNoticePages();
     else DeviceRoutes.open(this, DeviceRoutes.LAUNCHER, "StatusActivity", "device");
   }
 
@@ -86,19 +113,24 @@ public final class TalkMenuActivity extends Activity {
   private void cancelChecks() { running = false; }
 
   private void move(int delta) {
-    if (menu) selected = UiContract.menuSelection(selected, delta);
+    if (menu) selected = UiContract.menuSelection(selected, delta, MENU_ITEMS.length);
     else if (!pages.isEmpty()) page = (page + delta + pages.size()) % pages.size();
     panel.invalidate();
   }
 
   public void onBackPressed() {
     cancelChecks();
+    if (noticeGate) {
+      setResult(RESULT_CANCELED);
+      finish();
+      return;
+    }
     if (menu) finish();
     else { menu = true; page = 0; panel.invalidate(); }
   }
 
   public boolean dispatchKeyEvent(KeyEvent event) {
-    if (PttNavigation.key(this, event)) return true;
+    if (!noticeGate && PttNavigation.key(this, event)) return true;
     if (volume.handleKey(event, false)) return true;
     int key = event.getKeyCode();
     boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
@@ -151,7 +183,7 @@ public final class TalkMenuActivity extends Activity {
 
     float exitLeft() {
       paint.setTextSize(UiContract.STATUS_HINT_FONT);
-      return UiContract.RIGHT - paint.measureText(UiContract.T_STATUS_EXIT_KEY);
+      return UiContract.RIGHT - paint.measureText(noticeGate ? NOTICE_EXIT : UiContract.T_STATUS_EXIT_KEY);
     }
 
     protected void onDraw(Canvas c) {
@@ -162,19 +194,19 @@ public final class TalkMenuActivity extends Activity {
       String nextCounter = "";
       if (menu) {
         int first = selected / UiContract.MENU_VISIBLE_ROWS * UiContract.MENU_VISIBLE_ROWS;
-        for (int row=0; row<UiContract.MENU_VISIBLE_ROWS && first+row<UiContract.MENU.length; row++) {
+        for (int row=0; row<UiContract.MENU_VISIBLE_ROWS && first+row<MENU_ITEMS.length; row++) {
           if (selected == first+row) {
             paint.setColor(UiContract.C_SELECTION);
             c.drawRect(UiContract.LEFT,UiContract.MENU_TOP+row*UiContract.MENU_ROW_HEIGHT,
                 UiContract.RIGHT,UiContract.MENU_TOP+(row+1)*UiContract.MENU_ROW_HEIGHT,paint);
           }
-          text(c,UiContract.MENU[first+row],UiContract.MENU_TEXT_X,
+          text(c,MENU_ITEMS[first+row],UiContract.MENU_TEXT_X,
               UiContract.MENU_BASELINE+row*UiContract.MENU_ROW_HEIGHT,UiContract.MENU_FONT,
               selected == first+row ? UiContract.C_WHITE : UiContract.C_INK,UiContract.RIGHT-UiContract.MENU_TEXT_X);
         }
-        if (UiContract.MENU.length > UiContract.MENU_VISIBLE_ROWS)
+        if (MENU_ITEMS.length > UiContract.MENU_VISIBLE_ROWS)
           nextCounter = (first / UiContract.MENU_VISIBLE_ROWS + 1) + "/" +
-              ((UiContract.MENU.length+UiContract.MENU_VISIBLE_ROWS-1)/UiContract.MENU_VISIBLE_ROWS);
+              ((MENU_ITEMS.length+UiContract.MENU_VISIBLE_ROWS-1)/UiContract.MENU_VISIBLE_ROWS);
       } else if (!pages.isEmpty()) {
         Page current = pages.get(page);
         text(c, current.title, UiContract.STATUS_TITLE_X, UiContract.STATUS_TITLE_Y, UiContract.STATUS_TITLE_FONT, UiContract.C_PAGE_TITLE, 116);
@@ -191,7 +223,10 @@ public final class TalkMenuActivity extends Activity {
       c.drawRect(0, UiContract.STATUS_FOOTER_TOP, UiContract.WIDTH, UiContract.HEIGHT, paint);
       paint.setColor(UiContract.C_WAIT_EDGE);
       c.drawRect(0, UiContract.STATUS_FOOTER_TOP, UiContract.WIDTH, UiContract.STATUS_FOOTER_TOP + 1, paint);
-      if (menu) {
+      if (noticeGate) {
+        text(c, NOTICE_AGREE, UiContract.STATUS_HINT_X, UiContract.STATUS_FOOTER_Y,
+            UiContract.STATUS_HINT_FONT, UiContract.C_INK, UiContract.STATUS_HINT_EXIT_X - UiContract.STATUS_HINT_X);
+      } else if (menu) {
         text(c,UiContract.T_MENU_ENTER,UiContract.STATUS_HINT_X,UiContract.STATUS_FOOTER_Y,
             UiContract.STATUS_HINT_FONT,UiContract.C_INK,UiContract.STATUS_HINT_EXIT_X-UiContract.STATUS_HINT_X);
       } else {
@@ -200,7 +235,7 @@ public final class TalkMenuActivity extends Activity {
             UiContract.STATUS_HINT_TEXT_X, UiContract.STATUS_FOOTER_Y, UiContract.STATUS_HINT_FONT,
             UiContract.C_INK, UiContract.STATUS_HINT_EXIT_X - UiContract.STATUS_HINT_X);
       }
-      text(c, UiContract.T_STATUS_EXIT_KEY,
+      text(c, noticeGate ? NOTICE_EXIT : UiContract.T_STATUS_EXIT_KEY,
           exitLeft(),
           UiContract.STATUS_FOOTER_Y, UiContract.STATUS_HINT_FONT, UiContract.C_INK,
           UiContract.WIDTH - UiContract.STATUS_HINT_EXIT_X);
@@ -218,11 +253,13 @@ public final class TalkMenuActivity extends Activity {
         if (Math.abs(y - downY) > 20) move(y < downY ? 1 : -1);
         else if (y >= UiContract.STATUS_FOOTER_TOP) {
           if (x >= exitLeft()) onBackPressed();
-          else if (menu) activate();
+          else if (menu || noticeGate) activate();
           else move(x < (UiContract.STATUS_HINT_X + UiContract.STATUS_HINT_EXIT_X) / 2f ? -1 : 1);
         } else if (menu && y >= UiContract.MENU_TOP && y < UiContract.STATUS_FOOTER_TOP) {
           int item = selected / UiContract.MENU_VISIBLE_ROWS * UiContract.MENU_VISIBLE_ROWS + (int)((y-UiContract.MENU_TOP)/UiContract.MENU_ROW_HEIGHT);
-          if(item < UiContract.MENU.length) { selected=item; activate(); }
+          if(item < MENU_ITEMS.length) { selected=item; activate(); }
+        } else if (noticeGate) {
+          move(1);
         }
         performClick();
         return true;

@@ -31,6 +31,9 @@ public final class StatusActivity extends Activity {
   private VolumeStrip volume;
   private OtaUpdater updater;
   private OtaManifest.UpdatePlan otaPlan;
+  private boolean otaSilentReady;
+  private boolean updateAvailable;
+  private boolean bgCheckStarted;
   private int mode = MODE_MENU;
   private int otaState = OTA_CHECKING;
   private int otaProgress;
@@ -99,6 +102,9 @@ public final class StatusActivity extends Activity {
         SystemClock.elapsedRealtime() + 350; // Ignore the opening key's ROM duplicate.
     strip.start();
     PttNavigation.resume(this);
+    if (mode == MODE_MENU && !bgCheckStarted && !updateAvailable) {
+      startBackgroundOtaCheck();
+    }
     updateKeepAwake();
   }
 
@@ -107,7 +113,10 @@ public final class StatusActivity extends Activity {
     strip.stop();
     volume.hide();
     main.removeCallbacks(otaPulse);
-    if (mode == MODE_OTA && !updater.isInstalling() && (otaState == OTA_CHECKING || otaState == OTA_UPDATING)) {
+    if (bgCheckStarted && !updateAvailable && !updater.isInstalling()) {
+      cancelOta();
+      bgCheckStarted = false;
+    } else if (mode == MODE_OTA && !updater.isInstalling() && (otaState == OTA_CHECKING || otaState == OTA_UPDATING)) {
       cancelOta();
       mode = MODE_MENU;
     }
@@ -133,13 +142,80 @@ public final class StatusActivity extends Activity {
     otaInstalling = false;
   }
 
+  private int menuCount() {
+    return updateAvailable ? UiContract.DEVICE_MENU.length : UiContract.MENU_UPDATE;
+  }
+
+  private void startBackgroundOtaCheck() {
+    if (updater == null || updater.isInstalling()) return;
+    bgCheckStarted = true;
+    final int run = ++otaRunId;
+    updater.check(
+        new OtaUpdater.Callback() {
+          public void onUpToDate(final OtaManifest.Release release, final int installedCount) {
+            main.post(
+                () -> {
+                  if (run != otaRunId) return;
+                  updateAvailable = false;
+                  otaPlan = null;
+                  if (selected >= menuCount()) selected = menuCount() - 1;
+                  panel.invalidate();
+                });
+          }
+
+          public void onAvailable(final OtaManifest.UpdatePlan plan, final boolean silentReady) {
+            main.post(
+                () -> {
+                  if (run != otaRunId) return;
+                  otaPlan = plan;
+                  otaSilentReady = silentReady;
+                  updateAvailable = true;
+                  panel.invalidate();
+                });
+          }
+
+          public void onProgress(int percent, String stage, String detail, boolean installing) {}
+
+          public void onCompleted(OtaManifest.Release release) {}
+
+          public void onError(final String headline, final String detail) {
+            main.post(
+                () -> {
+                  if (run != otaRunId) return;
+                  updateAvailable = false;
+                  otaPlan = null;
+                  if (selected >= menuCount()) selected = menuCount() - 1;
+                  panel.invalidate();
+                });
+          }
+        });
+  }
+
+  private void showOtaAvailable(OtaManifest.UpdatePlan plan, boolean silentReady) {
+    main.removeCallbacks(otaPulse);
+    mode = MODE_OTA;
+    otaPlan = plan;
+    otaSilentReady = silentReady;
+    otaState = OTA_AVAILABLE;
+    otaLine1 = versionLabel(plan.release.version);
+    otaLine2 =
+        UiContract.T_OTA_APPS_PREFIX
+            + plan.updates.size()
+            + UiContract.T_OTA_APPS_SUFFIX
+            + " · "
+            + OtaManifest.formatSize(plan.totalBytes);
+    otaLine3 = silentReady ? UiContract.T_OTA_CONFIRM_HINT : "";
+    updateKeepAwake();
+    panel.invalidate();
+  }
+
   private void activate() {
     if (mode == MODE_MENU) {
       if (selected == UiContract.MENU_NETWORK) {
         mode = MODE_PAGES;
         networkPages();
-      } else if (selected == UiContract.MENU_UPDATE) {
-        startOtaCheck();
+      } else if (selected == UiContract.MENU_UPDATE && updateAvailable && otaPlan != null) {
+        showOtaAvailable(otaPlan, otaSilentReady);
       } else {
         mode = MODE_PAGES;
         devicePages();
@@ -441,7 +517,7 @@ public final class StatusActivity extends Activity {
 
   private void move(int delta) {
     if (mode == MODE_MENU) {
-      selected = UiContract.menuSelection(selected, delta, UiContract.DEVICE_MENU.length);
+      selected = UiContract.menuSelection(selected, delta, menuCount());
     } else if (mode == MODE_PAGES && !pages.isEmpty()) {
       page = (page + delta + pages.size()) % pages.size();
     }
@@ -453,7 +529,7 @@ public final class StatusActivity extends Activity {
       return; // Do not interrupt active silent package commit.
     }
     if (mode == MODE_OTA) {
-      cancelOta();
+      if (otaState == OTA_CHECKING || otaState == OTA_UPDATING) cancelOta();
       mode = MODE_MENU;
       updateKeepAwake();
       panel.invalidate();
@@ -463,6 +539,7 @@ public final class StatusActivity extends Activity {
     else {
       mode = MODE_MENU;
       page = 0;
+      if (!bgCheckStarted && !updateAvailable) startBackgroundOtaCheck();
       panel.invalidate();
     }
   }
@@ -534,9 +611,10 @@ public final class StatusActivity extends Activity {
       strip.draw(c);
       String nextCounter = "";
       if (mode == MODE_MENU) {
+        int count = menuCount();
         int first = selected / UiContract.MENU_VISIBLE_ROWS * UiContract.MENU_VISIBLE_ROWS;
         for (int row = 0;
-            row < UiContract.MENU_VISIBLE_ROWS && first + row < UiContract.DEVICE_MENU.length;
+            row < UiContract.MENU_VISIBLE_ROWS && first + row < count;
             row++) {
           if (selected == first + row) {
             paint.setColor(UiContract.C_SELECTION);
@@ -556,11 +634,24 @@ public final class StatusActivity extends Activity {
               selected == first + row ? UiContract.C_WHITE : UiContract.C_INK,
               UiContract.RIGHT - UiContract.MENU_TEXT_X);
         }
-        if (UiContract.DEVICE_MENU.length > UiContract.MENU_VISIBLE_ROWS)
+        if (!updateAvailable && first == 0) {
+          String verText = currentVersionText();
+          if (!verText.isEmpty()) {
+            text(
+                c,
+                verText,
+                UiContract.MENU_TEXT_X,
+                UiContract.MENU_BASELINE + UiContract.MENU_UPDATE * UiContract.MENU_ROW_HEIGHT - 2,
+                14,
+                0xff9eb0aa,
+                UiContract.RIGHT - UiContract.MENU_TEXT_X);
+          }
+        }
+        if (count > UiContract.MENU_VISIBLE_ROWS)
           nextCounter =
               (first / UiContract.MENU_VISIBLE_ROWS + 1)
                   + "/"
-                  + ((UiContract.DEVICE_MENU.length + UiContract.MENU_VISIBLE_ROWS - 1)
+                  + ((count + UiContract.MENU_VISIBLE_ROWS - 1)
                       / UiContract.MENU_VISIBLE_ROWS);
       } else if (mode == MODE_OTA) {
         drawOta(c);
@@ -749,7 +840,7 @@ public final class StatusActivity extends Activity {
           int item =
               selected / UiContract.MENU_VISIBLE_ROWS * UiContract.MENU_VISIBLE_ROWS
                   + (int) ((y - UiContract.MENU_TOP) / UiContract.MENU_ROW_HEIGHT);
-          if (item < UiContract.DEVICE_MENU.length) {
+          if (item < menuCount()) {
             selected = item;
             activate();
           }

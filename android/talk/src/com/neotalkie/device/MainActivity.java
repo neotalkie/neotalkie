@@ -110,8 +110,21 @@ public final class MainActivity extends Activity implements SpeechEngine.Listene
     setIntent(intent);
   }
 
+  private static final int REQ_NOTICE = 101;
+  private boolean noticeDeclined;
+
   protected void onResume() {
     super.onResume();
+    if (noticeDeclined) {
+      finish();
+      return;
+    }
+    if (!TalkNotice.accepted(this) && !new File(getFilesDir(), "command.json").isFile()) {
+      Intent intent = new Intent(this, TalkMenuActivity.class);
+      intent.putExtra(TalkMenuActivity.EXTRA_NOTICE_GATE, true);
+      startActivityForResult(intent, REQ_NOTICE);
+      return;
+    }
     foreground = true;
     getContentResolver().registerContentObserver(CompanionProvider.CONFIG_URI, false, configObserver);
     readSelectedConfig();
@@ -119,6 +132,14 @@ public final class MainActivity extends Activity implements SpeechEngine.Listene
     readPrivateCommand();
     PttNavigation.resume(this);
     panel.invalidate();
+  }
+
+  @Override
+  protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+    super.onActivityResult(requestCode, resultCode, data);
+    if (requestCode == REQ_NOTICE && resultCode != RESULT_OK) {
+      noticeDeclined = true;
+    }
   }
 
   private void readSelectedConfig() {
