@@ -2,7 +2,7 @@
 package com.neotalkie.device;
 
 final class UiContract {
-  static final String HASH="9e1723c9b1bf20400ad6af5e68e76cfad213aa8b83a3ae1272f1404c1964fb90";
+  static final String HASH="865d5e64e80dda3557caa715feee22002872d36a5aa822651248a05e38391445";
   static final String T_TEXT_000="";
   static final String T_TEXT_001=" 分钟";
   static final String T_TEXT_003=" 未通过";
@@ -156,9 +156,9 @@ final class UiContract {
   static final String T_CHANNEL_SWITCH_FAILED="频道切换失败";
   static final String T_MENU_TITLE="功能菜单";
   static final String T_MENU_ENTER="MENU 进入";
-  static final String T_DEVICE_SETTINGS="设备设置";
+  static final String T_DEVICE_SETTINGS="设备状态";
   static final String T_BLE_TITLE="手机配置";
-  static final String T_BLE_ENTRY="小程序连接";
+  static final String T_BLE_ENTRY="设备配置";
   static final String T_BLE_STARTING="正在开启蓝牙";
   static final String T_BLE_READY="等待手机连接";
   static final String T_BLE_SCAN="使用小程序‘喂喂有回音’连接";
@@ -227,12 +227,12 @@ final class UiContract {
   static final String T_OTA_SIGN_HINT="请用同签名包更新";
   static final String T_OTA_STORAGE_ERROR="存储空间不足";
   static final String T_OTA_INSTALL_FAILED="静默安装失败";
-  static final String T_OTA_UPDATE_KEY="MENU 更新";
+  static final String T_OTA_UPDATE_KEY="MENU 安装";
   static final String T_OTA_RECHECK_KEY="MENU 重检";
   static final String T_HOME_DESC_TALK="AI智能语音对话";
-  static final String T_HOME_DESC_DEVICE="网络、状态与软件更新";
+  static final String T_HOME_DESC_DEVICE="网络状态与软件更新";
   static final String T_HOME_DESC_ANDROID="操作系统原生设置";
-  static final String T_HOME_DESC_BLE="用小程序配网和管理";
+  static final String T_HOME_DESC_BLE="用‘喂喂有回音’小程序管理本机";
   static final String T_HOME_DESC_AUDIO="蓝牙连接电脑做麦克风";
   static final String T_HOME_DESC_LAN="局域网按键与语音桥接";
   static final String T_HOME_DESC_APP="打开已安装的第三方应用";

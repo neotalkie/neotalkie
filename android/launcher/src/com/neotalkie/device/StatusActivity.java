@@ -35,7 +35,6 @@ public final class StatusActivity extends Activity {
   private int otaState = OTA_CHECKING;
   private int otaProgress;
   private boolean otaInstalling;
-  private boolean otaSilentReady;
   private String otaLine1 = "";
   private String otaLine2 = "";
   private String otaLine3 = "";
@@ -195,7 +194,6 @@ public final class StatusActivity extends Activity {
                   if (run != otaRunId) return;
                   main.removeCallbacks(otaPulse);
                   otaPlan = plan;
-                  otaSilentReady = silentReady;
                   otaState = OTA_AVAILABLE;
                   otaLine1 = versionLabel(plan.release.version);
                   otaLine2 =
@@ -204,8 +202,7 @@ public final class StatusActivity extends Activity {
                           + UiContract.T_OTA_APPS_SUFFIX
                           + " · "
                           + OtaManifest.formatSize(plan.totalBytes);
-                  otaLine3 =
-                      silentReady ? UiContract.T_OTA_CONFIRM_HINT : UiContract.T_OTA_NO_PERMISSION;
+                  otaLine3 = silentReady ? UiContract.T_OTA_CONFIRM_HINT : "";
                   updateKeepAwake();
                   panel.invalidate();
                 });
@@ -692,7 +689,7 @@ public final class StatusActivity extends Activity {
           return;
         }
         String leftHint = "";
-        if (otaState == OTA_AVAILABLE && otaSilentReady) leftHint = UiContract.T_OTA_UPDATE_KEY;
+        if (otaState == OTA_AVAILABLE) leftHint = UiContract.T_OTA_UPDATE_KEY;
         else if (otaState == OTA_UP_TO_DATE) leftHint = UiContract.T_OTA_RECHECK_KEY;
         else if (otaState == OTA_ERROR) leftHint = UiContract.T_BLE_RETRY_KEY;
         if (!leftHint.isEmpty()) {

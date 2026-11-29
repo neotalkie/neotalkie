@@ -566,11 +566,11 @@ export function renderScreen(canvas, s, now = 0, footerOpacity) {
     if (active.desc) {
       let descSize = L.HOME_DESC_FONT;
       font(c, descSize);
-      while (descSize > 11 && c.measureText(active.desc).width > 142) {
+      while (descSize > 9 && c.measureText(active.desc).width > 148) {
         descSize -= 1;
         font(c, descSize);
       }
-      text(c, active.desc, centerX, L.HOME_DESC_Y, descSize, C.HOME_DESC, 142);
+      text(c, active.desc, centerX, L.HOME_DESC_Y, descSize, C.HOME_DESC, 148);
     }
     c.textAlign = "left";
 

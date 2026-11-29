@@ -1748,11 +1748,11 @@
     "view": "home",
     "owner": "launcher",
     "homeLabels": [
-      "小程序连接",
+      "设备配置",
       "喂喂有回音",
       "音频互联",
       "Voice over Lan",
-      "设备设置",
+      "设备状态",
       "Android Settings"
     ],
     "selected": 3
