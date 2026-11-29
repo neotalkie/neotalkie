@@ -40,7 +40,7 @@ python3 android/scripts/device.py --serial YOUR_SERIAL home
 mkdir -p data/private
 cp config/device.example.json data/private/device.json
 chmod 600 data/private/device.json
-# 用本机编辑器填写 voiceApiKey、arkApiKey、model（已开通的模型/endpoint ID）和可选音色。
+# 用本机编辑器填写 apiMode、apiKey、model（已开通的模型/endpoint ID）和可选音色。
 python3 android/scripts/provision.py --serial YOUR_SERIAL --config data/private/device.json
 ```
 

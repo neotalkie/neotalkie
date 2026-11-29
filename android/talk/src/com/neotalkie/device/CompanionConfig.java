@@ -12,7 +12,8 @@ final class CompanionConfig {
   static synchronized JSONObject read(Context c)throws Exception{
     JSONObject o;
     try(InputStream stream=file(c).openRead()){o=new JSONObject(Config.read(stream));}
-    catch(FileNotFoundException e){o=new JSONObject();}
+    catch(FileNotFoundException e){o=new JSONObject().put("apiMode",ApiMode.AGENT_PLAN);}
+    if(!ApiMode.isValid(o.optString("apiMode")))throw new JSONException("apiMode");
     if(!o.has("channels")){
       JSONObject ch=new JSONObject().put("id","ch-01").put("name",UiContract.T_DEFAULT_CHANNEL)
           .put("speaker",o.optString("speaker","zh_female_xiaohe_uranus_bigtts")).put("contextMin",5)
@@ -49,8 +50,9 @@ final class CompanionConfig {
   }
 
   static JSONObject publicInfo(JSONObject o)throws Exception{
+    String apiMode = ApiMode.requireValid(o.getString("apiMode"));
     return new JSONObject().put("updated",o.optLong("updated")).put("version",o.getLong("version")).put("model",o.optString("model"))
-        .put("hasVoice",!o.optString("voiceApiKey").isEmpty()).put("hasArk",!o.optString("arkApiKey").isEmpty())
+        .put("apiMode",apiMode)
         .put("channels",o.getJSONArray("channels")).put("activeChannelId",o.getString("activeChannelId"));
   }
   static String field(JSONObject o,String key,int max,boolean empty)throws Exception{
@@ -86,10 +88,10 @@ final class CompanionConfig {
     }
     String active=field(data,"activeChannelId",64,false);
     if(!ids.contains(active))throw new JSONException("active");
-    for(String key:Arrays.asList("voiceApiKey","arkApiKey")){
-      String value=field(data,key,512,true);
-      if(!value.isEmpty())o.put(key,value);
-    }
+    String apiMode = field(data, "apiMode", 32, false);
+    if (!ApiMode.isValid(apiMode)) throw new JSONException("apiMode");
+    o.put("apiMode", apiMode);
+    o.put("apiKey", field(data, "apiKey", 512, false));
     o.put("model",model).put("channels",channels);
     write(c, o, active);
     return publicInfo(o);

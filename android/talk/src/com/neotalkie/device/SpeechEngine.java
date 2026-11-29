@@ -477,8 +477,8 @@ final class SpeechEngine {
   private String recognize(final Turn t) throws Exception {
     Request req =
         new Request.Builder()
-            .url("wss://openspeech.bytedance.com/api/v3/sauc/bigmodel_async")
-            .header("X-Api-Key", config.voiceKey)
+            .url(ApiMode.asrUrl(config.apiMode))
+            .header("X-Api-Key", config.apiKey)
             .header("X-Api-Resource-Id", "volc.seedasr.sauc.duration")
             .header("X-Api-Request-Id", UUID.randomUUID().toString())
             .header("X-Api-Sequence", "-1")
@@ -582,8 +582,8 @@ final class SpeechEngine {
           new VoiceSocket(
               client,
               new Request.Builder()
-                  .url("wss://openspeech.bytedance.com/api/v3/tts/bidirection")
-                  .header("X-Api-Key", config.voiceKey)
+                  .url(ApiMode.ttsUrl(config.apiMode))
+                  .header("X-Api-Key", config.apiKey)
                   .header("X-Api-Resource-Id", "seed-tts-2.0")
                   .header("X-Api-Connect-Id", UUID.randomUUID().toString())
                   .build(), true);
@@ -724,8 +724,8 @@ final class SpeechEngine {
     t.call =
         client.newCall(
             new Request.Builder()
-                .url("https://ark.cn-beijing.volces.com/api/v3/responses")
-                .header("Authorization", "Bearer " + config.arkKey)
+                .url(ApiMode.arkResponsesUrl(config.apiMode))
+                .header("Authorization", "Bearer " + config.apiKey)
                 .post(
                     RequestBody.create(
                         MediaType.parse("application/json; charset=utf-8"), req.toString()))

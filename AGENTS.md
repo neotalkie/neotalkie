@@ -44,3 +44,5 @@
 - [UI 一致性契约与视觉走查流程](docs/radio-ui-contract.md)
 - [离线手台模拟器](docs/radio-simulator.md) / [命名场景目录](docs/radio-simulator-states.md)
 - [项目 Backlog](docs/backlog.md)
+
+接入模式 `apiMode` 必填，支持 `agent_plan`（默认）与 `payg`。每次保存均须填写一个 `apiKey`，用于模型、语音识别和合成；按量模式需同时授权方舟和豆包语音。

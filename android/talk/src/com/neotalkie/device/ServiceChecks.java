@@ -47,18 +47,19 @@ final class ServiceChecks implements java.io.Closeable {
       call =
           client.newCall(
               new Request.Builder()
-                  .url("https://ark.cn-beijing.volces.com/api/v3/models")
-                  .header("Authorization", "Bearer " + config.arkKey)
+                  .url(ApiMode.arkModelsUrl(config.apiMode))
+                  .header("Authorization", "Bearer " + config.apiKey)
                   .get()
                   .build());
       if (cancelled) call.cancel();
       try (Response response = call.execute()) {
         int code = response.code();
+        boolean ok = response.isSuccessful();
         return result(
             1,
-            response.isSuccessful(),
-            response.isSuccessful() ? UiContract.T_TEXT_049 : ServiceCheckResult.httpError(code),
-            response.isSuccessful() ? UiContract.T_TEXT_062 : "HTTP " + code,
+            ok,
+            ok ? UiContract.T_TEXT_049 : ServiceCheckResult.httpError(code),
+            ok ? UiContract.T_TEXT_062 : "HTTP " + code,
             start);
       }
     } catch (IOException e) {
@@ -78,9 +79,9 @@ final class ServiceChecks implements java.io.Closeable {
         new Request.Builder()
             .url(
                 tts
-                    ? "wss://openspeech.bytedance.com/api/v3/tts/bidirection"
-                    : "wss://openspeech.bytedance.com/api/v3/sauc/bigmodel_async")
-            .header("X-Api-Key", config.voiceKey)
+                    ? ApiMode.ttsUrl(config.apiMode)
+                    : ApiMode.asrUrl(config.apiMode))
+            .header("X-Api-Key", config.apiKey)
             .header("X-Api-Resource-Id", tts ? "seed-tts-2.0" : "volc.seedasr.sauc.duration");
     if (tts) request.header("X-Api-Connect-Id", UUID.randomUUID().toString());
     else

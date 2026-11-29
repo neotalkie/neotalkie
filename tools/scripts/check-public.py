@@ -18,7 +18,7 @@ for name in sorted(set(filter(None, files))):
     if ('/' + 'Users/') in text or ('oss:' + '//') in text: problems.append(name + ': machine/account-specific destination')
     if path.suffix == '.json' and name.endswith('device.example.json'):
         obj=json.loads(text)
-        if obj.get('voiceApiKey') or obj.get('arkApiKey'): problems.append(name + ': nonempty credential template')
+        if obj.get('apiKey'): problems.append(name + ': nonempty credential template')
     if path.suffix == '.md':
         for target in re.findall(r'\]\(([^)]+)\)', text):
             if '://' in target or target.startswith('#') or target.startswith('mailto:'): continue

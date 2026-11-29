@@ -5,7 +5,7 @@ import java.io.*;
 import org.json.JSONObject;
 
 final class Config {
-  final String voiceKey, arkKey, model, speaker, prompt;
+  final String apiMode, apiKey, model, speaker, prompt;
   final boolean webSearch;
   final String channelId,channelName;
   final long contextMs;
@@ -25,9 +25,8 @@ final class Config {
     channelId=channel.getString("id");channelName=channel.getString("name");
     replySeconds = channel.getInt("replySeconds");
     contextMs=channel.getInt("contextMin")*60000L;
-    voiceKey = o.getString("voiceApiKey");
-    arkKey = o.optString("arkApiKey");
-    if (voiceKey.isEmpty() || (previewSpeaker==null && arkKey.isEmpty())) throw new IOException("语音密钥未配置");
+    apiMode = ApiMode.requireValid(o.getString("apiMode"));
+    apiKey = CompanionConfig.field(o, "apiKey", 512, false);
     model = o.optString("model", "");
     if (previewSpeaker==null && model.trim().isEmpty()) throw new IOException("Missing model or endpoint ID");
     speaker = previewSpeaker==null?channel.getString("speaker"):previewSpeaker;

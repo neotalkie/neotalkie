@@ -14,8 +14,12 @@ parser.add_argument('--config', type=Path, required=True)
 parser.add_argument('--adb', default=default_adb())
 args = parser.parse_args()
 cfg = json.loads(args.config.read_text())
-if any(not isinstance(cfg.get(k), str) or not cfg[k].strip() for k in ['voiceApiKey','arkApiKey','model']):
-    raise SystemExit('Missing voice/Ark/model configuration')
+mode = cfg.get('apiMode')
+if mode not in ('agent_plan', 'payg'):
+    raise SystemExit('Missing or invalid apiMode (expected agent_plan or payg)')
+required = ['apiKey', 'model']
+if any(not isinstance(cfg.get(k), str) or not cfg[k].strip() for k in required):
+    raise SystemExit('Missing API key or model configuration')
 payload = json.dumps(cfg, ensure_ascii=False).encode()
 adb = [args.adb, '-s', args.serial]
 subprocess.run([*adb, 'install', '-r', str(ROOT / 'android/talk/build/neotalkie-talk.apk')], check=True)

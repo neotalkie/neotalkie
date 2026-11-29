@@ -1,6 +1,6 @@
 {
-  "voiceApiKey": "",
-  "arkApiKey": "",
+  "apiMode": "agent_plan",
+  "apiKey": "",
   "model": "",
   "speaker": "zh_female_xiaohe_uranus_bigtts",
   "webSearch": true
