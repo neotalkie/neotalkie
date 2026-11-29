@@ -17,12 +17,14 @@ final class CompanionConfig {
     if(!o.has("channels")){
       JSONObject ch=new JSONObject().put("id","ch-01").put("name",UiContract.T_DEFAULT_CHANNEL)
           .put("speaker",o.optString("speaker","zh_female_xiaohe_uranus_bigtts")).put("contextMin",5)
-          .put("systemPrompt",Config.read(c.getAssets().open("prompt.txt")).trim());
+          .put("systemPrompt","");
       o.put("channels",new JSONArray().put(ch)).put("activeChannelId","ch-01").put("version",0);
     }
     JSONArray channels = o.getJSONArray("channels");
+    String builtIn = Config.systemPrompt(c);
     for (int i = 0; i < channels.length(); i++) {
       JSONObject ch = channels.getJSONObject(i);
+      if (builtIn.equals(ch.optString("systemPrompt"))) ch.put("systemPrompt", "");
       if (!ch.has("replySeconds")) ch.put("replySeconds", 30);
     }
     return o;

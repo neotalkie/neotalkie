@@ -13,13 +13,16 @@ final class Config {
   final Context context;
 
   Config(Context c) throws Exception {
-    this(c,null);
-  }
-  Config(Context c,String previewSpeaker) throws Exception {
-    this(c, CompanionConfig.read(c), previewSpeaker);
+    this(c, CompanionConfig.read(c));
   }
 
-  Config(Context c, JSONObject o, String previewSpeaker) throws Exception {
+  static String systemPrompt(Context c) throws IOException {
+    try (InputStream in = c.getAssets().open("prompt.txt")) {
+      return read(in).trim();
+    }
+  }
+
+  Config(Context c, JSONObject o) throws Exception {
     context=c.getApplicationContext();
     JSONObject channel=CompanionConfig.active(o);
     channelId=channel.getString("id");channelName=channel.getString("name");
@@ -28,11 +31,11 @@ final class Config {
     apiMode = ApiMode.requireValid(o.getString("apiMode"));
     apiKey = CompanionConfig.field(o, "apiKey", 512, false);
     model = o.optString("model", "");
-    if (previewSpeaker==null && model.trim().isEmpty()) throw new IOException("Missing model or endpoint ID");
-    speaker = previewSpeaker==null?channel.getString("speaker"):previewSpeaker;
+    if (model.trim().isEmpty()) throw new IOException("Missing model or endpoint ID");
+    speaker = channel.getString("speaker");
     webSearch = o.optBoolean("webSearch", true);
     prompt =
-        channel.getString("systemPrompt") + "\n本轮语音回复最多" + replySeconds + "秒，正文最多" + (3 * replySeconds) + "个汉字或等长短句，直接回答重点。回答末尾另附 <topic>主题</topic>，用一至六个汉字概括用户这次说的内容。标签内仅写主题。";
+        systemPrompt(c) + "\n" + channel.getString("systemPrompt") + "\n本轮语音回复最多" + replySeconds + "秒，正文最多" + (3 * replySeconds) + "个汉字或等长短句，直接回答重点。回答末尾另附 <topic>主题</topic>，用一至六个汉字概括用户这次说的内容。标签内仅写主题。";
   }
 
   static String read(InputStream in) throws IOException {

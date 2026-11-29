@@ -71,14 +71,11 @@ public final class CompanionProvider extends ContentProvider {
           }
           break;
         case "records":result=RecentTurns.get(c).list(data.optLong("before"));break;
-        case "audition":
-          String speaker=CompanionConfig.field(data,"speaker",128,false);
-          SpeechEngine.audition(c,speaker);result=new JSONObject();break;
         default:throw new IllegalArgumentException();
       }
       out.putString("result",result.toString());
     }catch(Exception e){
-      out.putString("result",method.equals("audition")?"{\"error\":\"手台试听失败，请核对语音密钥、音色 ID 和网络\"}":"{\"error\":\"设备无法完成操作，请检查参数或重新连接\"}");
+      out.putString("result","{\"error\":\"设备无法完成操作，请检查参数或重新连接\"}");
     }
     return out;
   }

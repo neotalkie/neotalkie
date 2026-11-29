@@ -187,7 +187,7 @@ public final class MainActivity extends Activity implements SpeechEngine.Listene
     Config config = null;
     if (selectedConfig != null) {
       try {
-        config = new Config(this, selectedConfig, null);
+        config = new Config(this, selectedConfig);
       } catch (Exception ignored) {
         // Channel selection is available before voice credentials have been provisioned.
       }

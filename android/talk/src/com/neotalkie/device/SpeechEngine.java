@@ -246,7 +246,7 @@ final class SpeechEngine {
                 t.partialText = text;
                 t.userText = text;
                 listener.status(t, UiContract.eventLabel("recognitionDone"), UiContract.T_PLEASE_WAIT);
-                synthesize(t, text, false);
+                synthesize(t, text);
                 completed = true;
                 Log.i(
                     "NeoTalkie",
@@ -555,22 +555,14 @@ final class SpeechEngine {
       throw new IOException(stage + " 服务错误 " + (f.error != 0 ? f.error : f.event));
   }
 
-  static void audition(android.content.Context c,String speaker)throws Exception{
-    Config cfg=new Config(c,speaker);
-    SpeechEngine engine=new SpeechEngine(cfg,null,null,(AudioManager)c.getSystemService(android.content.Context.AUDIO_SERVICE));
-    Turn t=new Turn();
-    try{engine.synthesize(t,"你好，这是手台的音色试听。",true);}
-    finally{t.cancel();releaseTrack(t);engine.close();}
-  }
-
-  private void synthesize(final Turn t, final String text,final boolean preview) throws Exception {
+  private void synthesize(final Turn t, final String text) throws Exception {
     final ArrayBlockingQueue<String> deltas = new ArrayBlockingQueue<>(256);
     final String end = new String("END");
     Future<?> llm =
         streams.submit(
             new Callable<Void>() {
               public Void call() throws Exception {
-                if(preview)put(t,deltas,text);else ark(t, text, deltas);
+                ark(t, text, deltas);
                 put(t, deltas, end);
                 return null;
               }
@@ -654,7 +646,7 @@ final class SpeechEngine {
           if (t.firstAudio == 0) {
             t.firstAudio = SystemClock.elapsedRealtime();
             t.mark("ttsFirstAudio");
-            if(!preview)listener.status(t, UiContract.eventLabel("reply"), t.replyText);
+            listener.status(t, UiContract.eventLabel("reply"), t.replyText);
           }
           writeAudio(t, f.body, n);
           t.audioBytes += n;

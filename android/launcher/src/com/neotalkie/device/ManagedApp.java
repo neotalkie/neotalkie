@@ -13,7 +13,7 @@ import org.json.JSONObject;
 /** Local allowlist of app contracts. A client cannot supply a provider URI. */
 enum ManagedApp {
   TALK(DeviceRoutes.TALK, "com.neotalkie.talk.management", 1,
-      Arrays.asList("info","records"), Arrays.asList("save","audition"));
+      Arrays.asList("info","records"), Arrays.asList("save"));
 
   private static final String CONTROL = "com.neotalkie.launcher.permission.CONTROL";
   final String id, authority;
