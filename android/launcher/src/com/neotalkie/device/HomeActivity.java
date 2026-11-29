@@ -55,33 +55,15 @@ public final class HomeActivity extends Activity {
     PackageManager pm = getPackageManager();
     entries.clear();
     add(
-        UiContract.T_TEXT_005,
-        UiContract.T_HOME_DESC_TALK,
-        "talk",
-        DeviceRoutes.intent(DeviceRoutes.TALK, "MainActivity"));
-    add(
-        UiContract.T_DEVICE_SETTINGS,
-        UiContract.T_HOME_DESC_DEVICE,
-        "device",
-        new Intent(this, StatusActivity.class));
-    add(
-        UiContract.T_TEXT_102,
-        UiContract.T_HOME_DESC_ANDROID,
-        "android",
-        new Intent(Settings.ACTION_SETTINGS));
-    add(
         UiContract.T_BLE_ENTRY,
         UiContract.T_HOME_DESC_BLE,
         "ble",
         new Intent(this, BleSetupActivity.class));
-    /* Vendor settings are available through Android Settings.
     add(
-        UiContract.T_TEXT_030,
-        new Intent(Intent.ACTION_VIEW)
-            .setComponent(
-                new ComponentName(
-                    "com.android.settings", "com.android.settings.StatusBarSettings")));
-    */
+        UiContract.T_TEXT_005,
+        UiContract.T_HOME_DESC_TALK,
+        "talk",
+        DeviceRoutes.intent(DeviceRoutes.TALK, "MainActivity"));
     Set<String> hidden =
         new HashSet<>(
             Arrays.asList(
@@ -106,20 +88,42 @@ public final class HomeActivity extends Activity {
         pm.queryIntentActivities(
             new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0);
     Collections.sort(apps, new ResolveInfo.DisplayNameComparator(pm));
+    Entry audioEntry = null;
+    Entry lanEntry = null;
+    ArrayList<Entry> otherEntries = new ArrayList<>();
     for (ResolveInfo app : apps) {
       String pkg = app.activityInfo.packageName;
       if (!hidden.add(pkg)) continue;
       boolean audioLink = "com.neotalkie.hfpmic".equals(pkg);
-      entries.add(
+      boolean lanLink = "com.neotalkie.lanlink".equals(pkg);
+      Entry entry =
           new Entry(
               app.loadLabel(pm).toString(),
-              audioLink ? UiContract.T_HOME_DESC_AUDIO : UiContract.T_HOME_DESC_APP,
-              audioLink ? "audio" : "app",
+              audioLink
+                  ? UiContract.T_HOME_DESC_AUDIO
+                  : (lanLink ? UiContract.T_HOME_DESC_LAN : UiContract.T_HOME_DESC_APP),
+              audioLink ? "audio" : (lanLink ? "lan" : "app"),
               new Intent(Intent.ACTION_MAIN)
                   .addCategory(Intent.CATEGORY_LAUNCHER)
                   .setComponent(new ComponentName(pkg, app.activityInfo.name)),
-              app.loadIcon(pm)));
+              app.loadIcon(pm));
+      if (audioLink) audioEntry = entry;
+      else if (lanLink) lanEntry = entry;
+      else otherEntries.add(entry);
     }
+    if (audioEntry != null) entries.add(audioEntry);
+    if (lanEntry != null) entries.add(lanEntry);
+    add(
+        UiContract.T_DEVICE_SETTINGS,
+        UiContract.T_HOME_DESC_DEVICE,
+        "device",
+        new Intent(this, StatusActivity.class));
+    entries.addAll(otherEntries);
+    add(
+        UiContract.T_TEXT_102,
+        UiContract.T_HOME_DESC_ANDROID,
+        "android",
+        new Intent(Settings.ACTION_SETTINGS));
     selected = Math.min(selected, entries.size() - 1);
     panel.invalidate();
   }
@@ -147,6 +151,12 @@ public final class HomeActivity extends Activity {
     if (index < 0 || index >= entries.size()) return;
     try {
       Intent target = new Intent(entries.get(index).intent);
+      String targetPkg = target.getComponent() != null ? target.getComponent().getPackageName() : null;
+      if (targetPkg == null) {
+        ResolveInfo r = getPackageManager().resolveActivity(target, 0);
+        if (r != null && r.activityInfo != null) targetPkg = r.activityInfo.packageName;
+      }
+      DeviceRoutes.beforeLaunch(this, targetPkg);
       // Internal pages belong above HOME; resetting this task would reopen its root.
       if (target.getComponent() == null || !getPackageName().equals(target.getComponent().getPackageName()))
         target.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
@@ -214,94 +224,133 @@ public final class HomeActivity extends Activity {
       c.drawText(s, x, y, paint);
     }
 
-    void drawHomeTile(Canvas c, int x, int y, int size) {
-      rect(c, x + 2, y, size - 4, size, UiContract.C_SELECTION);
-      rect(c, x, y + 2, size, size - 4, UiContract.C_SELECTION);
-      rect(c, x + 1, y + 1, size - 2, size - 2, UiContract.C_SELECTION);
-      rect(c, x + 2, y + 1, size - 4, size - 2, UiContract.C_HOME_ICON);
-      rect(c, x + 1, y + 2, size - 2, size - 4, UiContract.C_HOME_ICON);
-      rect(c, x + 3, y + 2, size - 6, 1, UiContract.C_HOME_TILE_HIGHLIGHT);
+    void drawRoundedBox(Canvas c, int x, int y, int w, int h, int fill, int border) {
+      if (border != 0) {
+        rect(c, x + 2, y, w - 4, h, border);
+        rect(c, x, y + 2, w, h - 4, border);
+        rect(c, x + 1, y + 1, w - 2, h - 2, border);
+      }
+      rect(c, x + 2, y + 1, w - 4, h - 2, fill);
+      rect(c, x + 1, y + 2, w - 2, h - 4, fill);
+    }
+
+    void drawPixelCircle(Canvas c, int cx, int cy, int r, int color) {
+      pixelPaint.setColor(color);
+      float limit = r * r + r * 0.35f;
+      for (int dy = -r; dy <= r; dy++) {
+        for (int dx = -r; dx <= r; dx++) {
+          if (dx * dx + dy * dy <= limit) {
+            c.drawRect(cx + dx, cy + dy, cx + dx + 1, cy + dy + 1, pixelPaint);
+          }
+        }
+      }
     }
 
     void drawHomeIcon(Canvas c, Entry entry, int x, int y) {
-      int ox = x + 8;
-      int oy = y + 8;
       String kind = entry.iconKind;
       if ("talk".equals(kind)) {
-        rect(c, ox + 2, oy + 3, 8, 2, UiContract.C_PTT);
-        rect(c, ox + 2, oy + 23, 8, 2, UiContract.C_PTT);
-        rect(c, ox + 1, oy + 5, 2, 18, UiContract.C_PTT);
-        rect(c, ox + 9, oy + 5, 2, 18, UiContract.C_PTT);
-        rect(c, ox + 5, oy + 9, 2, 10, UiContract.C_METER);
-        rect(c, ox + 14, oy + 9, 2, 2, UiContract.C_SELECTION);
-        rect(c, ox + 16, oy + 11, 2, 6, UiContract.C_SELECTION);
-        rect(c, ox + 14, oy + 17, 2, 2, UiContract.C_SELECTION);
-        rect(c, ox + 19, oy + 6, 2, 2, UiContract.C_ACCENT);
-        rect(c, ox + 21, oy + 8, 2, 12, UiContract.C_ACCENT);
-        rect(c, ox + 19, oy + 20, 2, 2, UiContract.C_ACCENT);
-        rect(c, ox + 24, oy + 4, 2, 2, UiContract.C_PTT);
-        rect(c, ox + 26, oy + 6, 2, 16, UiContract.C_PTT);
-        rect(c, ox + 24, oy + 22, 2, 2, UiContract.C_PTT);
+        drawRoundedBox(c, x + 2, y + 2, 40, 40, 0xff142e28, 0xff2a5c50);
+        rect(c, x + 5, y + 4, 34, 1, 0xff224a40);
+        rect(c, x + 11, y + 16, 3, 2, UiContract.C_SELECTION);
+        rect(c, x + 13, y + 18, 3, 8, UiContract.C_SELECTION);
+        rect(c, x + 11, y + 26, 3, 2, UiContract.C_SELECTION);
+        rect(c, x + 19, y + 11, 3, 3, 0xffff7a45);
+        rect(c, x + 21, y + 14, 3, 16, 0xffff7a45);
+        rect(c, x + 19, y + 30, 3, 3, 0xffff7a45);
+        rect(c, x + 27, y + 8, 3, 3, UiContract.C_PTT);
+        rect(c, x + 29, y + 11, 3, 22, UiContract.C_PTT);
+        rect(c, x + 27, y + 33, 3, 3, UiContract.C_PTT);
       } else if ("device".equals(kind)) {
-        rect(c, ox + 2, oy + 5, 24, 2, UiContract.C_INK);
-        rect(c, ox + 14, oy + 2, 8, 8, UiContract.C_HOME_ICON);
-        rect(c, ox + 15, oy + 2, 6, 8, UiContract.C_ACCENT);
-        rect(c, ox + 2, oy + 13, 24, 2, UiContract.C_INK);
-        rect(c, ox + 5, oy + 10, 8, 8, UiContract.C_HOME_ICON);
-        rect(c, ox + 6, oy + 10, 6, 8, UiContract.C_PTT);
-        rect(c, ox + 2, oy + 21, 24, 2, UiContract.C_INK);
-        rect(c, ox + 15, oy + 18, 8, 8, UiContract.C_HOME_ICON);
-        rect(c, ox + 16, oy + 18, 6, 8, UiContract.C_WHITE);
+        rect(c, x + 13, y + 1, 4, 10, 0xff475569);
+        rect(c, x + 14, y + 1, 2, 10, 0xff64748b);
+        rect(c, x + 12, y + 9, 6, 3, 0xff334155);
+        rect(c, x + 26, y + 6, 6, 5, 0xfff59e0b);
+        rect(c, x + 27, y + 6, 2, 5, 0xfffbbf24);
+        drawRoundedBox(c, x + 10, y + 11, 24, 31, 0xff334155, 0xff64748b);
+        rect(c, x + 8, y + 16, 2, 10, 0xfff59e0b);
+        rect(c, x + 13, y + 15, 18, 11, 0xff0f172a);
+        rect(c, x + 14, y + 16, 16, 9, 0xff38bdf8);
+        rect(c, x + 16, y + 18, 6, 2, 0xff0f172a);
+        rect(c, x + 16, y + 21, 10, 2, 0xff0f172a);
+        for (int i = 0; i < 3; i++) rect(c, x + 14, y + 29 + i * 3, 16, 1, 0xff94a3b8);
+        rect(c, x + 28, y + 38, 2, 2, 0xfffbbf24);
       } else if ("android".equals(kind)) {
-        rect(c, ox + 11, oy + 2, 6, 4, UiContract.C_INK);
-        rect(c, ox + 11, oy + 22, 6, 4, UiContract.C_INK);
-        rect(c, ox + 2, oy + 11, 4, 6, UiContract.C_INK);
-        rect(c, ox + 22, oy + 11, 4, 6, UiContract.C_INK);
-        rect(c, ox + 5, oy + 5, 4, 4, UiContract.C_INK);
-        rect(c, ox + 19, oy + 5, 4, 4, UiContract.C_INK);
-        rect(c, ox + 5, oy + 19, 4, 4, UiContract.C_INK);
-        rect(c, ox + 19, oy + 19, 4, 4, UiContract.C_INK);
-        rect(c, ox + 7, oy + 6, 14, 16, UiContract.C_INK);
-        rect(c, ox + 6, oy + 7, 16, 14, UiContract.C_INK);
-        rect(c, ox + 10, oy + 10, 8, 8, UiContract.C_HOME_ICON);
-        rect(c, ox + 12, oy + 12, 4, 4, UiContract.C_PTT);
+        if (entry.icon != null) {
+          entry.icon.setBounds(x + 2, y + 2, x + 42, y + 42);
+          entry.icon.draw(c);
+          return;
+        }
+        int cx = x + 22;
+        int cy = y + 22;
+        rect(c, cx - 4, cy - 19, 8, 6, 0xff90a4ae);
+        rect(c, cx - 4, cy + 13, 8, 6, 0xff607d8b);
+        rect(c, cx - 19, cy - 4, 6, 8, 0xff78909c);
+        rect(c, cx + 13, cy - 4, 6, 8, 0xff78909c);
+        rect(c, cx - 14, cy - 14, 6, 6, 0xff90a4ae);
+        rect(c, cx + 8, cy - 14, 6, 6, 0xff90a4ae);
+        rect(c, cx - 14, cy + 8, 6, 6, 0xff607d8b);
+        rect(c, cx + 8, cy + 8, 6, 6, 0xff607d8b);
+        drawPixelCircle(c, cx, cy, 14, 0xff78909c);
+        drawPixelCircle(c, cx, cy - 1, 12, 0xff90a4ae);
+        drawPixelCircle(c, cx, cy, 11, 0xff607d8b);
+        drawPixelCircle(c, cx, cy, 8, 0xffcfd8dc);
+        drawPixelCircle(c, cx, cy, 5, UiContract.C_BG);
       } else if ("ble".equals(kind)) {
-        rect(c, ox + 3, oy + 3, 10, 2, UiContract.C_PAGE_TITLE);
-        rect(c, ox + 3, oy + 23, 10, 2, UiContract.C_PAGE_TITLE);
-        rect(c, ox + 1, oy + 5, 2, 18, UiContract.C_PAGE_TITLE);
-        rect(c, ox + 13, oy + 5, 2, 18, UiContract.C_PAGE_TITLE);
-        rect(c, ox + 3, oy + 5, 10, 18, UiContract.C_BG);
-        rect(c, ox + 6, oy + 7, 4, 1, UiContract.C_HOME_DESC);
-        rect(c, ox + 5, oy + 10, 6, 3, UiContract.C_PTT);
-        rect(c, ox + 5, oy + 15, 4, 2, UiContract.C_METER);
-        rect(c, ox + 6, oy + 20, 4, 1, UiContract.C_INK);
-        rect(c, ox + 17, oy + 11, 2, 1, UiContract.C_SELECTION);
-        rect(c, ox + 18, oy + 12, 2, 4, UiContract.C_SELECTION);
-        rect(c, ox + 17, oy + 16, 2, 1, UiContract.C_SELECTION);
-        rect(c, ox + 21, oy + 8, 2, 2, UiContract.C_ACCENT);
-        rect(c, ox + 22, oy + 10, 2, 8, UiContract.C_ACCENT);
-        rect(c, ox + 21, oy + 18, 2, 2, UiContract.C_ACCENT);
-        rect(c, ox + 25, oy + 7, 2, 14, UiContract.C_PTT);
+        drawRoundedBox(c, x + 6, y + 5, 22, 35, 0xfff8fafc, 0xffcbd5e1);
+        rect(c, x + 8, y + 9, 18, 25, 0xff0f172a);
+        rect(c, x + 14, y + 7, 6, 1, 0xff94a3b8);
+        rect(c, x + 10, y + 13, 14, 8, 0xff07c160);
+        rect(c, x + 12, y + 16, 10, 2, UiContract.C_WHITE);
+        rect(c, x + 10, y + 24, 10, 2, 0xff38bdf8);
+        rect(c, x + 10, y + 28, 14, 2, 0xff475569);
+        rect(c, x + 14, y + 36, 6, 2, 0xff94a3b8);
+        drawPixelCircle(c, x + 31, y + 13, 9, 0xff2563eb);
+        rect(c, x + 30, y + 7, 2, 12, UiContract.C_WHITE);
+        rect(c, x + 32, y + 8, 2, 2, UiContract.C_WHITE);
+        rect(c, x + 34, y + 10, 1, 2, UiContract.C_WHITE);
+        rect(c, x + 32, y + 12, 2, 2, UiContract.C_WHITE);
+        rect(c, x + 34, y + 14, 1, 2, UiContract.C_WHITE);
+        rect(c, x + 32, y + 16, 2, 2, UiContract.C_WHITE);
+        rect(c, x + 28, y + 10, 2, 1, UiContract.C_WHITE);
+        rect(c, x + 28, y + 15, 2, 1, UiContract.C_WHITE);
       } else if ("audio".equals(kind)) {
-        rect(c, ox + 8, oy + 4, 12, 3, UiContract.C_INK);
-        rect(c, ox + 5, oy + 7, 3, 3, UiContract.C_INK);
-        rect(c, ox + 20, oy + 7, 3, 3, UiContract.C_INK);
-        rect(c, ox + 4, oy + 10, 3, 8, UiContract.C_INK);
-        rect(c, ox + 21, oy + 10, 3, 8, UiContract.C_INK);
-        rect(c, ox + 3, oy + 14, 5, 8, UiContract.C_PTT);
-        rect(c, ox + 20, oy + 14, 5, 8, UiContract.C_PTT);
-        rect(c, ox + 4, oy + 15, 2, 6, UiContract.C_METER);
-        rect(c, ox + 22, oy + 15, 2, 6, UiContract.C_METER);
-        rect(c, ox + 12, oy + 18, 4, 3, UiContract.C_ACCENT);
-        rect(c, ox + 10, oy + 22, 8, 2, UiContract.C_ACCENT);
+        drawPixelCircle(c, x + 22, y + 22, 19, 0xff4f46e5);
+        rect(c, x + 14, y + 10, 16, 3, 0xfff8fafc);
+        rect(c, x + 11, y + 13, 3, 4, 0xfff8fafc);
+        rect(c, x + 30, y + 13, 3, 4, 0xfff8fafc);
+        rect(c, x + 10, y + 17, 3, 9, 0xfff8fafc);
+        rect(c, x + 31, y + 17, 3, 9, 0xfff8fafc);
+        rect(c, x + 9, y + 21, 6, 10, 0xffe2e8f0);
+        rect(c, x + 29, y + 21, 6, 10, 0xffe2e8f0);
+        rect(c, x + 13, y + 22, 2, 8, 0xff38bdf8);
+        rect(c, x + 29, y + 22, 2, 8, 0xff38bdf8);
+        rect(c, x + 22, y + 31, 9, 2, 0xffcbd5e1);
+        rect(c, x + 18, y + 30, 5, 4, 0xfffb7185);
+      } else if ("lan".equals(kind)) {
+        drawRoundedBox(c, x + 2, y + 2, 40, 40, 0xff0d2b38, 0xff0284c7);
+        rect(c, x + 14, y + 8, 16, 3, 0xff38bdf8);
+        rect(c, x + 10, y + 11, 4, 3, 0xff38bdf8);
+        rect(c, x + 30, y + 11, 4, 3, 0xff38bdf8);
+        rect(c, x + 8, y + 14, 3, 5, 0xff38bdf8);
+        rect(c, x + 33, y + 14, 3, 5, 0xff38bdf8);
+        rect(c, x + 17, y + 14, 10, 3, 0xff42b49a);
+        rect(c, x + 14, y + 17, 3, 3, 0xff42b49a);
+        rect(c, x + 27, y + 17, 3, 3, 0xff42b49a);
+        rect(c, x + 19, y + 20, 6, 6, 0xfff04e1a);
+        rect(c, x + 21, y + 26, 2, 5, 0xffe2e8f0);
+        rect(c, x + 10, y + 31, 24, 2, 0xffe2e8f0);
+        rect(c, x + 10, y + 33, 4, 4, 0xff38bdf8);
+        rect(c, x + 20, y + 33, 4, 4, 0xfff8fafc);
+        rect(c, x + 30, y + 33, 4, 4, 0xff38bdf8);
       } else if (entry.icon != null) {
-        entry.icon.setBounds(x + 6, y + 6, x + 38, y + 38);
+        entry.icon.setBounds(x + 2, y + 2, x + 42, y + 42);
         entry.icon.draw(c);
       } else {
-        rect(c, ox + 4, oy + 4, 9, 9, UiContract.C_ACCENT);
-        rect(c, ox + 15, oy + 4, 9, 9, UiContract.C_INK);
-        rect(c, ox + 4, oy + 15, 9, 9, UiContract.C_INK);
-        rect(c, ox + 15, oy + 15, 9, 9, UiContract.C_PTT);
+        drawRoundedBox(c, x + 4, y + 4, 36, 36, 0xff1e293b, 0xff475569);
+        rect(c, x + 11, y + 11, 9, 9, 0xfff59e0b);
+        rect(c, x + 24, y + 11, 9, 9, 0xff38bdf8);
+        rect(c, x + 11, y + 24, 9, 9, 0xffa78bfa);
+        rect(c, x + 24, y + 24, 9, 9, 0xff34d399);
       }
     }
 
@@ -317,7 +366,6 @@ public final class HomeActivity extends Activity {
         int tileX = centerX - tileSize / 2;
         int tileY = UiContract.HOME_TILE_Y;
 
-        drawHomeTile(canvas, tileX, tileY, tileSize);
         drawHomeIcon(canvas, entry, tileX, tileY);
 
         if (entries.size() > 1) {

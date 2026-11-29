@@ -14,7 +14,7 @@ for (const scene of scenes) {
 }
 if (Object.keys(refs).length !== scenes.length) throw Error("Unexpected design reference");
 // A new foreground Activity must appear in the design catalog for its own APK.
-for (const [app, folder] of Object.entries({talk:"talk", launcher:"launcher", audio:"audio-link"})) {
+for (const [app, folder] of Object.entries({talk:"talk", launcher:"launcher", audio:"audio-link", lan:"lan-link"})) {
   const manifest = await readFile(new URL("../../android/"+folder+"/AndroidManifest.xml",root), "utf8");
   const activities = new Set(Array.from(manifest.matchAll(/<activity\s[^>]*?android:name="([^"]+)"/gs),
     match => match[1].split(".").at(-1)));

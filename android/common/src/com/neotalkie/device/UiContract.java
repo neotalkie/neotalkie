@@ -2,12 +2,12 @@
 package com.neotalkie.device;
 
 final class UiContract {
-  static final String HASH="2e9c84d79a0547fa9d2fc653f8feba4ba70c512d0bd314caf2b20eecb3c92461";
+  static final String HASH="edfde382c769697ef5d3b3029a699db2360162532b3b42bea2e8bd2d345849b5";
   static final String T_TEXT_000="";
   static final String T_TEXT_001=" 分钟";
   static final String T_TEXT_003=" 未通过";
   static final String T_TEXT_004=" 通过";
-  static final String T_TEXT_005="NeoTalkie对讲";
+  static final String T_TEXT_005="喂喂有回音";
   static final String T_TEXT_006="Wi-Fi 地址";
   static final String T_TEXT_007="Wi-Fi 质量";
   static final String T_TEXT_008="上下选";
@@ -158,7 +158,7 @@ final class UiContract {
   static final String T_MENU_ENTER="MENU 进入";
   static final String T_DEVICE_SETTINGS="设备设置";
   static final String T_BLE_TITLE="手机配置";
-  static final String T_BLE_ENTRY="手机配置";
+  static final String T_BLE_ENTRY="小程序连接";
   static final String T_BLE_STARTING="正在开启蓝牙";
   static final String T_BLE_READY="等待手机连接";
   static final String T_BLE_SCAN="使用小程序‘喂喂有回音’连接";
@@ -229,11 +229,12 @@ final class UiContract {
   static final String T_OTA_INSTALL_FAILED="静默安装失败";
   static final String T_OTA_UPDATE_KEY="MENU 更新";
   static final String T_OTA_RECHECK_KEY="MENU 重检";
-  static final String T_HOME_DESC_TALK="按住PTT智能语音对话";
+  static final String T_HOME_DESC_TALK="AI智能语音对话";
   static final String T_HOME_DESC_DEVICE="网络、状态与软件更新";
-  static final String T_HOME_DESC_ANDROID="系统Wi-Fi与蓝牙设置";
-  static final String T_HOME_DESC_BLE="微信配网与频道管理";
+  static final String T_HOME_DESC_ANDROID="操作系统原生设置";
+  static final String T_HOME_DESC_BLE="用小程序配网和管理";
   static final String T_HOME_DESC_AUDIO="蓝牙连接电脑做麦克风";
+  static final String T_HOME_DESC_LAN="局域网按键与语音桥接";
   static final String T_HOME_DESC_APP="打开已安装的第三方应用";
   static final int WIDTH=160;
   static final int HEIGHT=128;

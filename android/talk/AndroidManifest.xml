@@ -9,7 +9,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="com.neotalkie.launcher.permission.CONTROL" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
-    <application android:label="NeoTalkie对讲" android:icon="@drawable/ic_neotalkie" android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false" android:debuggable="true">
+    <application android:label="喂喂有回音" android:icon="@drawable/ic_neotalkie" android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false" android:debuggable="true">
 
       <provider android:name="com.neotalkie.device.CompanionProvider" android:authorities="com.neotalkie.talk.management" android:exported="true" android:permission="com.neotalkie.launcher.permission.CONTROL">
         <meta-data android:name="com.neotalkie.management.API" android:value="1"/>

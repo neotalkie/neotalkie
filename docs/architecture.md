@@ -2,17 +2,18 @@
 
 核心功能由两个 Android 应用提供：`com.neotalkie.launcher` 桌面和 `com.neotalkie.talk` 对讲。两 APK 使用相同开发签名，独立进程、独立私有文件与生命周期。共享 Java 命名空间 `com.neotalkie.device` 是代码组织方式，不代表共享 Android UID 或数据。禁止使用 sharedUserId。
 
-桌面持有设备状态和 HOME 入口，通过 `Android Settings`（原“系统设置”）访问 Wi-Fi 及其他系统配置，或使用「手机配置」。对讲持有语音配置、麦克风轮次和上下文。桌面不依赖语音密钥，不包含 OkHttp/Okio 或模型代码，也不申请麦克风权限。桌面固定入口为 `NeoTalkie对讲`、`设备设置`、`Android Settings` 和 `手机配置`，每个入口带有图标与功能解释字段。设备设置提供网络状态、系统状态以及「软件更新」全量 OTA（从 GitHub Releases 读取 `ota-manifest.json`，内置 `ISRG Root X1` 根证书并校验 SHA-256，在具备静默安装权限的设备上经 `PackageInstaller` 无弹窗升级全部应用——Android 5.1 需预置到 `/system/priv-app/` 获取 `INSTALL_PACKAGES`，Android 6.0+ 可通过 `dpm set-device-owner` 激活——且始终最后安装桌面自身；见[OTA 静默更新与发布流水线](ota.md)）。手机配置提供前台五分钟 BLE 会话，承接物理授权、加密配置和 Wi-Fi 连接状态。对讲菜单中的系统状态通过明确的组件目标进入桌面；语音连通检查留在对讲 APK。公共 UI/电源/音量代码从 `android/common/` 编译进两个 APK，不作为独立安装包。
+桌面持有设备状态和 HOME 入口，入口顺序为 `小程序连接`、`喂喂有回音`（AI智能语音对话）、`音频互联`（已安装时）、`Voice over Lan`（已安装时）、`设备设置`、其余第三方应用，并将 `Android Settings`（功能说明「操作系统原生设置」）固定置于最后一个 tab；每个入口带有独立风格图标与功能解释字段。设备设置提供网络状态、系统状态以及「软件更新」全量 OTA（从 GitHub Releases 读取 `ota-manifest.json`，内置 `ISRG Root X1` 根证书并校验 SHA-256，在具备静默安装权限的设备上经 `PackageInstaller` 无弹窗升级全部应用——Android 5.1 需预置到 `/system/priv-app/` 获取 `INSTALL_PACKAGES`，Android 6.0+ 可通过 `dpm set-device-owner` 激活——且始终最后安装桌面自身；见[OTA 静默更新与发布流水线](ota.md)）。手机配置提供前台五分钟 BLE 会话，承接物理授权、加密配置和 Wi-Fi 连接状态。对讲菜单中的系统状态通过明确的组件目标进入桌面；语音连通检查留在对讲 APK。公共 UI/电源/音量代码从 `android/common/` 编译进两个 APK，不作为独立安装包。
 
 ## 工程与依赖边界
 
 根目录是多工程集合，使用 Makefile 调度构建，不是 npm workspace。完整目录树见 [README](../README.md)。两个核心 APK 分别位于 `android/launcher` 和 `android/talk`。
 
 - `android/` 内两个应用各有 Manifest、资源和 Java 源码；`common/` 由构建脚本分别编译进两个 APK。`scripts/` 直接调用 Android SDK、JDK 和 Python，不要求 Node 或 Gradle。
-- `android/audio-link/` 交付 NeoTalkie Audio Link（音频互联）。桌面通过系统应用列表发现它。在 mx_b5 Android 5.1 上，打开应用时先保存蓝牙开关及两个角色的原始属性值，再写入并读回 `persist.service.bt.a2dp.sink` 与 `persist.service.bt.hfp.client`，按需统一重启蓝牙。系统蓝牙负责配对、A2DP 媒体解码播放与 HFP 通话。主机根据音频用途选择协议，PTT 只控制 HFP 语音通路。音频互联 APK 的前台服务用厂商音频参数控制 HFP 麦克风通路，并通过厂商 HID Device 接口发送 Globe。应用在前台处理 PTT，提供普通 PTT 和 Fn 首尾点按两种模式。两种模式均使用 Mac 默认按键配置。首页和模式页复用公共音量条，在前台接管旋钮并显示当前档位，SCO 接通时调节 HFP 扬声器音量，其余时间调节媒体音量。首页显示手台蓝牙名，配对入口和模式选择纵向排列。选择配对时先读取当前可发现状态。已获系统授予 WRITE_SECURE_SETTINGS 的 mx_b5 安装可直接开启 120 秒可发现窗口，其余安装由 Android 请求用户确认。首次配对码由系统处理。界面可见期间绑定音频服务，失去焦点即释放 PTT；最后一个界面停止并解绑时，服务撤销音频和 HID、恢复进入时的两个角色属性与蓝牙开关状态，再结束自身。快速重开时以最近一次请求为准。见[真机验证](verification.md)。
+- `android/audio-link/` 交付 NeoTalkie Audio Link（音频互联），仅提供蓝牙音箱（A2DP 媒体播放）与蓝牙耳麦（HFP 通话/麦克风）两种功能。桌面通过系统应用列表发现它。在 mx_b5 Android 5.1 上，打开应用时先保存蓝牙开关及两个角色的原始属性值，再写入并读回 `persist.service.bt.a2dp.sink` 与 `persist.service.bt.hfp.client`，按需统一重启蓝牙。系统蓝牙负责配对、A2DP 媒体解码播放与 HFP 通话。主机根据音频用途选择协议，PTT 只控制 HFP 语音通路。音频互联 APK 的前台服务用厂商音频参数控制 HFP 麦克风通路，在前台按住 PTT 传音、松开静音。首页复用公共音量条，在前台接管旋钮并显示当前档位，SCO 接通时调节 HFP 扬声器音量，其余时间调节媒体音量。首页显示手台蓝牙名与状态，底部为单个「蓝牙配对」（失败时为「重新启用」）按钮。选择配对时先读取当前可发现状态。已获系统授予 WRITE_SECURE_SETTINGS 的 mx_b5 安装可直接开启 120 秒可发现窗口，其余安装由 Android 请求用户确认。首次配对码由系统处理。界面可见期间绑定音频服务，失去焦点即释放 PTT；最后一个界面停止并解绑时，服务撤销音频通路、恢复进入时的两个角色属性与蓝牙开关状态，再结束自身。快速重开时以最近一次请求为准。见[真机验证](verification.md)。
+- `android/lan-link/` 交付 `Voice over Lan`（`com.neotalkie.lanlink`）独立 APK，桌面为其提供独立像素风图标与入口。该应用严格采用手台优先策略，复用系统统一息屏时长，仅在亮屏且前台可见期间启动 Wi-Fi 单端口 HTTP 状态页 + RFC 6455 WebSocket 服务并经 `NsdManager` 广播 `_neotalkie._tcp.` mDNS 服务；一旦息屏或离开应用立即停服、断开连接并注销 mDNS。未连接时屏幕显示 6 位确认码，PC 或浏览器输入该确认码校验通过后免二次确认直接建立单连接独占会话（连续输错 5 次自动刷新确认码并冷却）。连接后实时上报 PTT、上键（F7）、下键（F8）的按下/松开事件；麦克风严格只在按住 PTT 时采集并推送 16 kHz 单声道 PCM，不支持 PC 主动监听；同时支持接收 PC 下行的 PCM 语音播报（按住 PTT 立即打断），首页接入共享底部音量条。内置 HTTP 页面仅用于状态查看与 PTT 语音监听，不提供网页端对讲。
 - `tools/` 独立声明 Playwright、PNG 和图片比较依赖，包含离线模拟器与共享 UI 校验工具。它读取 `config/radio-ui/` 并生成 Android/模拟器适配代码，不打入设备运行包。
 
-桌面 `Android Settings` 发送 `Settings.ACTION_SETTINGS`，打开系统设置首页；「手机配置」仍进入 NeoTalkie 的 BLE 页面。系统设置由设备 ROM 提供，本仓库不实现或修改它。
+桌面 `Android Settings` 发送 `Settings.ACTION_SETTINGS`，打开系统设置首页；「手机配置」仍进入 NeoTalkie 的 BLE 页面。系统设置由设备 ROM 提供，本仓库不实现或修改它。桌面在切换到另一个外部应用（包括通过菜单打开或按 PTT 跳转到对讲）前，会通过 `ActivityManager.killBackgroundProcesses` 清理上一个外部应用的后台进程（并在 4 秒后补扫一次以承接蓝牙角色恢复后的收尾），避免对讲、音频互联及后续应用在后台争夺音频与按键资源。
 
 ## 手台顶栏双模式与桌面规范
 
@@ -23,7 +24,7 @@
 | **大顶栏（`STANDARD`）** | `27 px`，白色分割线 `y = 26` | `scale = 4`（20 px 高） | 竖向电池 + 充电闪电 + 19×17 Wi-Fi（或 14 px 文字） | 对讲主屏（强待机时钟可读性）、菜单与状态信息页 |
 | **小顶栏（`COMPACT`）** | `16 px`，低干扰分割线 `#3b5952`（`y = 15`） | `scale = 2`（10 px 高） | 右侧横向 14×8 电池 + 迷你闪电 + 13×10 紧凑 Wi-Fi（或 10 px 文字） | Launcher 桌面及后续需要更大主区的内容密集页面 |
 
-Launcher 桌面使用小顶栏模式，主区（`y = 16..103`）采用单屏聚焦应用卡片：居中 `44×44` 切角图标底托（`#183c35` 底 + `#f04e1a` 焦点描边，内置应用绘制 `28×28` 像素图标，第三方应用优先显示其 APK 图标并回退到 2×2 像素网格）、`17 px` 居中应用名、`13 px` 居中功能解释字段（`#b2c4be`，超宽自动缩至最低 11 px），右上角点阵页码与右侧纵向定位点条配合实体上下键切换。
+Launcher 桌面使用小顶栏模式，主区（`y = 16..103`）采用单屏聚焦应用卡片：居中 `44×44` 独立风格应用图标（不套统一边框，突出各自轮廓与主色——`NeoTalkie对讲` 为三道品牌像素回音弧、`设备设置` 为异形手台硬件轮廓、`Android Settings` 与第三方应用在真机上直接渲染系统/APK 原生图标、`小程序连接` 为亮白手机叠加微信绿卡片与蓝牙蓝徽章、`音频互联` 为靛蓝圆形耳机图标）、`17 px` 居中应用名、`13 px` 居中功能解释字段（`#b2c4be`，超宽自动缩至最低 11 px），右上角点阵页码与右侧纵向定位点条配合实体上下键切换。
 
 CI 从工具锁文件安装工具，运行各工程离线测试和 UI 图册检查。私有配置、签名、依赖缓存与构建输出均留在忽略目录，不作为工程源码。
 
@@ -35,7 +36,7 @@ CI 从工具锁文件安装工具，运行各工程离线测试和 UI 图册检�
 
 Android 将音量键事件分发给当前持有焦点的窗口。每个自研 APK 都从 `android/common/` 复用音量条，在自己的前台窗口接入。同一 Activity 窗口内切换首页、菜单或模式页，只需接入一次。新 Activity 或拥有独立焦点窗口的应用内对话框，需要在该窗口分发按键并显示音量条。打开系统设置或系统配对弹窗后，音量反馈由 ROM 负责。
 
-- **按键**　在窗口的 `dispatchKeyEvent` 或等效入口把音量键的按下、重复和松开交给共享组件。`handleKey` 返回 `true` 时立即消费事件，避免同一格旋钮同时触发系统面板或重复调档。方向键继续用于页面导航。
+- **按键与亮屏**　在窗口的 `dispatchKeyEvent` 或等效入口把音量键的按下、重复和松开交给共享组件。`handleKey` 返回 `true` 时立即消费事件，避免同一格旋钮同时触发系统面板或重复调档，并同步通过 `ScreenPower.touch(..., true)` 点亮屏幕和刷新息屏计时。在息屏状态下若系统通过 `VOLUME_CHANGED_ACTION` 广播媒体或蓝牙通话音量变化，NeoTalkie 也会立即唤醒屏幕并在页面恢复时显示底部音量条。方向键继续用于页面导航。
 - **显示**　自绘页面在 160×128 逻辑画布上最后绘制 `VolumeStrip`。标准 Android 控件页面把 `VolumeStripOverlay` 放在内容上方。旋钮方向适配、实际档位读数和自动收起时间都由共享组件处理。Activity 暂停或对话框关闭时调用 `hide()`。
 - **音频通路**　页面按当前播放通路选择音量流。桌面、对讲和 A2DP 媒体播放调节媒体音量，音频互联在 HFP 的 SCO 通路接通时调节通话扬声器音量。音量条读取被调节音量流的当前档位和最大档位。
 

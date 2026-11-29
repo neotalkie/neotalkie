@@ -14,13 +14,12 @@ import android.widget.*;
 import com.neotalkie.device.VolumeStripOverlay;
 
 public final class AudioLinkActivity extends Activity {
-  private static final String[] MODES = {"普通 PTT", "Fn 首尾点按"};
   private static final int DISCOVERABLE = 1;
-  private final Button[] rows = new Button[2];
+  private Button action;
   private TextView title, status;
   private PttService ptt;
   private VolumeStripOverlay volume;
-  private boolean bound, choosingMode, resumed;
+  private boolean bound, resumed;
 
   private final ServiceConnection connection = new ServiceConnection() {
     public void onServiceConnected(ComponentName name, IBinder binder) {
@@ -45,7 +44,7 @@ public final class AudioLinkActivity extends Activity {
   };
 
   private boolean canTalk() {
-    return resumed && hasWindowFocus() && !choosingMode && ptt != null && ptt.ready;
+    return resumed && hasWindowFocus() && ptt != null && ptt.ready;
   }
 
   @Override public void onCreate(Bundle saved) {
@@ -55,20 +54,16 @@ public final class AudioLinkActivity extends Activity {
     box.setOrientation(LinearLayout.VERTICAL);
     title = label(box);
     status = label(box);
-    for (int i = 0; i < rows.length; i++) {
-      final int index = i;
-      Button button = new Button(this);
-      button.setSingleLine();
-      button.setFocusableInTouchMode(true);
-      button.setTextColor(Color.WHITE);
-      StateListDrawable background = new StateListDrawable();
-      background.addState(new int[]{android.R.attr.state_focused}, new ColorDrawable(0xfff04e1a));
-      background.addState(new int[]{}, new ColorDrawable(0xff2a2a2a));
-      button.setBackground(background);
-      button.setOnClickListener(v -> activate(index));
-      box.addView(button, new LinearLayout.LayoutParams(-1, -2));
-      rows[i] = button;
-    }
+    action = new Button(this);
+    action.setSingleLine();
+    action.setFocusableInTouchMode(true);
+    action.setTextColor(Color.WHITE);
+    StateListDrawable background = new StateListDrawable();
+    background.addState(new int[]{android.R.attr.state_focused}, new ColorDrawable(0xfff04e1a));
+    background.addState(new int[]{}, new ColorDrawable(0xff2a2a2a));
+    action.setBackground(background);
+    action.setOnClickListener(v -> activate());
+    box.addView(action, new LinearLayout.LayoutParams(-1, -2));
     ScrollView scroll = new ScrollView(this);
     scroll.addView(box);
     FrameLayout screen = new FrameLayout(this);
@@ -76,8 +71,7 @@ public final class AudioLinkActivity extends Activity {
     volume = new VolumeStripOverlay(this);
     screen.addView(volume);
     setContentView(screen);
-    choosingMode = saved != null && saved.getBoolean("modes");
-    rows[saved == null ? 0 : saved.getInt("row")].requestFocus();
+    action.requestFocus();
     render();
   }
 
@@ -91,31 +85,15 @@ public final class AudioLinkActivity extends Activity {
   private void render() {
     BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
     String name = adapter == null ? null : adapter.getName();
-    title.setText(choosingMode ? "讲话模式" : name == null ? "音频互联" : name);
+    title.setText(name == null ? "音频互联" : name);
     status.setText(ptt == null ? "正在启用音频互联…" : ptt.message);
-    if (choosingMode) {
-      for (int i = 0; i < rows.length; i++) {
-        boolean current = ptt != null && ptt.mode.ordinal() == i;
-        rows[i].setText((current ? "✓ " : "") + MODES[i]);
-      }
-    } else {
-      rows[0].setText(ptt != null && ptt.failed ? "重新启用" : "蓝牙配对");
-      rows[1].setText("模式 · " + MODES[ptt == null ? 0 : ptt.mode.ordinal()]);
-    }
+    action.setText(ptt != null && ptt.failed ? "重新启用" : "蓝牙配对");
   }
 
-  private void activate(int i) {
+  private void activate() {
     if (ptt == null) return;
-    if (ptt.failed && !choosingMode && i == 0) {
+    if (ptt.failed) {
       ptt.retryOpen();
-    } else if (choosingMode) {
-      ptt.mode(PttSequence.Mode.values()[i]);
-      showHome();
-    } else if (i == 1) {
-      ptt.release();
-      choosingMode = true;
-      render();
-      rows[ptt.mode.ordinal()].requestFocus();
     } else if (ptt.ready) {
       BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
       if (adapter == null || !adapter.isEnabled()) {
@@ -150,15 +128,8 @@ public final class AudioLinkActivity extends Activity {
     Toast.makeText(this, "手台可被发现 " + seconds + " 秒", Toast.LENGTH_SHORT).show();
   }
 
-  private void showHome() {
-    choosingMode = false;
-    render();
-    rows[1].requestFocus();
-  }
-
   @Override public void onBackPressed() {
-    if (choosingMode) showHome();
-    else finish();
+    finish();
   }
 
   @Override public boolean dispatchKeyEvent(KeyEvent event) {
@@ -178,19 +149,13 @@ public final class AudioLinkActivity extends Activity {
         || key == KeyEvent.KEYCODE_DPAD_CENTER;
     if (up || down || ok) {
       if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
-        if (ok) activate(rows[1].hasFocus() ? 1 : 0);
-        else rows[up ? 0 : 1].requestFocus();
+        if (ok) activate();
+        else action.requestFocus();
       }
       return true;
     }
     if (key == KeyEvent.KEYCODE_DPAD_LEFT || key == KeyEvent.KEYCODE_DPAD_RIGHT) return true;
     return super.dispatchKeyEvent(event);
-  }
-
-  @Override protected void onSaveInstanceState(Bundle state) {
-    super.onSaveInstanceState(state);
-    state.putBoolean("modes", choosingMode);
-    state.putInt("row", rows[1].hasFocus() ? 1 : 0);
   }
 
   @Override protected void onStart() {
@@ -225,8 +190,7 @@ public final class AudioLinkActivity extends Activity {
     bound = false;
     ptt = null;
     if (!isChangingConfigurations()) {
-      choosingMode = false;
-      rows[0].requestFocus();
+      action.requestFocus();
     }
     super.onStop();
   }

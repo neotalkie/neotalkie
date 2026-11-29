@@ -6,7 +6,7 @@
     "text_001": " 分钟",
     "text_003": " 未通过",
     "text_004": " 通过",
-    "text_005": "NeoTalkie对讲",
+    "text_005": "喂喂有回音",
     "text_006": "Wi-Fi 地址",
     "text_007": "Wi-Fi 质量",
     "text_008": "上下选",
@@ -157,7 +157,7 @@
     "menu_enter": "MENU 进入",
     "device_settings": "设备设置",
     "ble_title": "手机配置",
-    "ble_entry": "手机配置",
+    "ble_entry": "小程序连接",
     "ble_starting": "正在开启蓝牙",
     "ble_ready": "等待手机连接",
     "ble_scan": "使用小程序‘喂喂有回音’连接",
@@ -228,11 +228,12 @@
     "ota_install_failed": "静默安装失败",
     "ota_update_key": "MENU 更新",
     "ota_recheck_key": "MENU 重检",
-    "home_desc_talk": "按住PTT智能语音对话",
+    "home_desc_talk": "AI智能语音对话",
     "home_desc_device": "网络、状态与软件更新",
-    "home_desc_android": "系统Wi-Fi与蓝牙设置",
-    "home_desc_ble": "微信配网与频道管理",
+    "home_desc_android": "操作系统原生设置",
+    "home_desc_ble": "用小程序配网和管理",
     "home_desc_audio": "蓝牙连接电脑做麦克风",
+    "home_desc_lan": "局域网按键与语音桥接",
     "home_desc_app": "打开已安装的第三方应用"
   },
   "states": {
@@ -341,6 +342,7 @@
     "menu": "功能菜单",
     "ble": "蓝牙连通验证",
     "audioLink": "音频互联",
+    "lanVoice": "Voice over Lan",
     "ota": "软件更新"
   },
   "services": [

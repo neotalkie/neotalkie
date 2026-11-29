@@ -11,7 +11,7 @@ export async function sourceHashes() {
       else if (/\.(java|js|mjs|css|html|xml|ttf|woff2|svg)$/.test(entry.name)) files.push(path);
     }
   }
-  for (const dir of ['android/talk', 'android/launcher', 'android/common', 'android/audio-link', 'tools/simulator']) await include(dir);
+  for (const dir of ['android/talk', 'android/launcher', 'android/common', 'android/audio-link', 'android/lan-link', 'tools/simulator']) await include(dir);
   const hashes = {};
   for (const file of files.sort()) hashes[file] = createHash('sha256').update(await readFile(new URL(file, root))).digest('hex');
   return hashes;

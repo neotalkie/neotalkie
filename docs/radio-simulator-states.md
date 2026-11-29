@@ -2,7 +2,7 @@
 
 由 `node tools/simulator/scripts/catalog.mjs` 从预设生成。编号与总览 PNG、JSON 参数一致；稳定 ID 用于跨版本对照。
 
-当前基准：Android 0.2.3。共 185 个命名场景；这是应用页面和代表性边界覆盖，不是所有数值组合，也不覆盖厂家 ROM 界面。参数和使用方法见 [模拟器文档](radio-simulator.md)。
+当前基准：Android 0.2.3。共 183 个命名场景；这是应用页面和代表性边界覆盖，不是所有数值组合，也不覆盖厂家 ROM 界面。参数和使用方法见 [模拟器文档](radio-simulator.md)。
 
 ## 对话流程
 
@@ -18,7 +18,7 @@
 | 008 | short-answer | 短回答 | 正文从首行开始 |
 | 009 | long-answer | 长回答 / 翻行 | 四行大字 · 上下键翻看 |
 | 010 | finished | 播报完成 | 3 秒保留 · 翻看延长至 5 秒 |
-| 185 | followup-topic | 追问主题 | 待机标题显示上一轮用户发言的六字主题 |
+| 183 | followup-topic | 追问主题 | 待机标题显示上一轮用户发言的六字主题 |
 
 ## 边界与反馈
 
@@ -181,7 +181,7 @@
 | 编号 | 稳定 ID | 场景 | 检查重点 |
 | --- | --- | --- | --- |
 | 117 | home-1 | 桌面：设备设置 | 小顶栏 + 44×44 桌面图标与功能说明 · 设备设置入口 |
-| 118 | home-2 | 桌面：Android Settings | 原“系统设置”更名为 Android Settings，区分手机配置 |
+| 118 | home-2 | 桌面：Android Settings | 位于最后一个入口，说明为操作系统原生设置 |
 | 119 | home-extra | 桌面：其他应用 | 动态应用列表、默认像素图标与长标题截断 |
 
 ## 菜单与详情
@@ -210,6 +210,7 @@
 | 134 | launcher-network | 桌面：网络状态 | 仅本机网络信息，不触发语音检查 |
 | 135 | launcher-system | 桌面：系统状态 | 设备状态不依赖语音配置 |
 | 136 | launcher-settings-update | 桌面：设备设置 · 软件更新 | 设备设置第三项进入 OTA 更新 |
+| 175 | home-lan | Voice over Lan 入口 | 桌面独立图标与功能说明 |
 
 ## 软件更新
 
@@ -227,7 +228,7 @@
 
 | 编号 | 稳定 ID | 场景 | 检查重点 |
 | --- | --- | --- | --- |
-| 144 | home-ble | 桌面手机配网入口 | 第四个入口 |
+| 144 | home-ble | 桌面手机配网入口 | 第一个入口 |
 | 145 | ble-starting | 开启蓝牙 | 固定中文数据验证，不修改 Wi-Fi |
 | 146 | ble-ready | 等待手机 | 固定中文数据验证，不修改 Wi-Fi |
 | 147 | ble-connected | 手机连接 | 固定中文数据验证，不修改 Wi-Fi |
@@ -253,28 +254,30 @@
 | 编号 | 稳定 ID | 场景 | 检查重点 |
 | --- | --- | --- | --- |
 | 164 | link-ready | 等待 PTT | 首页 · 蓝牙配对获焦 |
-| 165 | link-mode-focus | 选择讲话模式 | 首页 · 模式项获焦 |
-| 166 | link-starting | 正在启用 | 蓝牙角色切换中 |
-| 167 | link-failed | 启用失败 | 保留错误原因，可重新启用 |
-| 168 | link-modes | 普通 PTT 已选 | 讲话模式 · 当前模式已勾选 |
-| 169 | link-choose-fn | 选择 Fn 首尾点按 | 焦点移至第二项，普通 PTT 仍已选 |
-| 170 | link-fn | Fn 首尾点按已选 | 讲话模式 · 第二项已勾选 |
-| 171 | link-fn-home | Fn 模式待机 | 首页 · 已启用 Fn 首尾点按 |
-| 172 | link-fn-keyboard | 请在电脑连接键盘 | 首页 · 讲话状态 |
-| 173 | link-fn-delay | 等待 Fn 和语音延迟 | 首页 · 讲话状态 |
-| 174 | link-waiting | 等待电脑收音 | 首页 · 讲话状态 |
-| 175 | link-talking | 正在传音 | 首页 · 讲话状态 |
-| 176 | link-discoverable | 手台可被发现 120 秒 | 配对操作反馈 · 系统提示外观由 ROM 决定 |
-| 177 | link-already | 手台已可被发现 | 配对操作反馈 · 系统提示外观由 ROM 决定 |
-| 178 | link-disabled | 蓝牙尚未开启 | 配对操作反馈 · 系统提示外观由 ROM 决定 |
-| 179 | link-unavailable | 系统未提供蓝牙配对入口 | 配对操作反馈 · 系统提示外观由 ROM 决定 |
-| 180 | link-media-volume | 媒体音量 | 首页 · 模式项获焦 · 媒体音量 3/5 |
-| 181 | link-call-volume | 通话音量 | 讲话中 · HFP 扬声器音量 7/15 |
-| 182 | link-mode-volume | 模式页音量 | 讲话模式 · 媒体音量 3/5 |
+| 165 | link-starting | 正在启用 | 蓝牙角色切换中 |
+| 166 | link-failed | 启用失败 | 保留错误原因，可重新启用 |
+| 167 | link-waiting | 等待电脑收音 | 首页 · 讲话状态 |
+| 168 | link-talking | 正在传音 | 首页 · 讲话状态 |
+| 169 | link-discoverable | 手台可被发现 120 秒 | 配对操作反馈 · 系统提示外观由 ROM 决定 |
+| 170 | link-already | 手台已可被发现 | 配对操作反馈 · 系统提示外观由 ROM 决定 |
+| 171 | link-disabled | 蓝牙尚未开启 | 配对操作反馈 · 系统提示外观由 ROM 决定 |
+| 172 | link-unavailable | 系统未提供蓝牙配对入口 | 配对操作反馈 · 系统提示外观由 ROM 决定 |
+| 173 | link-media-volume | 媒体音量 | 首页 · 媒体音量 3/5 |
+| 174 | link-call-volume | 通话音量 | 讲话中 · HFP 扬声器音量 7/15 |
+
+## Voice over Lan
+
+| 编号 | 稳定 ID | 场景 | 检查重点 |
+| --- | --- | --- | --- |
+| 176 | lan-waiting | 等待 PC 连接 | 显示局域网地址与 6 位确认码 |
+| 177 | lan-no-wifi | 未连接 Wi-Fi | 无局域网时提示连接 Wi-Fi |
+| 178 | lan-connected | 已连接待机 | 6 位确认码校验通过后直连 |
+| 179 | lan-talking | 按住 PTT 传音 | 仅按住 PTT 采集并推送 PCM 语音 |
+| 180 | lan-playing | 播报 PC 语音 | 接收 PC 下行 PCM 并支持音量调节 |
 
 ## 频道
 
 | 编号 | 稳定 ID | 场景 | 检查重点 |
 | --- | --- | --- | --- |
-| 183 | channel-custom | 自定义频道 | 下侧键显示配置名称，按配置顺序循环 |
-| 184 | channel-long | 长频道名 | 名称较长时收在底部单行内 |
+| 181 | channel-custom | 自定义频道 | 下侧键显示配置名称，按配置顺序循环 |
+| 182 | channel-long | 长频道名 | 名称较长时收在底部单行内 |

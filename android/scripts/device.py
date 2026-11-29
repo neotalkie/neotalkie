@@ -68,7 +68,7 @@ elif a.action == 'home':
     print(run('shell', 'am', 'start', '-a', 'android.intent.action.MAIN', '-c', 'android.intent.category.HOME'))
     print('Choose NeoTalkie desktop / Always. If already assigned, clear the previous launcher default in system settings.')
 else:
-    packages = {'launcher': 'com.neotalkie.launcher', 'talk': 'com.neotalkie.talk', 'audio-link': 'com.neotalkie.hfpmic'}
+    packages = {'launcher': 'com.neotalkie.launcher', 'talk': 'com.neotalkie.talk', 'audio-link': 'com.neotalkie.hfpmic', 'lan-link': 'com.neotalkie.lanlink'}
     for app, pkg in packages.items():
         value = run('shell', 'pm', 'path', pkg)
         print(app + ': ' + ('installed' if value.startswith('package:') else 'not installed'))

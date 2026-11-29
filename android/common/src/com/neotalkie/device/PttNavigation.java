@@ -12,9 +12,16 @@ final class PttNavigation {
   static final PttLease lease = new PttLease();
   private static String remoteToken = "";
   private static final android.net.Uri LEASE_URI = android.net.Uri.parse("content://com.neotalkie.launcher.ptt");
+  private static final String VOLUME_CHANGED = "android.media.VOLUME_CHANGED_ACTION";
+  private static final String EXTRA_STREAM = "android.media.EXTRA_VOLUME_STREAM_TYPE";
+  private static final String EXTRA_VOLUME = "android.media.EXTRA_VOLUME_STREAM_VALUE";
+  private static final String EXTRA_PREV_VOLUME = "android.media.EXTRA_PREV_VOLUME_STREAM_VALUE";
+  private static final int STREAM_BLUETOOTH_SCO = 6;
   private static final PttHandoff handoff = new PttHandoff();
   private static WeakReference<Activity> foreground = new WeakReference<Activity>(null);
   private static WeakReference<Activity> sleeping = new WeakReference<Activity>(null);
+  private static int pendingVolumeStream = -1;
+  private static long pendingVolumeAt;
   private static boolean registered;
   static synchronized void finishLease(String token) {
     if (lease.release(token)) handoff.up();
@@ -25,9 +32,11 @@ final class PttNavigation {
       filter.addAction("com.zello.ptt.down");
       filter.addAction("com.zello.ptt.up");
       filter.addAction(Intent.ACTION_SCREEN_ON);
+      filter.addAction(VOLUME_CHANGED);
       activity.getApplicationContext().registerReceiver(new BroadcastReceiver() {
         public void onReceive(Context context, Intent intent) {
-          if (Intent.ACTION_SCREEN_ON.equals(intent.getAction())) {
+          String action = intent.getAction();
+          if (Intent.ACTION_SCREEN_ON.equals(action)) {
             // Hardware can wake the panel before delivering its PTT broadcast. Keep a short
             // handoff window, but do not retain a sleeping owner after another app takes over.
             new android.os.Handler().postDelayed(new Runnable() {
@@ -35,8 +44,12 @@ final class PttNavigation {
             }, 2000);
             return;
           }
+          if (VOLUME_CHANGED.equals(action)) {
+            onVolumeChanged(intent);
+            return;
+          }
           Activity current = foreground.get();
-          if ("com.zello.ptt.up".equals(intent.getAction())) up(current);
+          if ("com.zello.ptt.up".equals(action)) up(current);
           else {
             if (current == null) current = sleeping.get();
             if (current != null && !current.isFinishing()) down(current);
@@ -48,6 +61,11 @@ final class PttNavigation {
     foreground = new WeakReference<Activity>(activity);
     sleeping.clear();
     ScreenPower.configure(activity);
+    if (pendingVolumeStream >= 0
+        && android.os.SystemClock.elapsedRealtime() - pendingVolumeAt < 2000) {
+      VolumeStrip.showFor(activity, pendingVolumeStream);
+    }
+    pendingVolumeStream = -1;
     if (activity instanceof TalkPage) {
       String token = activity.getIntent().getStringExtra("pttToken");
       activity.getIntent().removeExtra("pttToken");
@@ -78,6 +96,23 @@ final class PttNavigation {
     else if (event.getRepeatCount() == 0) down(activity);
     return true;
   }
+  private static synchronized void onVolumeChanged(Intent intent) {
+    int stream = intent.getIntExtra(EXTRA_STREAM, -1);
+    if (stream != android.media.AudioManager.STREAM_MUSIC && stream != STREAM_BLUETOOTH_SCO) return;
+    int value = intent.getIntExtra(EXTRA_VOLUME, -1);
+    int prev = intent.getIntExtra(EXTRA_PREV_VOLUME, -1);
+    if (value < 0 || prev < 0 || value == prev) return;
+    Activity active = foreground.get();
+    Activity target = active != null ? active : sleeping.get();
+    if (target == null || target.isFinishing()) return;
+    ScreenPower.touch(target, true);
+    if (active != null) {
+      VolumeStrip.showFor(active, stream);
+    } else {
+      pendingVolumeStream = stream;
+      pendingVolumeAt = android.os.SystemClock.elapsedRealtime();
+    }
+  }
   private static synchronized void down(Activity activity) {
     boolean ready = activity instanceof TalkPage && foreground.get() == activity;
     if (!handoff.down(ready)) return;
@@ -89,6 +124,7 @@ final class PttNavigation {
       Intent target = DeviceRoutes.intent(DeviceRoutes.TALK, "MainActivity")
           .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
       if (DeviceRoutes.LAUNCHER.equals(activity.getPackageName())) {
+        DeviceRoutes.beforeLaunch(activity, DeviceRoutes.TALK);
         String token = java.util.UUID.randomUUID().toString();
         lease.begin(token, android.os.SystemClock.elapsedRealtime());
         target.putExtra("pttToken", token);

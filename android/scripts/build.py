@@ -9,7 +9,7 @@ import subprocess
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
-APPS = ('launcher', 'talk', 'audio-link')
+APPS = ('launcher', 'talk', 'audio-link', 'lan-link')
 APP = ROOT / 'android/talk'
 TOOLS = ROOT / '.tools/android'
 SDK = Path(os.environ.get('NEOTALKIE_ANDROID_SDK', TOOLS / 'sdk' if (TOOLS / 'sdk').exists() else os.environ.get('ANDROID_HOME', TOOLS / 'sdk')))
@@ -79,6 +79,9 @@ def build(app, build_number=None):
         shutil.copyfile(ROOT / 'config/prompts/default.txt', OUT / 'assets/prompt.txt')
     if app == 'audio-link':
         shutil.copyfile(ROOT / 'LICENSE', OUT / 'assets/LICENSE-APACHE-2.0.txt')
+    elif app == 'lan-link':
+        shutil.copyfile(ROOT / 'LICENSE', OUT / 'assets/LICENSE-APACHE-2.0.txt')
+        shutil.copytree(APP / 'assets', OUT / 'assets', dirs_exist_ok=True)
     else:
         for name in ['THIRD_PARTY.md', 'LICENSE-APACHE-2.0.txt']:
             shutil.copyfile(APP / name, OUT / 'assets' / name)
@@ -99,7 +102,7 @@ def build(app, build_number=None):
     link_args.append(OUT / 'resources.zip')
     run(*link_args)
     sources = sorted((APP / 'src').rglob('*.java')) + sorted((OUT / 'generated').rglob('*.java'))
-    if app != 'audio-link':
+    if app not in ('audio-link', 'lan-link'):
         sources += sorted((ROOT / 'android/common/src').rglob('*.java'))
     classpath = [ANDROID, *libs]
     d8_classpath = []

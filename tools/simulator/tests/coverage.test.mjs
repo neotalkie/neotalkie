@@ -181,8 +181,8 @@ test("desktop opens NeoTalkie on PTT down; external apps have an explicit bounda
   assert.equal(act(s, "ptt-down").view, "main");
   assert.equal(act(s, "ptt-up").view, "home");
   assert.equal(act(s, "back").view, "home");
-  s = act(act(s, "up"), "up");
-  assert.equal(s.selected, 2);
+  s = act(s, "up");
+  assert.equal(s.selected, 3);
   s = act(s, "confirm");
   assert.equal(s.view, "external");
   assert.equal(act(s, "back").view, "home");
@@ -222,16 +222,16 @@ test("main arrows and default channel cannot leave conversation or adjust volume
 });
 
 test("launcher device pages never execute service checks and return to desktop", () => {
-  let s = act(act(preset("home"), "down"), "confirm");
+  let s = act(act(act(preset("home"), "down"), "down"), "confirm");
   assert.equal(s.view, "menu"); assert.equal(s.owner, "launcher");
   s = act(s, "confirm"); assert.equal(s.view, "network"); assert.equal(s.stageAt, 0);
   s = act(act(s, "back"), "back"); assert.equal(s.view, "home");
-  s = act(act(act(s, "up"), "up"), "confirm"); assert.equal(s.view, "external");
+  s = act(act(s, "up"), "confirm"); assert.equal(s.view, "external");
   assert.equal(act(s, "back").view, "home");
 });
 
 test("BLE session stays awake, expires without simulated success and exits to HOME",()=>{
-  let s=act(act(preset("home"),"up"),"confirm",100);
+  let s=act(preset("home"),"confirm",100);
   assert.equal(s.view,"ble");assert.equal(tick(s,40100).view,"ble");
   assert.equal(tick(s,300100).bleStatus,"expired");
   s=act(tick(s,300100),"confirm",300101);assert.equal(s.bleStatus,"ready");

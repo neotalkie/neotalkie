@@ -53,19 +53,20 @@ function cleanFields(defaults, source) {
 }
 export function defaultHomeApps() {
   return [
+    { label: T.ble_entry, desc: T.home_desc_ble, icon: "ble" },
     { label: T.text_005, desc: T.home_desc_talk, icon: "talk" },
     { label: T.device_settings, desc: T.home_desc_device, icon: "device" },
     { label: T.text_102, desc: T.home_desc_android, icon: "android" },
-    { label: T.ble_entry, desc: T.home_desc_ble, icon: "ble" },
   ];
 }
 export function homeAppMeta(label) {
   const s = String(label ?? "");
-  if (s === T.text_005) return { icon: "talk", desc: T.home_desc_talk };
+  if (s === T.text_005 || s === "NeoTalkie对讲") return { icon: "talk", desc: T.home_desc_talk };
   if (s === T.device_settings) return { icon: "device", desc: T.home_desc_device };
   if (s === T.text_102 || s === "系统设置") return { icon: "android", desc: T.home_desc_android };
-  if (s === T.ble_entry) return { icon: "ble", desc: T.home_desc_ble };
+  if (s === T.ble_entry || s === "手机配置") return { icon: "ble", desc: T.home_desc_ble };
   if (s.includes("音频互联") || s.includes("Audio Link")) return { icon: "audio", desc: T.home_desc_audio };
+  if (s.includes("Voice over Lan") || s.includes("LAN")) return { icon: "lan", desc: T.home_desc_lan };
   return { icon: "app", desc: T.home_desc_app };
 }
 function cleanHomeApps(input) {
@@ -200,15 +201,21 @@ export function createState(input = {}) {
   if (view === "audioLink") {
     state.owner = "audio-link";
     state.linkDeviceName = String(input.linkDeviceName || "NeoTalkie-1234").slice(0, 80);
-    state.linkPage = input.linkPage === "modes" ? "modes" : "home";
-    state.linkFn = input.linkFn === true;
     state.linkFailed = input.linkFailed === true;
     state.linkSco = input.linkSco === true;
     state.linkStatus = String(input.linkStatus || "等待 PTT").slice(0, 80);
     state.linkToast = String(input.linkToast || "").slice(0, 80);
     state.linkMax = number(input.linkMax, 1, 100, 5);
     state.linkLevel = number(input.linkLevel ?? state.volume, 0, state.linkMax, 0);
-    state.selected = Math.min(state.selected, 1);
+    state.selected = 0;
+  }
+  if (view === "lanVoice") {
+    state.owner = "lan-link";
+    state.lanAddress = String(input.lanAddress || "192.168.1.42:8765").slice(0, 80);
+    state.lanCode = String(input.lanCode || "482 917").slice(0, 80);
+    state.lanStatus = String(input.lanStatus || "等待 PC 输入确认码").slice(0, 80);
+    state.lanAction = String(input.lanAction || "刷新确认码").slice(0, 80);
+    state.selected = 0;
   }
   const pages = pagesFor(state);
   if (pages.length) state.page = Math.min(state.page, pages.length - 1);
@@ -505,8 +512,18 @@ export function act(state, action, now = 0, maxOffset = 0) {
       return s;
     }
     if (s.view === "checks") return s;
-    if (s.view === "home")
-      return { ...ready(s), view: ["main", "menu", "external", "ble"][s.selected] || "external", owner: s.selected === 0 ? "talk" : "launcher", selected: 0, bleStatus:"ready",bleUntil:now+MS.BLE_SESSION_MS };
+    if (s.view === "home") {
+      const active = (Array.isArray(s.homeApps) && s.homeApps[s.selected]) || {};
+      const icon = active.icon || homeAppMeta(s.homeLabels?.[s.selected]).icon;
+      const view =
+        icon === "talk" ? "main"
+        : icon === "device" ? "menu"
+        : icon === "ble" ? "ble"
+        : icon === "audio" ? "audioLink"
+        : icon === "lan" ? "lanVoice"
+        : "external";
+      return { ...ready(s), view, owner: icon === "talk" ? "talk" : "launcher", selected: 0, bleStatus:"ready",bleUntil:now+MS.BLE_SESSION_MS };
+    }
   }
   return s;
 }

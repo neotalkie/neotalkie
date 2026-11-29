@@ -1187,15 +1187,15 @@
     "name": "桌面：设备设置",
     "note": "小顶栏 + 44×44 桌面图标与功能说明 · 设备设置入口",
     "view": "home",
-    "selected": 1
+    "selected": 2
   },
   {
     "id": "home-2",
     "group": "桌面与息屏",
     "name": "桌面：Android Settings",
-    "note": "原“系统设置”更名为 Android Settings，区分手机配置",
+    "note": "位于最后一个入口，说明为操作系统原生设置",
     "view": "home",
-    "selected": 2
+    "selected": 3
   },
   {
     "id": "home-extra",
@@ -1205,7 +1205,7 @@
     "view": "home",
     "selected": 3,
     "homeLabels": [
-      "NeoTalkie对讲",
+      "喂喂有回音",
       "Android Settings",
       "对讲设置",
       "厂家附加应用长名称"
@@ -1460,9 +1460,9 @@
     "id": "home-ble",
     "group": "手机配网",
     "name": "桌面手机配网入口",
-    "note": "第四个入口",
+    "note": "第一个入口",
     "view": "home",
-    "selected": 3
+    "selected": 0
   },
   {
     "id": "ble-starting",
@@ -1655,14 +1655,6 @@
     "view": "audioLink"
   },
   {
-    "id": "link-mode-focus",
-    "group": "音频互联",
-    "name": "选择讲话模式",
-    "note": "首页 · 模式项获焦",
-    "view": "audioLink",
-    "selected": 1
-  },
-  {
     "id": "link-starting",
     "group": "音频互联",
     "name": "正在启用",
@@ -1680,66 +1672,11 @@
     "linkFailed": true
   },
   {
-    "id": "link-modes",
-    "group": "音频互联",
-    "name": "普通 PTT 已选",
-    "note": "讲话模式 · 当前模式已勾选",
-    "view": "audioLink",
-    "linkPage": "modes"
-  },
-  {
-    "id": "link-choose-fn",
-    "group": "音频互联",
-    "name": "选择 Fn 首尾点按",
-    "note": "焦点移至第二项，普通 PTT 仍已选",
-    "view": "audioLink",
-    "linkPage": "modes",
-    "selected": 1
-  },
-  {
-    "id": "link-fn",
-    "group": "音频互联",
-    "name": "Fn 首尾点按已选",
-    "note": "讲话模式 · 第二项已勾选",
-    "view": "audioLink",
-    "linkPage": "modes",
-    "linkFn": true,
-    "selected": 1
-  },
-  {
-    "id": "link-fn-home",
-    "group": "音频互联",
-    "name": "Fn 模式待机",
-    "note": "首页 · 已启用 Fn 首尾点按",
-    "view": "audioLink",
-    "linkFn": true,
-    "selected": 1
-  },
-  {
-    "id": "link-fn-keyboard",
-    "group": "音频互联",
-    "name": "请在电脑连接键盘",
-    "note": "首页 · 讲话状态",
-    "view": "audioLink",
-    "linkFn": true,
-    "linkStatus": "请在电脑连接键盘"
-  },
-  {
-    "id": "link-fn-delay",
-    "group": "音频互联",
-    "name": "等待 Fn 和语音延迟",
-    "note": "首页 · 讲话状态",
-    "view": "audioLink",
-    "linkFn": true,
-    "linkStatus": "等待 Fn 和语音延迟"
-  },
-  {
     "id": "link-waiting",
     "group": "音频互联",
     "name": "等待电脑收音",
     "note": "首页 · 讲话状态",
     "view": "audioLink",
-    "linkFn": false,
     "linkStatus": "等待电脑收音"
   },
   {
@@ -1748,7 +1685,6 @@
     "name": "正在传音",
     "note": "首页 · 讲话状态",
     "view": "audioLink",
-    "linkFn": false,
     "linkStatus": "正在传音"
   },
   {
@@ -1787,9 +1723,8 @@
     "id": "link-media-volume",
     "group": "音频互联",
     "name": "媒体音量",
-    "note": "首页 · 模式项获焦 · 媒体音量 3/5",
+    "note": "首页 · 媒体音量 3/5",
     "view": "audioLink",
-    "selected": 1,
     "volume": 3,
     "volumeUntil": 1600
   },
@@ -1806,13 +1741,77 @@
     "volumeUntil": 1600
   },
   {
-    "id": "link-mode-volume",
-    "group": "音频互联",
-    "name": "模式页音量",
-    "note": "讲话模式 · 媒体音量 3/5",
-    "view": "audioLink",
-    "linkPage": "modes",
-    "volume": 3,
+    "id": "home-lan",
+    "group": "桌面",
+    "name": "Voice over Lan 入口",
+    "note": "桌面独立图标与功能说明",
+    "view": "home",
+    "owner": "launcher",
+    "homeLabels": [
+      "小程序连接",
+      "喂喂有回音",
+      "音频互联",
+      "Voice over Lan",
+      "设备设置",
+      "Android Settings"
+    ],
+    "selected": 3
+  },
+  {
+    "id": "lan-waiting",
+    "group": "Voice over Lan",
+    "name": "等待 PC 连接",
+    "note": "显示局域网地址与 6 位确认码",
+    "view": "lanVoice",
+    "lanAddress": "192.168.1.42:8765",
+    "lanCode": "482 917",
+    "lanStatus": "等待 PC 输入确认码",
+    "lanAction": "刷新确认码"
+  },
+  {
+    "id": "lan-no-wifi",
+    "group": "Voice over Lan",
+    "name": "未连接 Wi-Fi",
+    "note": "无局域网时提示连接 Wi-Fi",
+    "view": "lanVoice",
+    "lanAddress": "Voice over Lan",
+    "lanCode": "请连接 Wi-Fi",
+    "lanStatus": "局域网服务未启动",
+    "lanAction": "重新启动"
+  },
+  {
+    "id": "lan-connected",
+    "group": "Voice over Lan",
+    "name": "已连接待机",
+    "note": "6 位确认码校验通过后直连",
+    "view": "lanVoice",
+    "lanAddress": "已连 · MacBook",
+    "lanCode": "等待 PTT",
+    "lanStatus": "192.168.1.42:8765",
+    "lanAction": "断开连接"
+  },
+  {
+    "id": "lan-talking",
+    "group": "Voice over Lan",
+    "name": "按住 PTT 传音",
+    "note": "仅按住 PTT 采集并推送 PCM 语音",
+    "view": "lanVoice",
+    "lanAddress": "已连 · MacBook",
+    "lanCode": "正在传音",
+    "lanStatus": "192.168.1.42:8765",
+    "lanAction": "断开连接"
+  },
+  {
+    "id": "lan-playing",
+    "group": "Voice over Lan",
+    "name": "播报 PC 语音",
+    "note": "接收 PC 下行 PCM 并支持音量调节",
+    "view": "lanVoice",
+    "lanAddress": "已连 · MacBook",
+    "lanCode": "正在播报",
+    "lanStatus": "192.168.1.42:8765",
+    "lanAction": "断开连接",
+    "volume": 4,
     "volumeUntil": 1600
   },
   {

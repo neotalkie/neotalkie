@@ -257,102 +257,128 @@ function getIcons() {
     ),
   });
 }
-function drawHomeTile(c, x, y, size) {
-  // Crisp 1px-chamfered industrial app tile with Signal Orange focus border
-  rect(c, x + 2, y, size - 4, size, COLORS.orange);
-  rect(c, x, y + 2, size, size - 4, COLORS.orange);
-  rect(c, x + 1, y + 1, size - 2, size - 2, COLORS.orange);
-  rect(c, x + 2, y + 1, size - 4, size - 2, C.HOME_ICON);
-  rect(c, x + 1, y + 2, size - 2, size - 4, C.HOME_ICON);
-  // Subtle top highlight inside tile
-  rect(c, x + 3, y + 2, size - 6, 1, C.HOME_TILE_HIGHLIGHT);
+function drawRoundedBox(c, x, y, w, h, fill, border) {
+  if (border) {
+    rect(c, x + 2, y, w - 4, h, border);
+    rect(c, x, y + 2, w, h - 4, border);
+    rect(c, x + 1, y + 1, w - 2, h - 2, border);
+  }
+  rect(c, x + 2, y + 1, w - 4, h - 2, fill);
+  rect(c, x + 1, y + 2, w - 2, h - 4, fill);
+}
+function drawPixelCircle(c, cx, cy, r, color) {
+  c.fillStyle = color;
+  for (let dy = -r; dy <= r; dy++) {
+    for (let dx = -r; dx <= r; dx++) {
+      if (dx * dx + dy * dy <= r * r + r * 0.35) c.fillRect(cx + dx, cy + dy, 1, 1);
+    }
+  }
 }
 function drawHomeIcon(c, kind, x, y) {
-  // 28x28 crisp pixel-art glyphs centered inside 44x44 tile (+8, +8)
-  const ox = x + 8;
-  const oy = y + 8;
+  // 44x44 distinct app icons with independent silhouettes and palettes
   if (kind === "talk") {
-    // PTT capsule (left) + 3 pixel echo waves (right)
-    rect(c, ox + 2, oy + 3, 8, 2, COLORS.teal);
-    rect(c, ox + 2, oy + 23, 8, 2, COLORS.teal);
-    rect(c, ox + 1, oy + 5, 2, 18, COLORS.teal);
-    rect(c, ox + 9, oy + 5, 2, 18, COLORS.teal);
-    rect(c, ox + 5, oy + 9, 2, 10, C.METER);
-    // Inner orange echo arc
-    rect(c, ox + 14, oy + 9, 2, 2, COLORS.orange);
-    rect(c, ox + 16, oy + 11, 2, 6, COLORS.orange);
-    rect(c, ox + 14, oy + 17, 2, 2, COLORS.orange);
-    // Middle bright-orange echo arc
-    rect(c, ox + 19, oy + 6, 2, 2, COLORS.orangeText);
-    rect(c, ox + 21, oy + 8, 2, 12, COLORS.orangeText);
-    rect(c, ox + 19, oy + 20, 2, 2, COLORS.orangeText);
-    // Outer PTT-teal echo arc
-    rect(c, ox + 24, oy + 4, 2, 2, COLORS.teal);
-    rect(c, ox + 26, oy + 6, 2, 16, COLORS.teal);
-    rect(c, ox + 24, oy + 22, 2, 2, COLORS.teal);
+    // NeoTalkie Talk: dark-teal rounded square + ONLY the 3 bold pixel echo arcs
+    drawRoundedBox(c, x + 2, y + 2, 40, 40, "#142e28", "#2a5c50");
+    rect(c, x + 5, y + 4, 34, 1, "#224a40");
+    rect(c, x + 11, y + 16, 3, 2, COLORS.orange);
+    rect(c, x + 13, y + 18, 3, 8, COLORS.orange);
+    rect(c, x + 11, y + 26, 3, 2, COLORS.orange);
+    rect(c, x + 19, y + 11, 3, 3, "#ff7a45");
+    rect(c, x + 21, y + 14, 3, 16, "#ff7a45");
+    rect(c, x + 19, y + 30, 3, 3, "#ff7a45");
+    rect(c, x + 27, y + 8, 3, 3, COLORS.teal);
+    rect(c, x + 29, y + 11, 3, 22, COLORS.teal);
+    rect(c, x + 27, y + 33, 3, 3, COLORS.teal);
   } else if (kind === "device") {
-    // 3 tactile hardware sliders
-    rect(c, ox + 2, oy + 5, 24, 2, COLORS.ink);
-    rect(c, ox + 14, oy + 2, 8, 8, C.HOME_ICON);
-    rect(c, ox + 15, oy + 2, 6, 8, COLORS.orangeText);
-    rect(c, ox + 2, oy + 13, 24, 2, COLORS.ink);
-    rect(c, ox + 5, oy + 10, 8, 8, C.HOME_ICON);
-    rect(c, ox + 6, oy + 10, 6, 8, COLORS.teal);
-    rect(c, ox + 2, oy + 21, 24, 2, COLORS.ink);
-    rect(c, ox + 15, oy + 18, 8, 8, C.HOME_ICON);
-    rect(c, ox + 16, oy + 18, 6, 8, COLORS.white);
+    // Device Settings: freeform walkie-talkie hardware silhouette (charcoal + amber + cyan LCD)
+    rect(c, x + 13, y + 1, 4, 10, "#475569");
+    rect(c, x + 14, y + 1, 2, 10, "#64748b");
+    rect(c, x + 12, y + 9, 6, 3, "#334155");
+    rect(c, x + 26, y + 6, 6, 5, "#f59e0b");
+    rect(c, x + 27, y + 6, 2, 5, "#fbbf24");
+    drawRoundedBox(c, x + 10, y + 11, 24, 31, "#334155", "#64748b");
+    rect(c, x + 8, y + 16, 2, 10, "#f59e0b");
+    rect(c, x + 13, y + 15, 18, 11, "#0f172a");
+    rect(c, x + 14, y + 16, 16, 9, "#38bdf8");
+    rect(c, x + 16, y + 18, 6, 2, "#0f172a");
+    rect(c, x + 16, y + 21, 10, 2, "#0f172a");
+    for (let i = 0; i < 3; i++)
+      rect(c, x + 14, y + 29 + i * 3, 16, 1, "#94a3b8");
+    rect(c, x + 28, y + 38, 2, 2, "#fbbf24");
   } else if (kind === "android") {
-    // Crisp 8-tooth pixel gear
-    rect(c, ox + 11, oy + 2, 6, 4, COLORS.ink);
-    rect(c, ox + 11, oy + 22, 6, 4, COLORS.ink);
-    rect(c, ox + 2, oy + 11, 4, 6, COLORS.ink);
-    rect(c, ox + 22, oy + 11, 4, 6, COLORS.ink);
-    rect(c, ox + 5, oy + 5, 4, 4, COLORS.ink);
-    rect(c, ox + 19, oy + 5, 4, 4, COLORS.ink);
-    rect(c, ox + 5, oy + 19, 4, 4, COLORS.ink);
-    rect(c, ox + 19, oy + 19, 4, 4, COLORS.ink);
-    rect(c, ox + 7, oy + 6, 14, 16, COLORS.ink);
-    rect(c, ox + 6, oy + 7, 16, 14, COLORS.ink);
-    rect(c, ox + 10, oy + 10, 8, 8, C.HOME_ICON);
-    rect(c, ox + 12, oy + 12, 4, 4, COLORS.teal);
+    // Native Android 5.1 Material blue-grey 8-tooth metallic gear (freeform round gear)
+    const cx = x + 22;
+    const cy = y + 22;
+    rect(c, cx - 4, cy - 19, 8, 6, "#90a4ae");
+    rect(c, cx - 4, cy + 13, 8, 6, "#607d8b");
+    rect(c, cx - 19, cy - 4, 6, 8, "#78909c");
+    rect(c, cx + 13, cy - 4, 6, 8, "#78909c");
+    rect(c, cx - 14, cy - 14, 6, 6, "#90a4ae");
+    rect(c, cx + 8, cy - 14, 6, 6, "#90a4ae");
+    rect(c, cx - 14, cy + 8, 6, 6, "#607d8b");
+    rect(c, cx + 8, cy + 8, 6, 6, "#607d8b");
+    drawPixelCircle(c, cx, cy, 14, "#78909c");
+    drawPixelCircle(c, cx, cy - 1, 12, "#90a4ae");
+    drawPixelCircle(c, cx, cy, 11, "#607d8b");
+    drawPixelCircle(c, cx, cy, 8, "#cfd8dc");
+    drawPixelCircle(c, cx, cy, 5, C.BG);
   } else if (kind === "ble") {
-    // Pixel smartphone + wireless echo arcs
-    rect(c, ox + 3, oy + 3, 10, 2, C.PAGE_TITLE);
-    rect(c, ox + 3, oy + 23, 10, 2, C.PAGE_TITLE);
-    rect(c, ox + 1, oy + 5, 2, 18, C.PAGE_TITLE);
-    rect(c, ox + 13, oy + 5, 2, 18, C.PAGE_TITLE);
-    rect(c, ox + 3, oy + 5, 10, 18, C.BG);
-    rect(c, ox + 6, oy + 7, 4, 1, "#9eb0aa");
-    rect(c, ox + 5, oy + 10, 6, 3, COLORS.teal);
-    rect(c, ox + 5, oy + 15, 4, 2, C.METER);
-    rect(c, ox + 6, oy + 20, 4, 1, COLORS.ink);
-    // Signal arcs
-    rect(c, ox + 17, oy + 11, 2, 1, COLORS.orange);
-    rect(c, ox + 18, oy + 12, 2, 4, COLORS.orange);
-    rect(c, ox + 17, oy + 16, 2, 1, COLORS.orange);
-    rect(c, ox + 21, oy + 8, 2, 2, COLORS.orangeText);
-    rect(c, ox + 22, oy + 10, 2, 8, COLORS.orangeText);
-    rect(c, ox + 21, oy + 18, 2, 2, COLORS.orangeText);
-    rect(c, ox + 25, oy + 7, 2, 14, COLORS.teal);
+    // MiniProgram Connect: bright white smartphone + WeChat-green card + vivid Bluetooth blue badge
+    drawRoundedBox(c, x + 6, y + 5, 22, 35, "#f8fafc", "#cbd5e1");
+    rect(c, x + 8, y + 9, 18, 25, "#0f172a");
+    rect(c, x + 14, y + 7, 6, 1, "#94a3b8");
+    rect(c, x + 10, y + 13, 14, 8, "#07c160");
+    rect(c, x + 12, y + 16, 10, 2, COLORS.white);
+    rect(c, x + 10, y + 24, 10, 2, "#38bdf8");
+    rect(c, x + 10, y + 28, 14, 2, "#475569");
+    rect(c, x + 14, y + 36, 6, 2, "#94a3b8");
+    drawPixelCircle(c, x + 31, y + 13, 9, "#2563eb");
+    rect(c, x + 30, y + 7, 2, 12, COLORS.white);
+    rect(c, x + 32, y + 8, 2, 2, COLORS.white);
+    rect(c, x + 34, y + 10, 1, 2, COLORS.white);
+    rect(c, x + 32, y + 12, 2, 2, COLORS.white);
+    rect(c, x + 34, y + 14, 1, 2, COLORS.white);
+    rect(c, x + 32, y + 16, 2, 2, COLORS.white);
+    rect(c, x + 28, y + 10, 2, 1, COLORS.white);
+    rect(c, x + 28, y + 15, 2, 1, COLORS.white);
   } else if (kind === "audio") {
-    // Pixel headphones + link dot
-    rect(c, ox + 8, oy + 4, 12, 3, COLORS.ink);
-    rect(c, ox + 5, oy + 7, 3, 3, COLORS.ink);
-    rect(c, ox + 20, oy + 7, 3, 3, COLORS.ink);
-    rect(c, ox + 4, oy + 10, 3, 8, COLORS.ink);
-    rect(c, ox + 21, oy + 10, 3, 8, COLORS.ink);
-    rect(c, ox + 3, oy + 14, 5, 8, COLORS.teal);
-    rect(c, ox + 20, oy + 14, 5, 8, COLORS.teal);
-    rect(c, ox + 4, oy + 15, 2, 6, C.METER);
-    rect(c, ox + 22, oy + 15, 2, 6, C.METER);
-    rect(c, ox + 12, oy + 18, 4, 3, COLORS.orangeText);
-    rect(c, ox + 10, oy + 22, 8, 2, COLORS.orangeText);
+    // Audio Link: vivid indigo circle + white studio headphones + pink-red mic
+    drawPixelCircle(c, x + 22, y + 22, 19, "#4f46e5");
+    rect(c, x + 14, y + 10, 16, 3, "#f8fafc");
+    rect(c, x + 11, y + 13, 3, 4, "#f8fafc");
+    rect(c, x + 30, y + 13, 3, 4, "#f8fafc");
+    rect(c, x + 10, y + 17, 3, 9, "#f8fafc");
+    rect(c, x + 31, y + 17, 3, 9, "#f8fafc");
+    rect(c, x + 9, y + 21, 6, 10, "#e2e8f0");
+    rect(c, x + 29, y + 21, 6, 10, "#e2e8f0");
+    rect(c, x + 13, y + 22, 2, 8, "#38bdf8");
+    rect(c, x + 29, y + 22, 2, 8, "#38bdf8");
+    rect(c, x + 22, y + 31, 9, 2, "#cbd5e1");
+    rect(c, x + 18, y + 30, 5, 4, "#fb7185");
+  } else if (kind === "lan") {
+    // Voice over Lan: deep cyan-teal badge + broadcast waves + orange node + LAN bus
+    drawRoundedBox(c, x + 2, y + 2, 40, 40, "#0d2b38", "#0284c7");
+    rect(c, x + 14, y + 8, 16, 3, "#38bdf8");
+    rect(c, x + 10, y + 11, 4, 3, "#38bdf8");
+    rect(c, x + 30, y + 11, 4, 3, "#38bdf8");
+    rect(c, x + 8, y + 14, 3, 5, "#38bdf8");
+    rect(c, x + 33, y + 14, 3, 5, "#38bdf8");
+    rect(c, x + 17, y + 14, 10, 3, "#42b49a");
+    rect(c, x + 14, y + 17, 3, 3, "#42b49a");
+    rect(c, x + 27, y + 17, 3, 3, "#42b49a");
+    rect(c, x + 19, y + 20, 6, 6, "#f04e1a");
+    rect(c, x + 21, y + 26, 2, 5, "#e2e8f0");
+    rect(c, x + 10, y + 31, 24, 2, "#e2e8f0");
+    rect(c, x + 10, y + 33, 4, 4, "#38bdf8");
+    rect(c, x + 20, y + 33, 4, 4, "#f8fafc");
+    rect(c, x + 30, y + 33, 4, 4, "#38bdf8");
   } else {
-    // Generic 2x2 pixel app grid
-    rect(c, ox + 4, oy + 4, 9, 9, COLORS.orangeText);
-    rect(c, ox + 15, oy + 4, 9, 9, COLORS.ink);
-    rect(c, ox + 4, oy + 15, 9, 9, COLORS.ink);
-    rect(c, ox + 15, oy + 15, 9, 9, COLORS.teal);
+    // Generic 3rd-party app fallback: neutral rounded badge + 2x2 multi-color tiles
+    drawRoundedBox(c, x + 4, y + 4, 36, 36, "#1e293b", "#475569");
+    rect(c, x + 11, y + 11, 9, 9, "#f59e0b");
+    rect(c, x + 24, y + 11, 9, 9, "#38bdf8");
+    rect(c, x + 11, y + 24, 9, 9, "#a78bfa");
+    rect(c, x + 24, y + 24, 9, 9, "#34d399");
   }
 }
 function volume(c, s, level = s.volume, maximum = 5) {
@@ -375,22 +401,26 @@ function volume(c, s, level = s.volume, maximum = 5) {
 }
 function audioLink(c, s) {
   rect(c, 0, 0, WIDTH, HEIGHT, "#101010");
-  const modes = s.linkPage === "modes";
-  const labels = ["普通 PTT", "Fn 首尾点按"];
-  const rows = modes
-    ? labels.map((label, i) => (i === Number(s.linkFn) ? "✓ " : "") + label)
-    : [s.linkFailed ? "重新启用" : "蓝牙配对", "模式 · " + labels[Number(s.linkFn)]];
+  const action = s.linkFailed ? "重新启用" : "蓝牙配对";
   c.textAlign = "center";
-  text(c, modes ? "讲话模式" : s.linkDeviceName, 80, 17, 15, "#fff", 156);
+  text(c, s.linkDeviceName, 80, 17, 15, "#fff", 156);
   text(c, s.linkStatus, 80, 38, 14, "#ccc", 156);
-  rows.forEach((row, i) => {
-    rect(c, 0, 44 + i * 41, WIDTH, 39, i === s.selected ? COLORS.orange : "#2a2a2a");
-    text(c, row, 80, 69 + i * 41, 15, "#fff", 156);
-  });
+  rect(c, 0, 44, WIDTH, 39, COLORS.orange);
+  text(c, action, 80, 69, 15, "#fff", 156);
   if (s.linkToast) {
     rect(c, 4, 79, 152, 31, "#454545");
     text(c, s.linkToast, 80, 99, 12, "#fff", 147);
   }
+  c.textAlign = "left";
+}
+function lanVoice(c, s) {
+  rect(c, 0, 0, WIDTH, HEIGHT, "#101417");
+  c.textAlign = "center";
+  text(c, s.lanAddress, 80, 15, 12, "#9fb6c0", 156);
+  text(c, s.lanCode, 80, 42, 20, "#fff", 156);
+  text(c, s.lanStatus, 80, 62, 12, "#42b49a", 156);
+  rect(c, 0, 74, WIDTH, 36, COLORS.orange);
+  text(c, s.lanAction, 80, 97, 15, "#fff", 156);
   c.textAlign = "left";
 }
 export function renderScreen(canvas, s, now = 0, footerOpacity) {
@@ -413,6 +443,11 @@ export function renderScreen(canvas, s, now = 0, footerOpacity) {
   if (s.view === "audioLink") {
     audioLink(c, s);
     if (s.volumeUntil > now) volume(c, s, s.linkLevel, s.linkMax);
+    return { lines: [], maxOffset: 0, total: 0, offset: 0 };
+  }
+  if (s.view === "lanVoice") {
+    lanVoice(c, s);
+    if (s.volumeUntil > now) volume(c, s, s.volume, 5);
     return { lines: [], maxOffset: 0, total: 0, offset: 0 };
   }
   header(c, s, s.view === "home" ? "compact" : "standard");
@@ -500,8 +535,7 @@ export function renderScreen(canvas, s, now = 0, footerOpacity) {
     const tileX = centerX - tileSize / 2;
     const tileY = L.HOME_TILE_Y;
 
-    // App icon tile (44x44)
-    drawHomeTile(c, tileX, tileY, tileSize);
+    // Independent 44x44 app icon
     drawHomeIcon(c, active.icon, tileX, tileY);
 
     // Top-right pixel index counter (e.g. 1/4)

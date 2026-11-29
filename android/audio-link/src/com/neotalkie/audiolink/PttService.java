@@ -19,14 +19,12 @@ public final class PttService extends Service implements BluetoothProfile.Servic
   private final LocalBinder binder = new LocalBinder();
   private BluetoothAdapter adapter;
   private BluetoothHeadsetClient headset;
-  private MxB5Keyboard keyboard;
   private AudioManager audio;
   private boolean sco, transmitting, destroyed;
   private AudioRoleSwitch roles;
   private boolean visible, closing;
   boolean ready, failed;
   private final Runnable retryClose = this::closeLink;
-  PttSequence.Mode mode;
   private PttSequence sequence;
   Runnable changed;
   String message = "等待 PTT";
@@ -35,11 +33,7 @@ public final class PttService extends Service implements BluetoothProfile.Servic
     super.onCreate();
     adapter = BluetoothAdapter.getDefaultAdapter();
     audio = (AudioManager)getSystemService(AUDIO_SERVICE);
-    SharedPreferences prefs = getSharedPreferences("ptt", MODE_PRIVATE);
-    String savedMode = prefs.getString("mode", PttSequence.Mode.VOICE.name());
-    mode = PttSequence.Mode.fromPreference(savedMode);
-    if (!mode.name().equals(savedMode)) prefs.edit().putString("mode", mode.name()).apply();
-    sequence = new PttSequence(this, mode);
+    sequence = new PttSequence(this);
     roles = new AudioRoleSwitch(ROLE_WORKER, main::post, open -> MxB5AudioRole.apply(this, open));
     IntentFilter filter = new IntentFilter(AUDIO_STATE);
     filter.addAction(BluetoothAdapter.ACTION_STATE_CHANGED);
@@ -78,6 +72,7 @@ public final class PttService extends Service implements BluetoothProfile.Servic
     failed = false;
     main.removeCallbacks(retryClose);
     sequence.reset();
+    setRoute(false);
     dropProfiles();
     roles.request(false, error -> {
       if (destroyed) return;
@@ -91,10 +86,6 @@ public final class PttService extends Service implements BluetoothProfile.Servic
   }
   private void bindProfiles() {
     setRoute(false);
-    if (keyboard == null) keyboard = new MxB5Keyboard(this, main, () -> {
-      if (keyboard != null && !keyboard.ready() && mode != PttSequence.Mode.VOICE) sequence.reset();
-      notifyUi();
-    });
     if (headset == null) adapter.getProfileProxy(this, this, HFP_CLIENT);
   }
   private final BroadcastReceiver events = new BroadcastReceiver() {
@@ -124,8 +115,6 @@ public final class PttService extends Service implements BluetoothProfile.Servic
   public void onServiceDisconnected(int profile) { headset = null; sco = false; sequence.reset(); }
   private void dropProfiles() {
     sco = false;
-    if (keyboard != null) keyboard.close();
-    keyboard = null;
     if (headset != null) adapter.closeProfileProxy(HFP_CLIENT, headset);
     headset = null;
   }
@@ -139,18 +128,7 @@ public final class PttService extends Service implements BluetoothProfile.Servic
     if (sco) setRoute(open);
     status(open ? (sco ? "正在传音" : "等待电脑收音") : "等待 PTT");
   }
-  public boolean fn(boolean down) {
-    return keyboard != null && keyboard.fn(down);
-  }
-  public void schedule(Runnable task, long ms) { main.postDelayed(task, ms); }
-  public void cancel(Runnable task) { main.removeCallbacks(task); }
   public void status(String text) { message = text; notifyUi(); }
-  void mode(PttSequence.Mode target) {
-    sequence.select(target);
-    mode = target;
-    getSharedPreferences("ptt", MODE_PRIVATE).edit().putString("mode", target.name()).apply();
-    notifyUi();
-  }
   int playbackStream() {
     return sco ? MxB5AudioRole.STREAM_BLUETOOTH_SCO : AudioManager.STREAM_MUSIC;
   }
@@ -173,7 +151,7 @@ public final class PttService extends Service implements BluetoothProfile.Servic
     return START_STICKY;
   }
   @Override public void onDestroy() {
-    destroyed=true;
+    destroyed = true;
     sequence.reset();
     main.removeCallbacksAndMessages(null);
     setRoute(false);

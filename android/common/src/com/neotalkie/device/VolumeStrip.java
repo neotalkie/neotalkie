@@ -10,10 +10,14 @@ import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.View;
 
+import java.util.WeakHashMap;
+
 /**
  * In-view volume feedback; uses the device's exact volume steps for the selected playback stream.
  */
 final class VolumeStrip {
+  private static final WeakHashMap<Context, VolumeStrip> BY_CONTEXT = new WeakHashMap<Context, VolumeStrip>();
+  private final Context context;
   private final AudioManager audio;
   private final View view;
   private final Handler handler = new Handler();
@@ -31,8 +35,15 @@ final class VolumeStrip {
       };
 
   VolumeStrip(Context context, View view) {
+    this.context = context;
     this.view = view;
     audio = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+    BY_CONTEXT.put(context, this);
+  }
+
+  static void showFor(Context context, int stream) {
+    VolumeStrip strip = BY_CONTEXT.get(context);
+    if (strip != null) strip.show(stream);
   }
 
   boolean handleKey(KeyEvent event, boolean includeDpad) {
@@ -47,6 +58,7 @@ final class VolumeStrip {
         key == KeyEvent.KEYCODE_VOLUME_DOWN || (includeDpad && key == KeyEvent.KEYCODE_DPAD_DOWN);
     if (!up && !down) return false;
     if (event.getAction() == KeyEvent.ACTION_DOWN) {
+      ScreenPower.touch(context, true);
       // Reverse this radio's physical encoder, preserving front-panel and headset keys.
       InputDevice device = event.getDevice();
       boolean rotary = device != null && "walktalk_encode_volum".equals(device.getName());
@@ -55,23 +67,27 @@ final class VolumeStrip {
           stream,
           raise ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER,
           0);
-      current = audio.getStreamVolume(stream);
-      maximum = audio.getStreamMaxVolume(stream);
-      if (cachedMaximum != maximum) {
-        java.util.Arrays.fill(valueCache, null);
-        cachedMaximum = maximum;
-      }
-      if (current >= 0 && current < valueCache.length) {
-        if (valueCache[current] == null)
-          valueCache[current] = PixelArt.numbers(current + "/" + maximum, 2, UiContract.C_WHITE);
-        value = valueCache[current];
-      } else value = PixelArt.numbers(current + "/" + maximum, 2, UiContract.C_WHITE);
-      visible = true;
-      handler.removeCallbacks(dismiss);
-      handler.postDelayed(dismiss, UiContract.VOLUME_MS);
-      view.invalidate();
+      show(stream);
     }
     return true;
+  }
+
+  void show(int stream) {
+    current = audio.getStreamVolume(stream);
+    maximum = audio.getStreamMaxVolume(stream);
+    if (cachedMaximum != maximum) {
+      java.util.Arrays.fill(valueCache, null);
+      cachedMaximum = maximum;
+    }
+    if (current >= 0 && current < valueCache.length) {
+      if (valueCache[current] == null)
+        valueCache[current] = PixelArt.numbers(current + "/" + maximum, 2, UiContract.C_WHITE);
+      value = valueCache[current];
+    } else value = PixelArt.numbers(current + "/" + maximum, 2, UiContract.C_WHITE);
+    visible = true;
+    handler.removeCallbacks(dismiss);
+    handler.postDelayed(dismiss, UiContract.VOLUME_MS);
+    view.invalidate();
   }
 
   boolean isVisible() {

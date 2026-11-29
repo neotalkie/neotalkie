@@ -77,7 +77,7 @@ final class CompanionConfig {
       JSONObject ch=input.getJSONObject(i);
       String id=field(ch,"id",64,false), speaker=field(ch,"speaker",128,false);
       int minutes=ch.getInt("contextMin");
-      if(!id.matches("[a-zA-Z0-9_-]+") || !ids.add(id) || !Arrays.asList(0,3,5,15).contains(minutes))throw new JSONException("channel");
+      if(!id.matches("[a-zA-Z0-9_-]+") || !ids.add(id) || !Arrays.asList(0,3,5,15,1440).contains(minutes))throw new JSONException("channel");
       Object seconds = ch.has("replySeconds") ? ch.get("replySeconds")
           : savedLimits.containsKey(id) ? savedLimits.get(id) : Integer.valueOf(30);
       if (!Arrays.asList(30,60,120).contains(seconds)) throw new JSONException("replySeconds");
