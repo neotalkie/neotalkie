@@ -1,6 +1,6 @@
 {
   "schema": "neotalkie-radio-ui-review/v1",
-  "reason": "Single API key for Agent Plan and pay-as-you-go voice configuration; reviewed 185 scenes",
+  "reason": "Voice over Lan Android 蓝牙设备名读取权限修复，185 个场景对比 HEAD 无像素变化",
   "hashes": {
     "android/audio-link/AndroidManifest.xml": "3ba079ad047259684b2aba355a68f56941f62ce2da687bf605ca5e0c3e15d3ae",
     "android/audio-link/mx-b5-api/android/bluetooth/BluetoothHeadsetClient.java": "7e8a9ce53c9d7eb3ecf06ceb9d61bda267f16fbcab3a2c986bbdae779a4e69fe",
@@ -23,7 +23,7 @@
     "android/common/src/com/neotalkie/device/UiContract.java": "41cbddd1c8e67ddcec4c611ef43fc8944218df50d76ee6b8a7831e3429d8dfc8",
     "android/common/src/com/neotalkie/device/VolumeStrip.java": "d21ccc9e1e2b00896e21e4b375d6123a798d7b35c1ef1256f58457885a70add5",
     "android/common/src/com/neotalkie/device/VolumeStripOverlay.java": "f66b9f5a8591a9140d22b797c96511c40b75a05be7426ac054c44f0ddfb8a0f9",
-    "android/lan-link/AndroidManifest.xml": "4d3e584a5b55cdde9ae649d3b5a96c40eed3823f12ee677014eefc26bbd83c9a",
+    "android/lan-link/AndroidManifest.xml": "f3695c353ec7cac224bc20109a9d4501fbed6b10c16a97bbc2bf9f06d9104c39",
     "android/lan-link/assets/web/index.html": "37ad70daa0fc1c347c35f243fc6a8fdb2ca92d461ff2a7aaa0383f8a95ca1ec5",
     "android/lan-link/res/drawable/ic_lan_voice.xml": "8907361bdde59378cb2c853674b529137b41effb08f76a02ada4df8b95423f2c",
     "android/lan-link/src/com/neotalkie/lanlink/LanAudioBridge.java": "ccc8e09d7e8738dfecb08d81ae3fca80713acedfcaf0dd3c1e110a22e7f927f2",

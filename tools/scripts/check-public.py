@@ -13,7 +13,11 @@ for name in sorted(set(filter(None, files))):
         problems.append(name + ': private/runtime file in public source set'); continue
     try: text = path.read_text()
     except UnicodeDecodeError: continue
-    if legacy in text.lower() or legacy in name.lower(): problems.append(name + ': old product identifier')
+    identifier_text = text
+    if path.name == 'package-lock.json':
+        # Base64 dependency hashes can contain legacy identifiers by chance.
+        identifier_text = re.sub(r'^\s*"integrity": "sha(?:1|256|384|512)-[A-Za-z0-9+/=]+",?$', '', text, flags=re.M)
+    if legacy in identifier_text.lower() or legacy in name.lower(): problems.append(name + ': old product identifier')
     if re.search(r'-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----', text): problems.append(name + ': private key')
     if ('/' + 'Users/') in text or ('oss:' + '//') in text: problems.append(name + ': machine/account-specific destination')
     if path.suffix == '.json' and name.endswith('device.example.json'):

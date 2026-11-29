@@ -13,3 +13,4 @@ __pycache__/
 *.jks
 *.pcm
 *.wav
+midscene_run/

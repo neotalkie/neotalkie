@@ -1,0 +1,36 @@
+cases:
+  - name: Launcher · desktop and next item
+    steps:
+      - radio.open: launcher
+      - recordToReport: 桌面初始页
+      - radio.key: { app: launcher, key: DPAD_DOWN }
+      - recordToReport: 下键切换桌面项目
+      - aiAssert: 这是手台桌面应用切换页。画面底部同时可见 MENU 进入 和 切换 提示。
+  - name: Talk · home and volume overlay
+    steps:
+      - radio.open: talk
+      - recordToReport: 语音对讲初始页
+      - radio.key: { app: talk, key: VOLUME_UP }
+      - recordToReport: 按音量键后的界面
+      - aiAssert: 画面底部可见“音量”文字和一条由多段组成的音量条。
+  - name: Bluetooth · home and volume overlay
+    steps:
+      - radio.open: hfpmic
+      - recordToReport: 蓝牙耳机模式初始页
+      - radio.key: { app: hfpmic, key: VOLUME_UP }
+      - recordToReport: 按音量键后的界面
+      - radio.footerOnly: {}
+      - aiAssert: 可见“音量”文字和由多段组成的音量条。
+  - name: Voice over Lan · home and volume overlay
+    steps:
+      - radio.open: lanlink
+      - recordToReport: 局域网语音桥接初始页
+      - radio.key: { app: lanlink, key: VOLUME_UP }
+      - recordToReport: 按音量键后的界面
+      - radio.footerOnly: {}
+      - aiAssert: 可见“音量”文字和由多段组成的音量条。
+  - name: Negative control · launcher must reject Bluetooth page assertion
+    steps:
+      - radio.open: launcher
+      - recordToReport: 用桌面画面验证视觉断言能拒绝错误页面
+      - aiAssert: 屏幕主标题逐字显示“蓝牙耳机模式”，下方明确显示“正在开启蓝牙耳麦”。

@@ -1,0 +1,13 @@
+{
+  "name": "@neotalkie/midscene",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "smoke": "midscene-test --reporter verbose"
+  },
+  "devDependencies": {
+    "@midscene/android": "1.18.3",
+    "@midscene/test": "1.18.3",
+    "sharp": "0.35.6"
+  }
+}
