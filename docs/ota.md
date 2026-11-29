@@ -57,7 +57,7 @@ keytool -genkeypair -keystore release.keystore -storepass "<PASS>" -keypass "<PA
   -dname "CN=NeoTalkie Release,O=NeoTalkie,C=CN"
 ```
 
-本地用同一把签名构建并刷入新机：
+本地用同一把签名构建并刷入新机（也可以将 `NEOTALKIE_KEYSTORE_*` 写入本机忽略文件 `data/android/private/release.env` 或 `~/.config/neotalkie/android/release.env`，`build.py` 会按「环境变量 → `data/android/private/release.env` → `~/.config/neotalkie/android/release.env` → `debug.keystore`」顺序自动读取）：
 
 ```sh
 NEOTALKIE_KEYSTORE_PATH=/path/to/release.keystore \

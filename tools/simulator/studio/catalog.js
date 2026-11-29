@@ -3,7 +3,7 @@ import { PRESETS, preset } from "../model.js";
 export const apps = {
   talk: { name: "对讲", package: "com.neotalkie.talk" },
   launcher: { name: "手台桌面", package: "com.neotalkie.launcher" },
-  audio: { name: "音频互联", package: "com.neotalkie.hfpmic" },
+  audio: { name: "蓝牙耳机模式", package: "com.neotalkie.hfpmic" },
   lan: { name: "Voice over Lan", package: "com.neotalkie.lanlink" },
 };
 

@@ -1649,22 +1649,22 @@
   },
   {
     "id": "link-ready",
-    "group": "音频互联",
+    "group": "蓝牙耳机模式",
     "name": "等待 PTT",
     "note": "首页 · 蓝牙配对获焦",
     "view": "audioLink"
   },
   {
     "id": "link-starting",
-    "group": "音频互联",
+    "group": "蓝牙耳机模式",
     "name": "正在启用",
     "note": "蓝牙角色切换中",
     "view": "audioLink",
-    "linkStatus": "正在启用音频互联…"
+    "linkStatus": "正在启用蓝牙耳麦…"
   },
   {
     "id": "link-failed",
-    "group": "音频互联",
+    "group": "蓝牙耳机模式",
     "name": "启用失败",
     "note": "保留错误原因，可重新启用",
     "view": "audioLink",
@@ -1673,7 +1673,7 @@
   },
   {
     "id": "link-waiting",
-    "group": "音频互联",
+    "group": "蓝牙耳机模式",
     "name": "等待电脑收音",
     "note": "首页 · 讲话状态",
     "view": "audioLink",
@@ -1681,7 +1681,7 @@
   },
   {
     "id": "link-talking",
-    "group": "音频互联",
+    "group": "蓝牙耳机模式",
     "name": "正在传音",
     "note": "首页 · 讲话状态",
     "view": "audioLink",
@@ -1689,7 +1689,7 @@
   },
   {
     "id": "link-discoverable",
-    "group": "音频互联",
+    "group": "蓝牙耳机模式",
     "name": "手台可被发现 120 秒",
     "note": "配对操作反馈 · 系统提示外观由 ROM 决定",
     "view": "audioLink",
@@ -1697,7 +1697,7 @@
   },
   {
     "id": "link-already",
-    "group": "音频互联",
+    "group": "蓝牙耳机模式",
     "name": "手台已可被发现",
     "note": "配对操作反馈 · 系统提示外观由 ROM 决定",
     "view": "audioLink",
@@ -1705,7 +1705,7 @@
   },
   {
     "id": "link-disabled",
-    "group": "音频互联",
+    "group": "蓝牙耳机模式",
     "name": "蓝牙尚未开启",
     "note": "配对操作反馈 · 系统提示外观由 ROM 决定",
     "view": "audioLink",
@@ -1713,7 +1713,7 @@
   },
   {
     "id": "link-unavailable",
-    "group": "音频互联",
+    "group": "蓝牙耳机模式",
     "name": "系统未提供蓝牙配对入口",
     "note": "配对操作反馈 · 系统提示外观由 ROM 决定",
     "view": "audioLink",
@@ -1721,7 +1721,7 @@
   },
   {
     "id": "link-media-volume",
-    "group": "音频互联",
+    "group": "蓝牙耳机模式",
     "name": "媒体音量",
     "note": "首页 · 媒体音量 3/5",
     "view": "audioLink",
@@ -1730,7 +1730,7 @@
   },
   {
     "id": "link-call-volume",
-    "group": "音频互联",
+    "group": "蓝牙耳机模式",
     "name": "通话音量",
     "note": "讲话中 · HFP 扬声器音量 7/15",
     "view": "audioLink",
@@ -1748,9 +1748,9 @@
     "view": "home",
     "owner": "launcher",
     "homeLabels": [
-      "设备配置",
+      "网络及应用配置",
       "喂喂有回音",
-      "音频互联",
+      "蓝牙耳机模式",
       "Voice over Lan",
       "设备状态",
       "Android Settings"

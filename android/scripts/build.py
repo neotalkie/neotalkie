@@ -37,17 +37,56 @@ def manifest_version(manifest_path: Path):
     return int(code_match.group(1)), name_match.group(1)
 
 
+def parse_env_file(path: Path):
+    values = {}
+    for raw in path.read_text(encoding='utf-8').splitlines():
+        line = raw.strip()
+        if not line or line.startswith('#'):
+            continue
+        if line.startswith('export '):
+            line = line[7:].strip()
+        if '=' not in line:
+            continue
+        k, v = line.split('=', 1)
+        k = k.strip()
+        v = v.strip()
+        if v.endswith('\\'):
+            v = v[:-1].strip()
+        if len(v) >= 2 and v[0] == v[-1] and v[0] in ("'", '"'):
+            v = v[1:-1]
+        values[k] = v
+    return values
+
+
 def signing_config():
     ks_env = os.environ.get('NEOTALKIE_KEYSTORE_PATH', '').strip()
     if ks_env:
-        key = Path(ks_env)
+        key = Path(ks_env).expanduser()
         if not key.is_file():
             raise SystemExit(f'Missing configured keystore: {key}')
         store_pass = os.environ.get('NEOTALKIE_KEYSTORE_PASSWORD', '')
         key_alias = os.environ.get('NEOTALKIE_KEY_ALIAS', '')
-        key_pass = os.environ.get('NEOTALKIE_KEY_PASSWORD', store_pass)
+        key_pass = os.environ.get('NEOTALKIE_KEY_PASSWORD', '') or store_pass
         if not store_pass or not key_alias:
             raise SystemExit('NEOTALKIE_KEYSTORE_PASSWORD and NEOTALKIE_KEY_ALIAS are required with NEOTALKIE_KEYSTORE_PATH')
+        return key, store_pass, key_alias, key_pass
+    for env_file in (ROOT / 'data/android/private/release.env', Path.home() / '.config/neotalkie/android/release.env'):
+        if not env_file.is_file():
+            continue
+        cfg = parse_env_file(env_file)
+        ks_val = cfg.get('NEOTALKIE_KEYSTORE_PATH', '').strip()
+        store_pass = cfg.get('NEOTALKIE_KEYSTORE_PASSWORD', '').strip()
+        key_alias = cfg.get('NEOTALKIE_KEY_ALIAS', '').strip()
+        key_pass = cfg.get('NEOTALKIE_KEY_PASSWORD', '').strip() or store_pass
+        if not ks_val:
+            continue
+        key = Path(ks_val).expanduser()
+        if not key.is_absolute():
+            key = (env_file.parent / key).resolve()
+        if not key.is_file():
+            raise SystemExit(f'Missing keystore referenced by {env_file}: {key}')
+        if not store_pass or not key_alias:
+            raise SystemExit(f'NEOTALKIE_KEYSTORE_PASSWORD and NEOTALKIE_KEY_ALIAS are required in {env_file}')
         return key, store_pass, key_alias, key_pass
     key = ROOT / 'data/android/private/debug.keystore'
     key.parent.mkdir(parents=True, exist_ok=True)

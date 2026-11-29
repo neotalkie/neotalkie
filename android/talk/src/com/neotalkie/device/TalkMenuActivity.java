@@ -58,7 +58,12 @@ public final class TalkMenuActivity extends Activity {
 
   private void openNoticePages() {
     pages.clear();
-    for (TalkNotice.Page p : TalkNotice.PAGES) pages.add(new Page(p.title, p.lines));
+    final Paint measure = new Paint(Paint.ANTI_ALIAS_FLAG);
+    measure.setTextSize(UiContract.STATUS_ROW_FONT);
+    List<TalkNotice.Page> wrapped =
+        TalkNotice.paginate(
+            (text, start, end) -> measure.breakText(text, start, end, true, 144f, null), 3);
+    for (TalkNotice.Page p : wrapped) pages.add(new Page(p.title, p.lines));
     menu = false;
     showPages();
   }

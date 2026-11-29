@@ -55,7 +55,7 @@ public final class PttService extends Service implements BluetoothProfile.Servic
   void retryOpen() {
     if (!visible || ready) return;
     failed = false;
-    status("正在启用音频互联…");
+    status("正在启用蓝牙耳麦…");
     roles.request(true, error -> {
       if (destroyed) return;
       failed = error != null;

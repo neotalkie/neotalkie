@@ -8,7 +8,9 @@ import android.graphics.Paint;
 final class PixelArt {
   static final int INK = UiContract.C_ACCENT;
   static final int PTT_INK = UiContract.C_PTT;
-  static final Bitmap PTT = ptt(true), PTT_FRAME = ptt(false);
+  static final Bitmap PTT = ptt(true, PTT_INK),
+      PTT_FRAME = ptt(false, PTT_INK),
+      PTT_DISABLED = ptt(true, UiContract.C_PTT_DISABLED);
   static final Bitmap NEW_CONVERSATION_BUTTON = sideButton(true), MORE_BUTTON = sideButton(false);
   static final Bitmap HOME_MARK = mark(2);
   static final Bitmap PAGE_ARROWS = pageArrows();
@@ -142,12 +144,12 @@ final class PixelArt {
     return bitmap;
   }
 
-  private static Bitmap ptt(boolean centerLine) {
+  private static Bitmap ptt(boolean centerLine, int color) {
     Bitmap bitmap = Bitmap.createBitmap(16, 45, Bitmap.Config.ARGB_8888);
     bitmap.setDensity(Bitmap.DENSITY_NONE);
     Canvas canvas = new Canvas(bitmap);
     Paint paint = new Paint();
-    paint.setColor(PTT_INK);
+    paint.setColor(color);
     paint.setStyle(Paint.Style.STROKE);
     paint.setStrokeWidth(2);
     canvas.drawRoundRect(1, 1, 15, 44, 7, 7, paint);

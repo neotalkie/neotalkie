@@ -2,7 +2,7 @@
 package com.neotalkie.device;
 
 final class UiContract {
-  static final String HASH="865d5e64e80dda3557caa715feee22002872d36a5aa822651248a05e38391445";
+  static final String HASH="e81dc2b16fe4ed16ee2305fa68afc379dd8da14701b01c14d92feefe10d099cb";
   static final String T_TEXT_000="";
   static final String T_TEXT_001=" 分钟";
   static final String T_TEXT_003=" 未通过";
@@ -111,7 +111,7 @@ final class UiContract {
   static final String T_TEXT_119="语音配置已加载";
   static final String T_TEXT_120="语音配置未加载";
   static final String T_PHASE_TOOSHORT="说话太短";
-  static final String T_TEXT_122="请先通过ADB配置";
+  static final String T_TEXT_122="用小程序配置";
   static final String T_TEXT_123="请先配置语音服务";
   static final String T_TEXT_125="请检查服务配置";
   static final String T_TEXT_126="请检查网络后重试";
@@ -119,7 +119,7 @@ final class UiContract {
   static final String T_PLEASE_WAIT="请稍候";
   static final String T_TEXT_129="请稍后重试";
   static final String T_TEXT_130="请连接 Wi-Fi";
-  static final String T_CONNECT_WIFI="请连接Wi-Fi";
+  static final String T_CONNECT_WIFI="用小程序配网";
   static final String T_TEXT_132="请重试";
   static final String T_TEXT_133="运行状态";
   static final String T_TEXT_134="返回";
@@ -158,7 +158,7 @@ final class UiContract {
   static final String T_MENU_ENTER="MENU 进入";
   static final String T_DEVICE_SETTINGS="设备状态";
   static final String T_BLE_TITLE="手机配置";
-  static final String T_BLE_ENTRY="设备配置";
+  static final String T_BLE_ENTRY="网络及应用配置";
   static final String T_BLE_STARTING="正在开启蓝牙";
   static final String T_BLE_READY="等待手机连接";
   static final String T_BLE_SCAN="使用小程序‘喂喂有回音’连接";
@@ -233,7 +233,7 @@ final class UiContract {
   static final String T_HOME_DESC_DEVICE="网络状态与软件更新";
   static final String T_HOME_DESC_ANDROID="操作系统原生设置";
   static final String T_HOME_DESC_BLE="用‘喂喂有回音’小程序管理本机";
-  static final String T_HOME_DESC_AUDIO="蓝牙连接电脑做麦克风";
+  static final String T_HOME_DESC_AUDIO="把本机作为蓝牙耳麦";
   static final String T_HOME_DESC_LAN="局域网按键与语音桥接";
   static final String T_HOME_DESC_APP="打开已安装的第三方应用";
   static final int WIDTH=160;
@@ -296,6 +296,7 @@ final class UiContract {
   static final int C_WHITE=0xffffffff;
   static final int C_INK=0xffe6e7e9;
   static final int C_PTT=0xff42b49a;
+  static final int C_PTT_DISABLED=0xff5c6469;
   static final int C_ACCENT=0xffff6b3d;
   static final int C_DIM=0xff666666;
   static final int C_METER_BG=0xff2c2e33;

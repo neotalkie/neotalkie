@@ -5,10 +5,12 @@
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-permission android:name="android.permission.BLUETOOTH" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <application android:label="音频互联" android:icon="@drawable/ic_mic"
+    <application android:label="蓝牙耳机模式" android:icon="@drawable/ic_mic"
         android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" android:allowBackup="false">
         <service android:name="com.neotalkie.audiolink.PttService" android:exported="false" />
         <activity android:name="com.neotalkie.audiolink.AudioLinkActivity" android:exported="true" android:launchMode="singleTask" android:screenOrientation="landscape">

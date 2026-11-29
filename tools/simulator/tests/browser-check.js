@@ -38,7 +38,7 @@ async () => {
   const tall=document.createElement('canvas');
   const {measureFor}=await import('/render.js');
   const measureCopy=measureFor(tall.getContext('2d'),20);
-  const systemCopy=['新对话','继续追问','按住PTT说话','正在听','松开发送','识别中','请稍候','思考中','联网查询','没听清','请重新说话','网络未连接','请连接Wi-Fi','暂不可用','音频被占用','待配置','请先配置','录音检查','录制3秒','最长30秒','30秒已发送','检查失败','检查诊断文件','检查完成','已自动停止','已停止录音','回放检查','正在回放','峰值32768','请稍后重试','录音异常','播放异常','连接超时','请检查网络','已停止','连接失败','说话太短'];
+  const systemCopy=['新对话','继续追问','按住PTT说话','正在听','松开发送','识别中','请稍候','思考中','联网查询','没听清','请重新说话','网络未连接','用小程序配网','暂不可用','音频被占用','待配置','请先配置','用小程序配置','录音检查','录制3秒','最长30秒','30秒已发送','检查失败','检查诊断文件','检查完成','已自动停止','已停止录音','回放检查','正在回放','峰值32768','请稍后重试','录音异常','播放异常','连接超时','请检查网络','已停止','连接失败','说话太短'];
   check('all fixed system copy fits one line at 20px',systemCopy.every(t=>measureCopy(t)<=126));
   for(const phase of ['listening','recognizing','thinking','searching','error','nospeech']){
     const l=renderScreen(tall,createState({phase,text:'系统文案再长也不能占第三行'}),0);

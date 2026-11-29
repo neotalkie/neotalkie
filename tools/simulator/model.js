@@ -65,7 +65,7 @@ export function homeAppMeta(label) {
   if (s === T.device_settings) return { icon: "device", desc: T.home_desc_device };
   if (s === T.text_102 || s === "系统设置") return { icon: "android", desc: T.home_desc_android };
   if (s === T.ble_entry || s === "手机配置") return { icon: "ble", desc: T.home_desc_ble };
-  if (s.includes("音频互联") || s.includes("Audio Link")) return { icon: "audio", desc: T.home_desc_audio };
+  if (s.includes("蓝牙耳机模式") || s.includes("音频互联") || s.includes("Audio Link")) return { icon: "audio", desc: T.home_desc_audio };
   if (s.includes("Voice over Lan") || s.includes("LAN")) return { icon: "lan", desc: T.home_desc_lan };
   return { icon: "app", desc: T.home_desc_app };
 }

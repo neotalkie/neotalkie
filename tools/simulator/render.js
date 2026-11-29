@@ -223,6 +223,14 @@ function getIcons() {
       16,
       45,
     ),
+    pttDisabled: icon(
+      (c) => {
+        round(c, 1, 1, 14, 43, 7, C.PTT_DISABLED, 2);
+        rect(c, 6, 10, 4, 25, C.PTT_DISABLED);
+      },
+      16,
+      45,
+    ),
     frame: icon(
       (c) => {
         round(c, 1, 1, 14, 43, 7, COLORS.teal, 2);
@@ -400,18 +408,48 @@ function volume(c, s, level = s.volume, maximum = 5) {
   numbers(c, value, 132 - (value.length - 3) * 8, 112, 2, COLORS.white);
 }
 function audioLink(c, s) {
-  rect(c, 0, 0, WIDTH, HEIGHT, "#101010");
-  const action = s.linkFailed ? "重新启用" : "蓝牙配对";
-  c.textAlign = "center";
-  text(c, s.linkDeviceName, 80, 17, 15, "#fff", 156);
-  text(c, s.linkStatus, 80, 38, 14, "#ccc", 156);
-  rect(c, 0, 44, WIDTH, 39, COLORS.orange);
-  text(c, action, 80, 69, 15, "#fff", 156);
-  if (s.linkToast) {
-    rect(c, 4, 79, 152, 31, "#454545");
-    text(c, s.linkToast, 80, 99, 12, "#fff", 147);
+  rect(c, 0, 0, WIDTH, HEIGHT, COLORS.bg);
+  header(c, s, "standard");
+  text(c, "蓝牙耳机模式", L.STATUS_TITLE_X, L.STATUS_TITLE_Y, L.STATUS_TITLE_FONT, C.PAGE_TITLE, 144);
+  const failed = !!s.linkFailed;
+  const statusText = s.linkStatus || "等待 PTT";
+  const starting = !failed && statusText.startsWith("正在启用");
+  const ready = !failed && !starting;
+  const talking = ready && statusText === "正在传音";
+  const waitingHost = ready && statusText === "等待电脑收音";
+  const statusColor = ready && !waitingHost ? COLORS.teal : COLORS.orangeText;
+  if (talking) {
+    rect(c, 8, 56, 6, 6, COLORS.teal);
+    text(c, statusText, 18, 65, 14, statusColor, 134);
+  } else {
+    text(c, statusText, 8, 65, 14, statusColor, 144);
   }
-  c.textAlign = "left";
+  const deviceLine = s.linkDeviceName ? `设备 ${s.linkDeviceName}` : "蓝牙未命名";
+  text(c, deviceLine, 8, 83, 13, COLORS.ink, 144);
+  let hintText = "按住 PTT 传音 · 松开静音";
+  let hintColor = "#9eb0aa";
+  if (s.linkToast) {
+    hintText = s.linkToast;
+    hintColor = COLORS.orangeText;
+  } else if (failed) {
+    hintText = "按 MENU 重新启用";
+  } else if (starting) {
+    hintText = "正在切换蓝牙音频角色";
+  } else if (talking) {
+    hintText = "松开 PTT 结束传音";
+  } else if (waitingHost) {
+    hintText = "请在电脑选择手台麦克风";
+  }
+  text(c, hintText, 8, 99, 12, hintColor, 144);
+  rect(c, 0, L.STATUS_FOOTER_TOP, L.WIDTH, L.HEIGHT - L.STATUS_FOOTER_TOP, C.WAIT_BG);
+  rect(c, 0, L.STATUS_FOOTER_TOP, L.WIDTH, 1, C.WAIT_EDGE);
+  const leftHint = failed ? "MENU 重试" : ready ? "MENU 配对" : "";
+  if (leftHint) {
+    text(c, leftHint, L.STATUS_HINT_X, L.STATUS_FOOTER_Y, L.STATUS_HINT_FONT, COLORS.ink, L.STATUS_HINT_EXIT_X - L.STATUS_HINT_X);
+  }
+  const rightHint = T.status_exit_key;
+  font(c, L.STATUS_HINT_FONT);
+  text(c, rightHint, L.RIGHT - c.measureText(rightHint).width, L.STATUS_FOOTER_Y, L.STATUS_HINT_FONT, COLORS.ink, L.WIDTH - L.STATUS_HINT_EXIT_X);
 }
 function lanVoice(c, s) {
   rect(c, 0, 0, WIDTH, HEIGHT, "#101417");
@@ -462,8 +500,12 @@ export function renderScreen(canvas, s, now = 0, footerOpacity) {
     if (s.hasContext) text(c, T.new_conversation, 28, 102, 16, COLORS.white);
     text(c, s.channelNames?.[s.channelIndex] ?? T.default_channel, L.CONTENT_X, 124, 16, COLORS.white, L.CONTENT_WIDTH);
     c.globalAlpha = 1;
+    const isRecording = ["listening", "recordCheck"].includes(s.phase);
+    const isPttDisabled =
+      !isRecording &&
+      (s.phase === "unconfigured" || s.title === T.offline || networkType(s) === "offline");
     c.drawImage(
-      ["listening", "recordCheck"].includes(s.phase) ? i.frame : i.ptt,
+      isRecording ? i.frame : isPttDisabled ? i.pttDisabled : i.ptt,
       L.LEFT,
       L.PTT_Y,
     );

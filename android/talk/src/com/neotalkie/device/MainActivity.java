@@ -68,6 +68,19 @@ public final class MainActivity extends Activity implements SpeechEngine.Listene
       if (foreground) readSelectedConfig();
     }
   };
+  private final BroadcastReceiver networkObserver = new BroadcastReceiver() {
+    @Override public void onReceive(Context context, Intent intent) {
+      if (!foreground || active != null) return;
+      if (state.equals(UiContract.T_OFFLINE)
+          || state.equals(UiContract.T_PHASE_UNCONFIGURED)
+          || state.equals(UiContract.T_PHASE_IDLE)
+          || state.equals(UiContract.T_FOLLOWUP)) {
+        showReady();
+        if (panel != null) panel.invalidate();
+      }
+    }
+  };
+  private boolean networkRegistered;
   private long lastMenu;
   private AudioManager audio;
   private PowerManager.WakeLock wake;
@@ -127,6 +140,10 @@ public final class MainActivity extends Activity implements SpeechEngine.Listene
     }
     foreground = true;
     getContentResolver().registerContentObserver(CompanionProvider.CONFIG_URI, false, configObserver);
+    if (!networkRegistered) {
+      registerReceiver(networkObserver, new IntentFilter(ConnectivityManager.CONNECTIVITY_ACTION));
+      networkRegistered = true;
+    }
     readSelectedConfig();
     statusStrip.start();
     readPrivateCommand();
@@ -188,12 +205,23 @@ public final class MainActivity extends Activity implements SpeechEngine.Listene
       }
     }
     engine = new SpeechEngine(config, this, new File(getFilesDir(), filename), audio);
-    if (!voiceConfigured || state.equals(UiContract.T_PHASE_UNCONFIGURED)) showReady();
+    if (!online()
+        || !voiceConfigured
+        || state.equals(UiContract.T_PHASE_UNCONFIGURED)
+        || state.equals(UiContract.T_OFFLINE)) showReady();
   }
 
   private void showReady() {
-    state = voiceConfigured ? idleTitle() : UiContract.T_PHASE_UNCONFIGURED;
-    detail = voiceConfigured ? UiContract.T_HOLD_PTT : UiContract.T_TEXT_122;
+    if (!online()) {
+      state = UiContract.T_OFFLINE;
+      detail = UiContract.T_CONNECT_WIFI;
+    } else if (!voiceConfigured) {
+      state = UiContract.T_PHASE_UNCONFIGURED;
+      detail = UiContract.T_TEXT_122;
+    } else {
+      state = idleTitle();
+      detail = UiContract.T_HOLD_PTT;
+    }
   }
 
   private void nextChannel() {
@@ -218,6 +246,10 @@ public final class MainActivity extends Activity implements SpeechEngine.Listene
   protected void onPause() {
     foreground = false;
     getContentResolver().unregisterContentObserver(configObserver);
+    if (networkRegistered) {
+      unregisterReceiver(networkObserver);
+      networkRegistered = false;
+    }
     PttNavigation.pause(this);
     main.removeCallbacks(contextExpiry);
     statusStrip.stop();
@@ -350,6 +382,14 @@ public final class MainActivity extends Activity implements SpeechEngine.Listene
       panel.invalidate();
       return;
     }
+    if (!local && !voiceConfigured) {
+      unfocus();
+      state = UiContract.T_PHASE_UNCONFIGURED;
+      detail = UiContract.T_TEXT_122;
+      held = false;
+      panel.invalidate();
+      return;
+    }
     if (!focus()) {
       unfocus();
       held = false;
@@ -381,7 +421,7 @@ public final class MainActivity extends Activity implements SpeechEngine.Listene
     unfocus();
     refreshContext();
     showReady();
-    if (voiceConfigured) detail = message;
+    if (online() && voiceConfigured) detail = message;
     if (old != null) {
       old.mark("cancelled");
       writeState(old, true);
@@ -416,7 +456,8 @@ public final class MainActivity extends Activity implements SpeechEngine.Listene
   public void onBackPressed() {
     boolean homePrompt = state.equals(idleTitle()) && UiContract.T_HOLD_PTT.equals(detail);
     boolean setupPrompt = state.equals(UiContract.T_PHASE_UNCONFIGURED) && UiContract.T_TEXT_122.equals(detail);
-    if (active == null && !compactText && !volumeStrip.isVisible() && (homePrompt || setupPrompt)) {
+    boolean offlinePrompt = state.equals(UiContract.T_OFFLINE) && UiContract.T_CONNECT_WIFI.equals(detail);
+    if (active == null && !compactText && !volumeStrip.isVisible() && (homePrompt || setupPrompt || offlinePrompt)) {
       finish();
       return;
     }
@@ -756,7 +797,15 @@ public final class MainActivity extends Activity implements SpeechEngine.Listene
       sideButton(canvas, PixelArt.MORE_BUTTON, channelName, 105, touchTarget == 2, footerAlpha);
       if (footerFade.running(now)) postInvalidateDelayed(20);
       boolean listening = active != null && active.recording;
-      canvas.drawBitmap(listening ? PixelArt.PTT_FRAME : PixelArt.PTT, LEFT_EDGE, UiContract.PTT_Y, null);
+      boolean pttDisabled =
+          !listening
+              && (!online()
+                  || !voiceConfigured
+                  || state.equals(UiContract.T_OFFLINE)
+                  || state.equals(UiContract.T_PHASE_UNCONFIGURED));
+      Bitmap pttIcon =
+          listening ? PixelArt.PTT_FRAME : (pttDisabled ? PixelArt.PTT_DISABLED : PixelArt.PTT);
+      canvas.drawBitmap(pttIcon, LEFT_EDGE, UiContract.PTT_Y, null);
       if (listening) {
         p.setColor(UiContract.C_METER_BG);
         canvas.drawRect(UiContract.METER_X, UiContract.METER_Y, UiContract.METER_X + UiContract.METER_WIDTH, UiContract.METER_Y + UiContract.METER_HEIGHT, p);

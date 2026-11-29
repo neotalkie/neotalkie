@@ -9,8 +9,8 @@ import android.text.format.DateFormat;
 import android.view.View;
 
 /** Broadcast-driven header: no polling, timers or cloud traffic. Coordinates are 160 x 128. */
-final class StatusStrip extends BroadcastReceiver {
-  enum Mode {
+public final class StatusStrip extends BroadcastReceiver {
+  public enum Mode {
     STANDARD,
     COMPACT
   }
@@ -27,17 +27,17 @@ final class StatusStrip extends BroadcastReceiver {
   private boolean registered, charging;
   private static final int[] BOLT = UiContract.BOLT;
 
-  StatusStrip(Context context, View view) {
+  public StatusStrip(Context context, View view) {
     this(context, view, Mode.STANDARD);
   }
 
-  StatusStrip(Context context, View view, Mode mode) {
+  public StatusStrip(Context context, View view, Mode mode) {
     this.context = context;
     this.view = view;
     this.mode = mode;
   }
 
-  void start() {
+  public void start() {
     if (!registered) {
       IntentFilter f = new IntentFilter();
       f.addAction(Intent.ACTION_TIME_TICK);
@@ -55,7 +55,7 @@ final class StatusStrip extends BroadcastReceiver {
     refresh();
   }
 
-  void stop() {
+  public void stop() {
     if (registered) context.unregisterReceiver(this);
     registered = false;
   }
@@ -101,7 +101,7 @@ final class StatusStrip extends BroadcastReceiver {
     view.invalidate();
   }
 
-  void draw(Canvas canvas) {
+  public void draw(Canvas canvas) {
     if (mode == Mode.COMPACT) {
       drawCompact(canvas);
       return;
