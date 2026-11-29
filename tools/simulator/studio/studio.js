@@ -3,7 +3,7 @@ import { renderScreen } from "../render.js";
 const $ = id => document.getElementById(id);
 const create = (tag, value) => { const el = document.createElement(tag); el.textContent = value; return el; };
 const refURL = id => "/studio/baseline/" + encodeURIComponent(id) + ".png";
-const appMarks = { talk: "◉", launcher: "▦", audio: "≋" };
+const appMarks = { talk: "◉", launcher: "▦", audio: "≋", lan: "⇄" };
 const request = req => new Promise((ok, fail) => { req.onsuccess = () => ok(req.result); req.onerror = () => fail(req.error); });
 const database = indexedDB.open("neotalkie-studio-captures", 1);
 database.onupgradeneeded = () => database.result.createObjectStore("captures", { keyPath: "id" });

@@ -8,6 +8,7 @@ import android.media.AudioManager;
 import android.net.*;
 import android.net.wifi.*;
 import android.os.*;
+import android.provider.Settings;
 import android.view.*;
 import java.util.*;
 
@@ -16,6 +17,7 @@ public final class StatusActivity extends Activity {
   private static final int MODE_MENU = 0;
   private static final int MODE_PAGES = 1;
   private static final int MODE_OTA = 2;
+  private static final int MODE_USB_DEBUG = 3;
 
   private static final int OTA_CHECKING = 0;
   private static final int OTA_UP_TO_DATE = 1;
@@ -42,6 +44,8 @@ public final class StatusActivity extends Activity {
   private String otaLine2 = "";
   private String otaLine3 = "";
   private int otaRunId;
+  private boolean usbDebugEnabled;
+  private boolean usbDebugPermError;
   private int page;
   private int selected;
   private long acceptKeysAfter;
@@ -209,11 +213,35 @@ public final class StatusActivity extends Activity {
     panel.invalidate();
   }
 
+  private void refreshUsbDebug() {
+    usbDebugEnabled =
+        Settings.Global.getInt(getContentResolver(), Settings.Global.ADB_ENABLED, 0) != 0;
+  }
+
+  private void toggleUsbDebug() {
+    boolean target = !usbDebugEnabled;
+    try {
+      boolean ok =
+          Settings.Global.putInt(
+              getContentResolver(), Settings.Global.ADB_ENABLED, target ? 1 : 0);
+      refreshUsbDebug();
+      usbDebugPermError = !ok || usbDebugEnabled != target;
+    } catch (SecurityException e) {
+      refreshUsbDebug();
+      usbDebugPermError = true;
+    }
+    panel.invalidate();
+  }
+
   private void activate() {
     if (mode == MODE_MENU) {
       if (selected == UiContract.MENU_NETWORK) {
         mode = MODE_PAGES;
         networkPages();
+      } else if (selected == UiContract.MENU_USB_DEBUG) {
+        mode = MODE_USB_DEBUG;
+        usbDebugPermError = false;
+        refreshUsbDebug();
       } else if (selected == UiContract.MENU_UPDATE && updateAvailable && otaPlan != null) {
         showOtaAvailable(otaPlan, otaSilentReady);
       } else {
@@ -221,6 +249,10 @@ public final class StatusActivity extends Activity {
         devicePages();
       }
       panel.invalidate();
+      return;
+    }
+    if (mode == MODE_USB_DEBUG) {
+      toggleUsbDebug();
       return;
     }
     if (mode == MODE_OTA) {
@@ -634,19 +666,6 @@ public final class StatusActivity extends Activity {
               selected == first + row ? UiContract.C_WHITE : UiContract.C_INK,
               UiContract.RIGHT - UiContract.MENU_TEXT_X);
         }
-        if (!updateAvailable && first == 0) {
-          String verText = currentVersionText();
-          if (!verText.isEmpty()) {
-            text(
-                c,
-                verText,
-                UiContract.MENU_TEXT_X,
-                UiContract.MENU_BASELINE + UiContract.MENU_UPDATE * UiContract.MENU_ROW_HEIGHT - 2,
-                14,
-                0xff9eb0aa,
-                UiContract.RIGHT - UiContract.MENU_TEXT_X);
-          }
-        }
         if (count > UiContract.MENU_VISIBLE_ROWS)
           nextCounter =
               (first / UiContract.MENU_VISIBLE_ROWS + 1)
@@ -655,6 +674,8 @@ public final class StatusActivity extends Activity {
                       / UiContract.MENU_VISIBLE_ROWS);
       } else if (mode == MODE_OTA) {
         drawOta(c);
+      } else if (mode == MODE_USB_DEBUG) {
+        drawUsbDebug(c);
       } else if (!pages.isEmpty()) {
         Page current = pages.get(page);
         text(
@@ -684,6 +705,35 @@ public final class StatusActivity extends Activity {
       drawFooter(c);
       volume.draw(c);
       c.restore();
+    }
+
+    private void drawUsbDebug(Canvas c) {
+      text(
+          c,
+          UiContract.T_USB_DEBUG,
+          UiContract.STATUS_TITLE_X,
+          UiContract.STATUS_TITLE_Y,
+          UiContract.STATUS_TITLE_FONT,
+          UiContract.C_PAGE_TITLE,
+          144);
+      text(
+          c,
+          usbDebugEnabled ? UiContract.T_USB_DEBUG_ON : UiContract.T_USB_DEBUG_OFF,
+          UiContract.STATUS_TITLE_X,
+          68,
+          18,
+          usbDebugEnabled ? UiContract.C_PTT : UiContract.C_ACCENT,
+          144);
+      text(
+          c,
+          usbDebugPermError
+              ? UiContract.T_USB_DEBUG_NO_PERM
+              : (usbDebugEnabled ? UiContract.T_USB_DEBUG_ON_HINT : UiContract.T_USB_DEBUG_OFF_HINT),
+          UiContract.STATUS_TITLE_X,
+          92,
+          13,
+          usbDebugPermError ? UiContract.C_ACCENT : UiContract.C_INK,
+          144);
     }
 
     private void drawOta(Canvas c) {
@@ -803,6 +853,23 @@ public final class StatusActivity extends Activity {
             UiContract.STATUS_HINT_FONT,
             UiContract.C_INK,
             UiContract.WIDTH - UiContract.STATUS_HINT_EXIT_X);
+      } else if (mode == MODE_USB_DEBUG) {
+        text(
+            c,
+            UiContract.T_USB_DEBUG_TOGGLE_KEY,
+            UiContract.STATUS_HINT_X,
+            UiContract.STATUS_FOOTER_Y,
+            UiContract.STATUS_HINT_FONT,
+            UiContract.C_INK,
+            UiContract.STATUS_HINT_EXIT_X - UiContract.STATUS_HINT_X);
+        text(
+            c,
+            UiContract.T_STATUS_EXIT_KEY,
+            rightHintLeft(UiContract.T_STATUS_EXIT_KEY),
+            UiContract.STATUS_FOOTER_Y,
+            UiContract.STATUS_HINT_FONT,
+            UiContract.C_INK,
+            UiContract.WIDTH - UiContract.STATUS_HINT_EXIT_X);
       } else {
         c.drawBitmap(PixelArt.PAGE_ARROWS, UiContract.STATUS_HINT_X, UiContract.STATUS_ARROW_Y, null);
         text(
@@ -834,7 +901,7 @@ public final class StatusActivity extends Activity {
         if (Math.abs(y - downY) > 20) move(y < downY ? 1 : -1);
         else if (y >= UiContract.STATUS_FOOTER_TOP) {
           if (x >= rightHintLeft(UiContract.T_STATUS_EXIT_KEY)) onBackPressed();
-          else if (mode == MODE_MENU || mode == MODE_OTA) activate();
+          else if (mode == MODE_MENU || mode == MODE_OTA || mode == MODE_USB_DEBUG) activate();
           else move(x < (UiContract.STATUS_HINT_X + UiContract.STATUS_HINT_EXIT_X) / 2f ? -1 : 1);
         } else if (mode == MODE_MENU && y >= UiContract.MENU_TOP && y < UiContract.STATUS_FOOTER_TOP) {
           int item =

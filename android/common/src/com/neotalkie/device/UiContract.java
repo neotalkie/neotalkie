@@ -2,7 +2,7 @@
 package com.neotalkie.device;
 
 final class UiContract {
-  static final String HASH="e81dc2b16fe4ed16ee2305fa68afc379dd8da14701b01c14d92feefe10d099cb";
+  static final String HASH="670684fc13e785408d7ccb7e5d48bf9bb7ddf5c8c7229af44d31c5b0408f5b09";
   static final String T_TEXT_000="";
   static final String T_TEXT_001=" 分钟";
   static final String T_TEXT_003=" 未通过";
@@ -236,6 +236,13 @@ final class UiContract {
   static final String T_HOME_DESC_AUDIO="把本机作为蓝牙耳麦";
   static final String T_HOME_DESC_LAN="局域网按键与语音桥接";
   static final String T_HOME_DESC_APP="打开已安装的第三方应用";
+  static final String T_USB_DEBUG="USB 调试";
+  static final String T_USB_DEBUG_ON="已开启";
+  static final String T_USB_DEBUG_OFF="已关闭";
+  static final String T_USB_DEBUG_ON_HINT="可连接电脑 ADB 调试";
+  static final String T_USB_DEBUG_OFF_HINT="已禁用电脑 ADB 连接";
+  static final String T_USB_DEBUG_NO_PERM="需系统特权或 ADB 授权";
+  static final String T_USB_DEBUG_TOGGLE_KEY="MENU 切换";
   static final int WIDTH=160;
   static final int HEIGHT=128;
   static final int LEFT=6;
@@ -328,11 +335,12 @@ final class UiContract {
   static final int IDLE_SCREEN_MS=40000;
   static final int BLE_SESSION_MS=300000;
   static final String[] MENU={T_NETWORK_TEST,T_SYSTEM_STATUS};
-  static final String[] DEVICE_MENU={T_NETWORK_STATUS,T_SYSTEM_STATUS,T_OTA_UPDATE};
+  static final String[] DEVICE_MENU={T_NETWORK_STATUS,T_SYSTEM_STATUS,T_USB_DEBUG,T_OTA_UPDATE};
   static final String[] SERVICES={T_TEXT_118,T_TEXT_116,T_TEXT_117};
   static final int MENU_NETWORK=0;
   static final int MENU_SYSTEM=1;
-  static final int MENU_UPDATE=2;
+  static final int MENU_USB_DEBUG=2;
+  static final int MENU_UPDATE=3;
   static int menuSelection(int index,int direction) { return menuSelection(index,direction,MENU.length); }
   static int menuSelection(int index,int direction,int count) { return Math.max(0,Math.min(count-1,index+direction)); }
   static final int[][] PAGE_ARROWS={{3,0,1,1},{2,1,3,1},{1,2,5,1},{0,3,7,1},{0,7,7,1},{1,8,5,1},{2,9,3,1},{3,10,1,1}};

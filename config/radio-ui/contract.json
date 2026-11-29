@@ -234,7 +234,14 @@
     "home_desc_ble": "用‘喂喂有回音’小程序管理本机",
     "home_desc_audio": "把本机作为蓝牙耳麦",
     "home_desc_lan": "局域网按键与语音桥接",
-    "home_desc_app": "打开已安装的第三方应用"
+    "home_desc_app": "打开已安装的第三方应用",
+    "usb_debug": "USB 调试",
+    "usb_debug_on": "已开启",
+    "usb_debug_off": "已关闭",
+    "usb_debug_on_hint": "可连接电脑 ADB 调试",
+    "usb_debug_off_hint": "已禁用电脑 ADB 连接",
+    "usb_debug_no_perm": "需系统特权或 ADB 授权",
+    "usb_debug_toggle_key": "MENU 切换"
   },
   "states": {
     "idle": {
@@ -343,7 +350,8 @@
     "ble": "蓝牙连通验证",
     "audioLink": "蓝牙耳机模式",
     "lanVoice": "Voice over Lan",
-    "ota": "软件更新"
+    "ota": "软件更新",
+    "usbDebug": "USB 调试"
   },
   "services": [
     "text_118",
@@ -651,6 +659,7 @@
   "deviceMenu": [
     "network_status",
     "system_status",
+    "usb_debug",
     "ota_update"
   ]
 }

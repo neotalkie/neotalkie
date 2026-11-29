@@ -9,7 +9,7 @@ NeoTalkie 在桌面的 **「设备状态」** 菜单进入时自动后台检查�
    - 清单包含全部应用的 `packageName`、`versionCode`、`versionName`、`url`、`sha256`、`size` 和 `self` 标记。未来在 `android/scripts/build.py` 的 `APPS` 列表中新增应用时，流水线会自动打包并纳入清单，手台侧也会自动识别并安装新应用。
    - 手台按以下两层容灾顺序自动检查更新（主地址超时、DNS 失败或 404 时自动回退到兜底地址）：
      1. Cloudflare 自有域名主地址：`https://ota.neotalkie.com/latest/ota-manifest.json`（免费不限出口流量）
-     2. GitHub Releases 兜底：`https://github.com/neo-talkie/neo-talkie/releases/latest/download/ota-manifest.json`
+     2. GitHub Releases 兜底：`https://github.com/neotalkie/neotalkie/releases/latest/download/ota-manifest.json`
 
 2. **Android 5.1.1 HTTPS 兼容与完整性校验**
    - `mx_b5`（Android 5.1.1）系统根证书包含 `github.com` 所用的 `USERTrust ECC`，但不包含 GitHub Release 文件跳转域名（`release-assets.githubusercontent.com` / `objects.githubusercontent.com`）所用的 `ISRG Root X1`。
@@ -24,11 +24,11 @@ NeoTalkie 在桌面的 **「设备状态」** 菜单进入时自动后台检查�
        adb -s YOUR_SERIAL shell dpm set-device-owner com.neotalkie.launcher/com.neotalkie.device.OtaAdminReceiver
        ```
        即可通过 Device Owner 获得免弹窗静默安装能力。
-   - **安装顺序**：总是先安装其余应用（对讲、音频互联及未来新应用），最后安装桌面（`com.neotalkie.launcher`）自身；桌面替换重启后由 `ManagementService$Restore` 清理临时文件并显示「更新完成」。
+   - **安装顺序**：总是先安装其余应用（喂喂有回音、蓝牙耳机模式、Voice over Lan 及未来新应用），最后安装桌面（`com.neotalkie.launcher`）自身；桌面替换重启后由 `ManagementService$Restore` 清理临时文件并显示「更新完成」。
 
 4. **本地调试版与线上 OTA 版区分规则**
-   - **本地调试版**（`make android-build`，未传 `--build-number`）：保留 `AndroidManifest.xml` 原 `versionCode`（`1 ~ 9999`），`versionName` 自动带 `-dev` 后缀（如 `0.2.3-dev`）。
-   - **线上 OTA 版**（CI 发布，传入 `NEOTALKIE_RELEASE_BUILD=<run_number>`）：`versionCode = 原值 × 10000 + run_number`（如 `70001`），`versionName` 自动带 `+<run_number>` 后缀（如 `0.2.3+1`）。
+   - **本地调试版**（`make android-build`，未传 `--build-number` / `--release`）：保留 `AndroidManifest.xml` 原 `versionCode`（`1 ~ 9999`）与 `android:debuggable="true"`，`versionName` 自动带 `-dev` 后缀（如 `0.2.3-dev`）。
+   - **线上 OTA / 正式发布版**（CI 发布传入 `NEOTALKIE_RELEASE_BUILD=<run_number>` 或手动传 `--release`）：自动将 `android:debuggable` 置为 `false`；传入构建号时 `versionCode = 原值 × 10000 + run_number`（如 `70001`），`versionName` 自动带 `+<run_number>` 后缀（如 `0.2.3+1`）。
    - 本地调试即便抬高 `AndroidManifest.xml` 的 `versionCode`，只要未进入万位区间仍小于线上 OTA，可随时检测并拉取线上更新；`device.py install` 默认携带 `adb install -r -d`，也支持从线上 OTA 一键降级刷回本地 `-dev` 调试包。
 
 ## GitHub Release 签名配置（首次启用必做）
@@ -41,6 +41,8 @@ Android 要求覆盖升级的 APK 必须与设备上已安装版本**签名完�
 | `ANDROID_KEYSTORE_PASSWORD` | Keystore 密码 |
 | `ANDROID_KEY_ALIAS` | 签名密钥别名 |
 | `ANDROID_KEY_PASSWORD` | 密钥密码（与 Keystore 密码相同时可省略） |
+| `CLOUDFLARE_API_TOKEN` | 可选，用于同步发布 `ota-manifest.json` 及 APK 至 Cloudflare Pages（`ota.neotalkie.com`） |
+| `CLOUDFLARE_ACCOUNT_ID` | 可选，与 `CLOUDFLARE_API_TOKEN` 配套的 Cloudflare 账户 ID |
 
 生成或复用现有本地 Keystore 并写入 GitHub Secrets 示例：
 

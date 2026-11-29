@@ -2,7 +2,7 @@
 
 由 `node tools/simulator/scripts/catalog.mjs` 从预设生成。编号与总览 PNG、JSON 参数一致；稳定 ID 用于跨版本对照。
 
-当前基准：Android 0.2.3。共 183 个命名场景；这是应用页面和代表性边界覆盖，不是所有数值组合，也不覆盖厂家 ROM 界面。参数和使用方法见 [模拟器文档](radio-simulator.md)。
+当前基准：Android 0.2.3。共 185 个命名场景；这是应用页面和代表性边界覆盖，不是所有数值组合，也不覆盖厂家 ROM 界面。参数和使用方法见 [模拟器文档](radio-simulator.md)。
 
 ## 对话流程
 
@@ -18,7 +18,7 @@
 | 008 | short-answer | 短回答 | 正文从首行开始 |
 | 009 | long-answer | 长回答 / 翻行 | 四行大字 · 上下键翻看 |
 | 010 | finished | 播报完成 | 3 秒保留 · 翻看延长至 5 秒 |
-| 183 | followup-topic | 追问主题 | 待机标题显示上一轮用户发言的六字主题 |
+| 185 | followup-topic | 追问主题 | 待机标题显示上一轮用户发言的六字主题 |
 
 ## 边界与反馈
 
@@ -209,75 +209,77 @@
 | 133 | launcher-settings | 桌面：设备设置 | 独立桌面的网络状态与系统信息 |
 | 134 | launcher-network | 桌面：网络状态 | 仅本机网络信息，不触发语音检查 |
 | 135 | launcher-system | 桌面：系统状态 | 设备状态不依赖语音配置 |
-| 136 | launcher-settings-update | 桌面：设备设置 · 软件更新 | 设备设置第三项进入 OTA 更新 |
-| 175 | home-lan | Voice over Lan 入口 | 桌面独立图标与功能说明 |
+| 136 | launcher-settings-update | 桌面：设备设置 · 软件更新 | 设备状态检测到新版本时显示软件更新入口 |
+| 137 | launcher-usb-debug-off | 桌面：USB 调试（已关闭） | 零售默认关闭系统 USB 调试，按 MENU 可开启 |
+| 138 | launcher-usb-debug-on | 桌面：USB 调试（已开启） | 系统 USB 调试已开启，可连接电脑 ADB |
+| 177 | home-lan | Voice over Lan 入口 | 桌面独立图标与功能说明 |
 
 ## 软件更新
 
 | 编号 | 稳定 ID | 场景 | 检查重点 |
 | --- | --- | --- | --- |
-| 137 | ota-checking | OTA：检查更新中 | 请求 GitHub Release 清单时的等待画面 |
-| 138 | ota-up-to-date | OTA：已是最新版本 | 全部应用已与最新 Release 一致 |
-| 139 | ota-available | OTA：发现新版本 | 检测到新发布版，按确定开始静默安装 |
-| 140 | ota-downloading | OTA：下载进度 | 下载并校验全部待更新 APK |
-| 141 | ota-installing | OTA：静默安装进度 | 通过 Device Owner 静默安装，无需系统弹窗确认 |
-| 142 | ota-completed | OTA：更新完成 | 全部应用静默安装完成 |
-| 143 | ota-error | OTA：更新失败 | 网络、校验或静默权限异常提示 |
+| 139 | ota-checking | OTA：检查更新中 | 请求 GitHub Release 清单时的等待画面 |
+| 140 | ota-up-to-date | OTA：已是最新版本 | 全部应用已与最新 Release 一致 |
+| 141 | ota-available | OTA：发现新版本 | 检测到新发布版，按确定开始静默安装 |
+| 142 | ota-downloading | OTA：下载进度 | 下载并校验全部待更新 APK |
+| 143 | ota-installing | OTA：静默安装进度 | 通过 Device Owner 静默安装，无需系统弹窗确认 |
+| 144 | ota-completed | OTA：更新完成 | 全部应用静默安装完成 |
+| 145 | ota-error | OTA：更新失败 | 网络、校验或静默权限异常提示 |
 
 ## 手机配网
 
 | 编号 | 稳定 ID | 场景 | 检查重点 |
 | --- | --- | --- | --- |
-| 144 | home-ble | 桌面手机配网入口 | 第一个入口 |
-| 145 | ble-starting | 开启蓝牙 | 固定中文数据验证，不修改 Wi-Fi |
-| 146 | ble-ready | 等待手机 | 固定中文数据验证，不修改 Wi-Fi |
-| 147 | ble-connected | 手机连接 | 固定中文数据验证，不修改 Wi-Fi |
-| 148 | ble-passed | 收发通过 | 固定中文数据验证，不修改 Wi-Fi |
-| 149 | ble-failed | 测试失败 | 固定中文数据验证，不修改 Wi-Fi |
-| 150 | ble-unavailable | 蓝牙不可用 | 固定中文数据验证，不修改 Wi-Fi |
-| 151 | ble-expired | 验证过期 | 固定中文数据验证，不修改 Wi-Fi |
-| 152 | manager-enabled | 后台管理已开启 | 已绑定手台的后台管理授权 |
-| 153 | manager-enable | 启用后台管理 | 已绑定手台的后台管理授权 |
-| 154 | manager-disable | 关闭后台管理 | 已绑定手台的后台管理授权 |
-| 155 | manager-revoke | 解除绑定 | 已绑定手台的后台管理授权 |
-| 156 | wifi-pair | 核对确认码 | 物理授权、加密凭据和实际连接结果 |
-| 157 | wifi-approved | 手台已授权 | 物理授权、加密凭据和实际连接结果 |
-| 158 | wifi-connecting | 正在连接Wi-Fi | 物理授权、加密凭据和实际连接结果 |
-| 159 | wifi-success | 配网成功 | 物理授权、加密凭据和实际连接结果 |
-| 160 | wifi-auth | 认证失败 | 物理授权、加密凭据和实际连接结果 |
-| 161 | wifi-timeout | 配网超时 | 物理授权、加密凭据和实际连接结果 |
-| 162 | wifi-cancelled | 取消配网 | 物理授权、加密凭据和实际连接结果 |
-| 163 | wifi-wifiFailed | 保存或系统失败 | 物理授权、加密凭据和实际连接结果 |
+| 146 | home-ble | 桌面手机配网入口 | 第一个入口 |
+| 147 | ble-starting | 开启蓝牙 | 固定中文数据验证，不修改 Wi-Fi |
+| 148 | ble-ready | 等待手机 | 固定中文数据验证，不修改 Wi-Fi |
+| 149 | ble-connected | 手机连接 | 固定中文数据验证，不修改 Wi-Fi |
+| 150 | ble-passed | 收发通过 | 固定中文数据验证，不修改 Wi-Fi |
+| 151 | ble-failed | 测试失败 | 固定中文数据验证，不修改 Wi-Fi |
+| 152 | ble-unavailable | 蓝牙不可用 | 固定中文数据验证，不修改 Wi-Fi |
+| 153 | ble-expired | 验证过期 | 固定中文数据验证，不修改 Wi-Fi |
+| 154 | manager-enabled | 后台管理已开启 | 已绑定手台的后台管理授权 |
+| 155 | manager-enable | 启用后台管理 | 已绑定手台的后台管理授权 |
+| 156 | manager-disable | 关闭后台管理 | 已绑定手台的后台管理授权 |
+| 157 | manager-revoke | 解除绑定 | 已绑定手台的后台管理授权 |
+| 158 | wifi-pair | 核对确认码 | 物理授权、加密凭据和实际连接结果 |
+| 159 | wifi-approved | 手台已授权 | 物理授权、加密凭据和实际连接结果 |
+| 160 | wifi-connecting | 正在连接Wi-Fi | 物理授权、加密凭据和实际连接结果 |
+| 161 | wifi-success | 配网成功 | 物理授权、加密凭据和实际连接结果 |
+| 162 | wifi-auth | 认证失败 | 物理授权、加密凭据和实际连接结果 |
+| 163 | wifi-timeout | 配网超时 | 物理授权、加密凭据和实际连接结果 |
+| 164 | wifi-cancelled | 取消配网 | 物理授权、加密凭据和实际连接结果 |
+| 165 | wifi-wifiFailed | 保存或系统失败 | 物理授权、加密凭据和实际连接结果 |
 
 ## 蓝牙耳机模式
 
 | 编号 | 稳定 ID | 场景 | 检查重点 |
 | --- | --- | --- | --- |
-| 164 | link-ready | 等待 PTT | 首页 · 蓝牙配对获焦 |
-| 165 | link-starting | 正在启用 | 蓝牙角色切换中 |
-| 166 | link-failed | 启用失败 | 保留错误原因，可重新启用 |
-| 167 | link-waiting | 等待电脑收音 | 首页 · 讲话状态 |
-| 168 | link-talking | 正在传音 | 首页 · 讲话状态 |
-| 169 | link-discoverable | 手台可被发现 120 秒 | 配对操作反馈 · 系统提示外观由 ROM 决定 |
-| 170 | link-already | 手台已可被发现 | 配对操作反馈 · 系统提示外观由 ROM 决定 |
-| 171 | link-disabled | 蓝牙尚未开启 | 配对操作反馈 · 系统提示外观由 ROM 决定 |
-| 172 | link-unavailable | 系统未提供蓝牙配对入口 | 配对操作反馈 · 系统提示外观由 ROM 决定 |
-| 173 | link-media-volume | 媒体音量 | 首页 · 媒体音量 3/5 |
-| 174 | link-call-volume | 通话音量 | 讲话中 · HFP 扬声器音量 7/15 |
+| 166 | link-ready | 等待 PTT | 首页 · 蓝牙配对获焦 |
+| 167 | link-starting | 正在启用 | 蓝牙角色切换中 |
+| 168 | link-failed | 启用失败 | 保留错误原因，可重新启用 |
+| 169 | link-waiting | 等待电脑收音 | 首页 · 讲话状态 |
+| 170 | link-talking | 正在传音 | 首页 · 讲话状态 |
+| 171 | link-discoverable | 手台可被发现 120 秒 | 配对操作反馈 · 系统提示外观由 ROM 决定 |
+| 172 | link-already | 手台已可被发现 | 配对操作反馈 · 系统提示外观由 ROM 决定 |
+| 173 | link-disabled | 蓝牙尚未开启 | 配对操作反馈 · 系统提示外观由 ROM 决定 |
+| 174 | link-unavailable | 系统未提供蓝牙配对入口 | 配对操作反馈 · 系统提示外观由 ROM 决定 |
+| 175 | link-media-volume | 媒体音量 | 首页 · 媒体音量 3/5 |
+| 176 | link-call-volume | 通话音量 | 讲话中 · HFP 扬声器音量 7/15 |
 
 ## Voice over Lan
 
 | 编号 | 稳定 ID | 场景 | 检查重点 |
 | --- | --- | --- | --- |
-| 176 | lan-waiting | 等待 PC 连接 | 显示局域网地址与 6 位确认码 |
-| 177 | lan-no-wifi | 未连接 Wi-Fi | 无局域网时提示连接 Wi-Fi |
-| 178 | lan-connected | 已连接待机 | 6 位确认码校验通过后直连 |
-| 179 | lan-talking | 按住 PTT 传音 | 仅按住 PTT 采集并推送 PCM 语音 |
-| 180 | lan-playing | 播报 PC 语音 | 接收 PC 下行 PCM 并支持音量调节 |
+| 178 | lan-waiting | 等待 PC 连接 | 显示局域网地址与 6 位确认码 |
+| 179 | lan-no-wifi | 未连接 Wi-Fi | 无局域网时提示连接 Wi-Fi |
+| 180 | lan-connected | 已连接待机 | 6 位确认码校验通过后直连 |
+| 181 | lan-talking | 按住 PTT 传音 | 仅按住 PTT 采集并推送 PCM 语音 |
+| 182 | lan-playing | 播报 PC 语音 | 接收 PC 下行 PCM 并支持音量调节 |
 
 ## 频道
 
 | 编号 | 稳定 ID | 场景 | 检查重点 |
 | --- | --- | --- | --- |
-| 181 | channel-custom | 自定义频道 | 下侧键显示配置名称，按配置顺序循环 |
-| 182 | channel-long | 长频道名 | 名称较长时收在底部单行内 |
+| 183 | channel-custom | 自定义频道 | 下侧键显示配置名称，按配置顺序循环 |
+| 184 | channel-long | 长频道名 | 名称较长时收在底部单行内 |

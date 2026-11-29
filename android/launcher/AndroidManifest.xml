@@ -12,6 +12,7 @@
     <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.WRITE_SETTINGS" />
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
     <uses-permission android:name="android.permission.INSTALL_PACKAGES" />
     <uses-permission android:name="com.neotalkie.launcher.permission.CONTROL" />
     <permission android:name="com.neotalkie.launcher.permission.CONTROL" android:protectionLevel="signature" />

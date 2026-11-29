@@ -99,10 +99,21 @@ def signing_config():
     return key, 'android', 'androiddebugkey', 'android'
 
 
-def build(app, build_number=None):
+def prepare_manifest(manifest_path: Path, out_dir: Path, is_release: bool) -> Path:
+    if not is_release:
+        return manifest_path
+    text = manifest_path.read_text(encoding='utf-8')
+    updated = re.sub(r'android:debuggable="true"', 'android:debuggable="false"', text)
+    target = out_dir / 'AndroidManifest.xml'
+    target.write_text(updated, encoding='utf-8')
+    return target
+
+
+def build(app, build_number=None, release=False):
     global APP, OUT
     APP = ROOT / ('android/' + app)
     OUT = APP / 'build'
+    is_release = bool(release or build_number is not None)
     libs = LIBS if app == 'talk' else []
     for p in [ANDROID, JAVA / 'bin/javac', BT / 'aapt2', *libs]:
         if not p.is_file():
@@ -125,15 +136,19 @@ def build(app, build_number=None):
         for name in ['THIRD_PARTY.md', 'LICENSE-APACHE-2.0.txt']:
             shutil.copyfile(APP / name, OUT / 'assets' / name)
     run(BT / 'aapt2', 'compile', '--dir', APP / 'res', '-o', OUT / 'resources.zip')
+    manifest_in = prepare_manifest(APP / 'AndroidManifest.xml', OUT, is_release)
     link_args = [
         BT / 'aapt2', 'link', '-o', OUT / 'resources.apk', '-I', ANDROID,
-        '--manifest', APP / 'AndroidManifest.xml', '--java', OUT / 'generated',
+        '--manifest', manifest_in, '--java', OUT / 'generated',
         '-A', OUT / 'assets',
     ]
     base_code, base_name = manifest_version(APP / 'AndroidManifest.xml')
     if build_number is not None:
         stamped_code = base_code * 10000 + int(build_number)
         stamped_name = f'{base_name}+{int(build_number)}'
+    elif is_release:
+        stamped_code = base_code
+        stamped_name = base_name
     else:
         stamped_code = base_code
         stamped_name = f'{base_name}-dev'
@@ -182,8 +197,10 @@ if __name__ == '__main__':
     parser.add_argument('app', choices=[*APPS, 'all'], nargs='?', default='all')
     parser.add_argument('--build-number', type=int, default=None,
                         help='Optional monotonic build number stamped into versionCode/versionName')
+    parser.add_argument('--release', action='store_true',
+                        help='Force release manifest flags (android:debuggable=false) without build number')
     args = parser.parse_args()
     env_num = os.environ.get('NEOTALKIE_RELEASE_BUILD', '').strip()
     build_number = args.build_number if args.build_number is not None else (int(env_num) if env_num else None)
     for app in (APPS if args.app == 'all' else (args.app,)):
-        build(app, build_number=build_number)
+        build(app, build_number=build_number, release=args.release)

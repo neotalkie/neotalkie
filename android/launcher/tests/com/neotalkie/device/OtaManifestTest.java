@@ -37,13 +37,13 @@ public final class OtaManifestTest {
             + "\"packages\":["
             + "{\"id\":\"launcher\",\"name\":\"NeoTalkie桌面\",\"packageName\":\"com.neotalkie.launcher\","
             + "\"versionCode\":80012,\"versionName\":\"0.2.4\",\"apk\":\"neotalkie-launcher.apk\","
-            + "\"url\":\"https://github.com/neo-talkie/neo-talkie/releases/download/v0.2.4-build.12/neotalkie-launcher.apk\","
+            + "\"url\":\"https://github.com/neotalkie/neotalkie/releases/download/v0.2.4-build.12/neotalkie-launcher.apk\","
             + "\"sha256\":\""
             + SHA_A
             + "\",\"size\":120000,\"self\":true},"
             + "{\"id\":\"talk\",\"name\":\"NeoTalkie对讲\",\"packageName\":\"com.neotalkie.talk\","
             + "\"versionCode\":80012,\"versionName\":\"0.2.4\",\"apk\":\"neotalkie-talk.apk\","
-            + "\"url\":\"https://github.com/neo-talkie/neo-talkie/releases/download/v0.2.4-build.12/neotalkie-talk.apk\","
+            + "\"url\":\"https://github.com/neotalkie/neotalkie/releases/download/v0.2.4-build.12/neotalkie-talk.apk\","
             + "\"sha256\":\""
             + SHA_B
             + "\",\"size\":1400000},"
@@ -55,7 +55,7 @@ public final class OtaManifestTest {
             + "\",\"size\":90000},"
             + "{\"id\":\"future-app\",\"name\":\"未来新应用\",\"packageName\":\"com.neotalkie.future\","
             + "\"versionCode\":10012,\"versionName\":\"0.1\",\"apk\":\"neotalkie-future.apk\","
-            + "\"url\":\"https://github.com/neo-talkie/neo-talkie/releases/download/v0.2.4-build.12/neotalkie-future.apk\","
+            + "\"url\":\"https://github.com/neotalkie/neotalkie/releases/download/v0.2.4-build.12/neotalkie-future.apk\","
             + "\"sha256\":\""
             + SHA_D
             + "\",\"size\":50000}"
@@ -90,20 +90,20 @@ public final class OtaManifestTest {
     String resolvedRel =
         OtaManifest.resolveUrl(
             "neotalkie-audio-link.apk",
-            "https://github.com/neo-talkie/neo-talkie/releases/download/v0.2.4-build.12/ota-manifest.json",
+            "https://github.com/neotalkie/neotalkie/releases/download/v0.2.4-build.12/ota-manifest.json",
             "");
     check(
-        "https://github.com/neo-talkie/neo-talkie/releases/download/v0.2.4-build.12/neotalkie-audio-link.apk"
+        "https://github.com/neotalkie/neotalkie/releases/download/v0.2.4-build.12/neotalkie-audio-link.apk"
             .equals(resolvedRel),
         "relative resolve");
 
     String rewritten =
         OtaManifest.resolveUrl(
-            "https://github.com/neo-talkie/neo-talkie/releases/download/v0.2.4-build.12/neotalkie-talk.apk",
+            "https://github.com/neotalkie/neotalkie/releases/download/v0.2.4-build.12/neotalkie-talk.apk",
             OtaManifest.DEFAULT_MANIFEST_URL,
             "https://ota.example.com/gh");
     check(
-        "https://ota.example.com/gh/neo-talkie/neo-talkie/releases/download/v0.2.4-build.12/neotalkie-talk.apk"
+        "https://ota.example.com/gh/neotalkie/neotalkie/releases/download/v0.2.4-build.12/neotalkie-talk.apk"
             .equals(rewritten),
         "mirror rewrite");
 

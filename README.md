@@ -32,7 +32,8 @@
 - **把配网与配置体验彻底做顺**：不用在迷你按键设备上费劲输入 Wi-Fi 密码和 API Key。桌面内置前台 BLE 物理授权配网与亮屏自动发现的加密局域网管理服务，配合微信小程序助手，几秒钟搞定联网、模型密钥、频道切换与问答记录查看。
 - **上手即用、真正好玩的 AI 与音频应用**：
   - 按下实体 PTT 就能秒速发起 **AI 语音对讲**，下侧键一键切换不同角色/频道，带上下文追问主题与播报时长控制；
-  - 打开 **音频互联（Audio Link）**，手台瞬间变身手机/电脑的**蓝牙音箱 + 实体 PTT 蓝牙耳麦**！
+  - 打开 **蓝牙耳机模式（原 Audio Link）**，手台瞬间变身手机/电脑的**蓝牙音箱 + 实体 PTT 蓝牙耳麦**；
+  - 打开 **Voice over Lan**，局域网内免装驱动通过 mDNS + 6 位确认码直连电脑，实时推送实体按键与按住 PTT 采集的 PCM 语音，并接收电脑下行语音播报！
 
 免去硬件拼装的繁琐，直接站在一台成熟成品的肩膀上——传统对讲机 × 像素风交互 × AI 语音 × 蓝牙桌面外设，这就是我们心目中 AI 时代真正好玩、低门槛、高上限的**可自由魔改 AI 硬件**。
 
@@ -47,7 +48,8 @@
 | **像素风桌面与实体交互** | 160×128 纯像素风桌面、上下键单列导航、物理音量旋钮与底部像素音量条 | _待补充（视频链接）_ |
 | **PTT 一键 AI 语音对讲** | 按住侧面 PTT 唤醒对讲（ASR → LLM → TTS）、下侧键轮换频道、上下文追问与退出控制 | _待补充（视频链接）_ |
 | **手机 BLE 配网与后台管理** | 手台「手机配置」BLE 物理授权加密配网、亮屏局域网自动重连、修改模型/频道与查看记录 | _待补充（视频链接）_ |
-| **Audio Link 音频互联** | 变身手机/电脑蓝牙音箱与蓝牙耳麦，按住 PTT 传音、松手静音 | _待补充（视频链接）_ |
+| **蓝牙耳机模式（Audio Link）** | 变身手机/电脑蓝牙音箱与蓝牙耳麦，按住 PTT 传音、松手静音 | _待补充（视频链接）_ |
+| **Voice over Lan** | 局域网 mDNS 发现 + 6 位确认码直连 PC，实时上报 PTT/上下键与双向 PCM 语音 | _待补充（视频链接）_ |
 
 <!-- TODO: 在上方表格或下方直接嵌入 GitHub 视频链接 / Bilibili / YouTube 演示链接 -->
 
@@ -81,17 +83,17 @@ NeoTalkie 目前在 **`mx_b5`** 平台完成主要开发与真机验收：
 
 ## 项目内容与架构
 
-本仓库（[`neo-talkie`](https://github.com/neo-talkie/neo-talkie)）是**纯设备端开源软件与开发工具仓库**，不包含任何平台后台、云端部署、账号数据库、私有密钥或用户录音。语音识别、大模型与语音合成均由你自行配置外部服务 API。
+本仓库（[`neotalkie`](https://github.com/neotalkie/neotalkie)）是**纯设备端开源软件与开发工具仓库**，不包含任何平台后台、云端部署、账号数据库、私有密钥或用户录音。语音识别、大模型与语音合成均由你自行配置外部服务 API。
 
-### 三个可安装的 Android 应用（APK）
+### 四个可安装的 Android 应用（APK）
 
-三个应用均基于原生 Java + Android SDK 编写，共用同一份本地签名，进程与私有数据完全隔离：
+四个应用均基于原生 Java + Android SDK 编写，共用同一份本地签名，进程与私有数据完全隔离：
 
 | 应用 | 目录 | Android 包名 | 职责与核心能力 |
 | --- | --- | --- | --- |
 | **NeoTalkie 桌面** | [`android/launcher/`](android/launcher/) | `com.neotalkie.launcher` | 自定义像素风 HOME 桌面、应用入口、设备/网络状态页、Android 系统设置入口；负责前台 BLE 物理授权配网、亮屏 BLE 地址广播与局域网加密后台管理（`ManagementService`），以及签名保护的跨应用 PTT 交接。**不持有语音密钥，也不申请麦克风权限。** |
-| **NeoTalkie 对讲** | [`android/talk/`](android/talk/) | `com.neotalkie.talk` | 核心 AI 语音对讲应用。支持实体 PTT 唤醒采音、ASR → AI → TTS 完整链路、多频道配置与下侧键（`F8`）快速轮换、短期上下文与每轮 `<topic>` 追问主题、按频道限制播报时长（30/60/120 秒）、本地最近 100 条文字记录与用量统计，以及语音服务连通诊断。 |
-| **NeoTalkie Audio Link（音频互联）** | [`android/audio-link/`](android/audio-link/) | `com.neotalkie.hfpmic` | **可选包（mx_b5 专用）**。仅提供蓝牙音箱（A2DP 媒体播放）与蓝牙耳麦（HFP 免提通话/麦克风）两种功能：手机或电脑连上即可播放音乐，按住 PTT 传音、松手静音，媒体与通话共用底部音量条；离开应用自动关闭并恢复原蓝牙角色。 |
+| **喂喂有回音（NeoTalkie 对讲）** | [`android/talk/`](android/talk/) | `com.neotalkie.talk` | 核心 AI 语音对讲应用。支持实体 PTT 唤醒采音、ASR → AI → TTS 完整链路、多频道配置与下侧键（`F8`）快速轮换、短期上下文与每轮 `<topic>` 追问主题、按频道限制播报时长（30/60/120 秒）、本地最近 100 条文字记录与用量统计，以及语音服务连通诊断。 |
+| **蓝牙耳机模式（原 Audio Link）** | [`android/audio-link/`](android/audio-link/) | `com.neotalkie.hfpmic` | **可选包（mx_b5 专用）**。仅提供蓝牙音箱（A2DP 媒体播放）与蓝牙耳麦（HFP 免提通话/麦克风）两种功能：手机或电脑连上即可播放音乐，按住 PTT 传音、松手静音，媒体与通话共用底部音量条；离开应用自动关闭并恢复原蓝牙角色。 |
 | **Voice over Lan** | [`android/lan-link/`](android/lan-link/) | `com.neotalkie.lanlink` | **独立局域网桥接包**。仅在手台亮屏且前台运行时通过 mDNS 暴露 `_neotalkie._tcp.` 服务，提供内置 HTTP 状态页与 WebSocket 接口，凭 6 位确认码直连后实时上报 PTT / 上下键事件与按住 PTT 采集的 PCM 语音，并支持 PC 下发语音播报。 |
 
 ### 共享代码、配置与仓库结构
@@ -109,7 +111,8 @@ neo-talkie/
 ├── android/                Android 工程（原生 Java + Android SDK，无 Gradle）
 │   ├── launcher/           NeoTalkie 桌面 APK（com.neotalkie.launcher）
 │   ├── talk/               NeoTalkie 对讲 APK（com.neotalkie.talk）
-│   ├── audio-link/         可选的 mx_b5 音频互联 APK（com.neotalkie.hfpmic）
+│   ├── audio-link/         可选的 mx_b5 蓝牙耳机模式 APK（com.neotalkie.hfpmic）
+│   ├── lan-link/           Voice over Lan 局域网桥接 APK（com.neotalkie.lanlink）
 │   ├── common/             编译期共享的 Java 源码（UI / 音量条 / 电源 / PTT 契约）
 │   └── scripts/            构建、离线测试、依赖校验与 ADB 工具
 ├── config/                 共享 UI 契约、默认 Prompt 与公开配置示例
@@ -130,7 +133,7 @@ neo-talkie/
 为了方便大家在自己魔改和开发的过程中也能把设计做扎实，我们**坚决随项目提供一整套设计资源包与 Design Studio（手台设计工作台）**，帮你把完整的设计现场直接还原到电脑屏幕上：
 
 - **Design Studio（手台设计工作台与交互模拟器）**：内置在 [`tools/simulator/`](tools/simulator/README.md)（独立设计工作台发行副本），无需连真机、无需密钥，在电脑浏览器里就能按应用分组走查全部页面的设计基准稿，还支持导入 Android 真机截图做**并排与叠加比对**。工作台同时内置带机身和实体按键的交互模拟器，支持 160×128 原始点阵与整数倍放大网格预览、按键/旋钮/PTT 交互推演与状态图册导出。
-- **单一事实源的 UI 契约与视觉回归**：所有像素元素、配色、布局坐标、文案、计时规则和 170+ 命名场景都沉淀在 `config/radio-ui/`，通过 `make ui-generate` 同步生成 Android 端与浏览器端代码，并可用 `make ui-visual` / `make ui-check` 自动出图比对差异。无论是你自己调界面，还是让 AI 帮你改 UI，都可以先在 Design Studio 里把像素级细节走查到位，再刷入真机。
+- **单一事实源的 UI 契约与视觉回归**：所有像素元素、配色、布局坐标、文案、计时规则和 185 个命名场景都沉淀在 `config/radio-ui/`，通过 `make ui-generate` 同步生成 Android 端与浏览器端代码，并可用 `make ui-visual` / `make ui-check` 自动出图比对差异。无论是你自己调界面，还是让 AI 帮你改 UI，都可以先在 Design Studio 里把像素级细节走查到位，再刷入真机。
 
 > 🖼️ **设计组件与理念总览图（占位）**
 >
@@ -203,11 +206,12 @@ make test
   - `android/launcher/build/neotalkie-launcher.apk`
   - `android/talk/build/neotalkie-talk.apk`
   - `android/audio-link/build/neotalkie-audio-link.apk`
+  - `android/lan-link/build/neotalkie-lan-link.apk`
 
 ### 上手小贴士
 
 - **手机配网与管理**：在手台桌面打开 **「手机配置」**，用微信助手通过 BLE 扫描连接、核对两端确认码并按 `MENU` 物理授权即可完成配网。开启后台管理后，手台亮屏即可经同一 Wi-Fi 自动重连，随时修改模型、密钥、频道或拉取最近 100 条问答与用量。详见 [BLE 配网与局域网管理](docs/ble-provisioning.md)。
-- **音频互联（Audio Link）**：在手台打开 **「音频互联」**，按确定键触发 **「蓝牙配对」**（120 秒可发现窗口），手机或电脑连接后即可当作蓝牙音箱播放媒体，并按住 PTT 作为蓝牙耳麦传音。详见 [音频互联说明](android/README.md#neotalkie-audio-link音频互联)。
+- **蓝牙耳机模式（原 Audio Link）**：在手台打开 **「蓝牙耳机模式」**，按确定键触发 **「蓝牙配对」**（120 秒可发现窗口），手机或电脑连接后即可当作蓝牙音箱播放媒体，并按住 PTT 作为蓝牙耳麦传音。详见 [蓝牙耳机模式说明](android/README.md#蓝牙耳机模式原-neotalkie-audio-link)。
 
 ### 完整文档
 

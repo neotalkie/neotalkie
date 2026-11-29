@@ -16,7 +16,7 @@ make ui-generate
 make android-build
 ```
 
-`setup.py` 从 Maven 下载两个固定版本依赖并验证 SHA-256。构建不访问网络；首次构建在忽略目录 `data/android/private/debug.keystore` 生成签名，两个 APK 共用。保留本机签名以便覆盖升级。默认 JDK/SDK 也支持 `.tools/android/`，环境变量可显式覆盖。
+`setup.py` 从 Maven 下载两个固定版本依赖并验证 SHA-256。构建不访问网络；首次构建在忽略目录 `data/android/private/debug.keystore` 生成签名，四个 APK 共用（`build.py` 按环境变量 → `release.env` → `debug.keystore` 顺序选择签名）。保留本机签名以便覆盖升级。默认 JDK/SDK 也支持 `.tools/android/`，环境变量可显式覆盖。
 
 ## 连接和安装
 
@@ -28,9 +28,9 @@ python3 android/scripts/device.py --serial YOUR_SERIAL install
 python3 android/scripts/device.py --serial YOUR_SERIAL home
 ```
 
-两个包名为 `com.neotalkie.launcher` 和 `com.neotalkie.talk`。安装不会卸载其他应用。按 HOME，在系统选择器将 NeoTalkie 桌面设为“始终”；若已设其他默认桌面，先在系统设置清除其默认值。先确认新桌面能稳定启动，再考虑人工处理厂商桌面；部分固件的厂商桌面硬编码依赖原配应用。
+四个包名为 `com.neotalkie.launcher`、`com.neotalkie.talk`、`com.neotalkie.hfpmic` 和 `com.neotalkie.lanlink`（`install` 会一并安装并按系统版本检查 Device Owner 状态）。安装不会卸载其他应用。按 HOME，在系统选择器将 NeoTalkie 桌面设为“始终”；若已设其他默认桌面，先在系统设置清除其默认值。先确认新桌面能稳定启动，再考虑人工处理厂商桌面；部分固件的厂商桌面硬编码依赖原配应用。
 
-桌面可打开对讲、设备设置、系统设置和手机配置；上下移动，MENU 确认。设备设置显示 NeoTalkie 的网络和系统状态；系统设置打开 Android 设置首页，可继续访问 Wi-Fi、蓝牙及其他 ROM 设置。推荐使用「手机配置」由微信小程序连接当前 Wi-Fi 或加密下发新的 Wi-Fi 配置，然后填写模型、密钥和频道，具体步骤见 [BLE 配网](ble-provisioning.md)。系统设置在 160×128 上的可操作性需针对新固件实测。
+桌面入口依次为 `网络及应用配置`（进入「手机配置」）、`喂喂有回音`、`蓝牙耳机模式`、`Voice over Lan`、`设备状态`（含网络状态、系统状态及有新版本时的「软件更新」）、其余第三方应用与 `Android Settings`；上下移动，MENU 确认。`Android Settings` 打开系统设置首页，可继续访问 Wi-Fi、蓝牙及其他 ROM 设置。推荐使用「手机配置」由微信小程序连接当前 Wi-Fi 或加密下发新的 Wi-Fi 配置，然后填写模型、密钥和频道，具体步骤见 [BLE 配网](ble-provisioning.md)。系统设置在 160×128 上的可操作性需针对新固件实测。
 
 ## 配置语音
 

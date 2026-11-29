@@ -867,6 +867,51 @@ export function renderScreen(canvas, s, now = 0, footerOpacity) {
       font(c, L.STATUS_HINT_FONT);
       text(c, rightHint, L.RIGHT - c.measureText(rightHint).width, L.STATUS_FOOTER_Y, L.STATUS_HINT_FONT, COLORS.ink, L.WIDTH - L.STATUS_HINT_EXIT_X);
     }
+  } else if (s.view === "usbDebug") {
+    text(c, T.usb_debug, L.STATUS_TITLE_X, L.STATUS_TITLE_Y, L.STATUS_TITLE_FONT, C.PAGE_TITLE, 144);
+    text(
+      c,
+      s.usbDebugEnabled ? T.usb_debug_on : T.usb_debug_off,
+      L.STATUS_TITLE_X,
+      68,
+      18,
+      s.usbDebugEnabled ? COLORS.ptt : COLORS.accent,
+      144,
+    );
+    text(
+      c,
+      s.usbDebugPermError
+        ? T.usb_debug_no_perm
+        : s.usbDebugEnabled
+          ? T.usb_debug_on_hint
+          : T.usb_debug_off_hint,
+      L.STATUS_TITLE_X,
+      92,
+      13,
+      s.usbDebugPermError ? COLORS.accent : COLORS.ink,
+      144,
+    );
+    rect(c, 0, L.STATUS_FOOTER_TOP, L.WIDTH, L.HEIGHT - L.STATUS_FOOTER_TOP, C.WAIT_BG);
+    rect(c, 0, L.STATUS_FOOTER_TOP, L.WIDTH, 1, C.WAIT_EDGE);
+    text(
+      c,
+      T.usb_debug_toggle_key,
+      L.STATUS_HINT_X,
+      L.STATUS_FOOTER_Y,
+      L.STATUS_HINT_FONT,
+      COLORS.ink,
+      L.STATUS_HINT_EXIT_X - L.STATUS_HINT_X,
+    );
+    font(c, L.STATUS_HINT_FONT);
+    text(
+      c,
+      T.status_exit_key,
+      L.RIGHT - c.measureText(T.status_exit_key).width,
+      L.STATUS_FOOTER_Y,
+      L.STATUS_HINT_FONT,
+      COLORS.ink,
+      L.WIDTH - L.STATUS_HINT_EXIT_X,
+    );
   } else if (s.view === "external") {
     text(c, "系统应用", 8, 49, 18, COLORS.white);
     text(c, "不模拟厂家系统界面", 8, 73, 14, COLORS.ink);
@@ -886,7 +931,8 @@ export function renderScreen(canvas, s, now = 0, footerOpacity) {
         L.MENU_ROW_HEIGHT,
         COLORS.orange,
       );
-      (s.owner === "launcher" ? DEVICE_MENU : MENU).slice(first, first + L.MENU_VISIBLE_ROWS).forEach((item, row) =>
+      const menuItems = s.owner === "launcher" ? DEVICE_MENU : MENU;
+      menuItems.slice(first, first + L.MENU_VISIBLE_ROWS).forEach((item, row) =>
         text(
           c,
           item.title,
@@ -897,8 +943,8 @@ export function renderScreen(canvas, s, now = 0, footerOpacity) {
           L.RIGHT - L.MENU_TEXT_X,
         ),
       );
-      if (MENU.length > L.MENU_VISIBLE_ROWS)
-        counter = `${Math.floor(s.selected / L.MENU_VISIBLE_ROWS) + 1}/${Math.ceil(MENU.length / L.MENU_VISIBLE_ROWS)}`;
+      if (menuItems.length > L.MENU_VISIBLE_ROWS)
+        counter = `${Math.floor(s.selected / L.MENU_VISIBLE_ROWS) + 1}/${Math.ceil(menuItems.length / L.MENU_VISIBLE_ROWS)}`;
     } else if (s.view === "checks") {
       heading = T.text_143;
       rows = [s.checking, T.text_083, T.text_012];

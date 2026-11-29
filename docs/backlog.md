@@ -5,8 +5,8 @@
 ## OTA 与发布
 
 - [x] **购买并配置 `neotalkie.com` 域名**：已购买 `neotalkie.com`，OTA 主地址使用 `https://ota.neotalkie.com/latest/ota-manifest.json`（以 GitHub Releases 作为二层兜底）；`neotalkie.com` 与 `www.neotalkie.com` 通过 Cloudflare 302 跳转至 GitHub 项目首页。
-- [ ] **OTA 下载链接域名转发与地址替换**：接入自定义转发域名，支持将 GitHub Release 的 `ota-manifest.json` 与 APK 下载链接替换为自定义域名地址，以改善国内网络环境下的下载速度与稳定性。
-  - 当前已在设备端 `OtaManifest.resolveUrl()` 与 `OtaUpdater` 中预留 `manifestUrl` / `mirrorPrefix` 替换钩子，后续补充转发域名配置及（可选的）小程序端远程配置入口。
+- [x] **OTA 下载链接域名转发与地址替换**：已通过 Cloudflare Pages 将 `ota-manifest.json` 与全部 APK 同步发布至自有域名 `https://ota.neotalkie.com/`（主源，GitHub Releases 作为二层兜底），显著改善国内网络下载稳定性。
+- [ ] **（可选）小程序端 OTA 镜像源远程配置入口**：设备端 `OtaManifest.resolveUrl()` 与 `OtaUpdater` 已预留 `manifestUrl` / `mirrorPrefix` 替换钩子，后续按需在小程序端补充自定义镜像配置入口。
 
 ## 硬件厂商沟通重点
 

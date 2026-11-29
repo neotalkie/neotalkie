@@ -10,7 +10,7 @@ final class OtaManifest {
   static final String PRIMARY_MANIFEST_URL =
       "https://ota.neotalkie.com/latest/ota-manifest.json";
   static final String GITHUB_FALLBACK_MANIFEST_URL =
-      "https://github.com/neo-talkie/neo-talkie/releases/latest/download/ota-manifest.json";
+      "https://github.com/neotalkie/neotalkie/releases/latest/download/ota-manifest.json";
   static final String DEFAULT_MANIFEST_URL = PRIMARY_MANIFEST_URL;
 
   static List<String> manifestUrls(String customUrl) {

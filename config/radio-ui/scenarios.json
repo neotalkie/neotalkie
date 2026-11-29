@@ -1372,10 +1372,28 @@
     "id": "launcher-settings-update",
     "name": "桌面：设备设置 · 软件更新",
     "group": "桌面",
-    "note": "设备设置第三项进入 OTA 更新",
+    "note": "设备状态检测到新版本时显示软件更新入口",
     "view": "menu",
     "owner": "launcher",
-    "selected": 2
+    "selected": 3
+  },
+  {
+    "id": "launcher-usb-debug-off",
+    "name": "桌面：USB 调试（已关闭）",
+    "group": "桌面",
+    "note": "零售默认关闭系统 USB 调试，按 MENU 可开启",
+    "view": "usbDebug",
+    "owner": "launcher",
+    "usbDebugEnabled": false
+  },
+  {
+    "id": "launcher-usb-debug-on",
+    "name": "桌面：USB 调试（已开启）",
+    "group": "桌面",
+    "note": "系统 USB 调试已开启，可连接电脑 ADB",
+    "view": "usbDebug",
+    "owner": "launcher",
+    "usbDebugEnabled": true
   },
   {
     "id": "ota-checking",

@@ -1,43 +1,46 @@
-# NeoTalkie development
+# NeoTalkie 固件仓库开发规范
 
-## Scope and boundaries
+## 范围与边界
 
-This repository contains device software only. Do not add legacy platform servers, account data, cloud credentials, or recordings. Tests and demos must not contact external services. Hardware and billable voice checks are explicit operator actions, never automatic tests.
+本仓库仅包含设备端开源软件与开发工具，不包含任何平台后台、账号数据、云端密钥或用户录音。自动化测试与离线演示不得连接外部服务；真机硬件功能、蓝牙、真实模型与付费语音验收均由操作者明确触发，不纳入自动测试。
 
-| Directory | Responsibility |
+| 目录 | 职责 |
 | --- | --- |
-| `android/launcher/` | Independent `com.neotalkie.launcher` APK: HOME, device/network status, Android Settings root entry, foreground BLE validation and physically approved encrypted Wi-Fi setup, foreground BLE handoff and opt-in, screen-on BLE address discovery and bound-phone Wi-Fi management, signature-protected PTT handoff provider. |
-| `android/talk/` | Independent `com.neotalkie.talk` APK: capture, ASR/AI/TTS, short-term conversation, service diagnostics; cycles configured channels with the lower side key, owns voice and channel configuration, bounded text history, and the signature-protected companion provider. |
-| `android/audio-link/` | NeoTalkie Audio Link (音频互联), the optional mx_b5 Bluetooth speaker and headset APK. Enables the A2DP media sink and HFP hands-free role while visible. Reuses the shared volume strip for media and HFP speaker levels. Owns the HFP PTT audio gate. The pairing button requests a 120-second discoverable window and the system handles bonding. |
-| `android/lan-link/` | Voice over Lan (`com.neotalkie.lanlink`), standalone LAN bridge APK. Advertises `_neotalkie._tcp.` via mDNS while visible and awake; serves a local HTTP status page and RFC 6455 WebSocket gated by a 6-digit confirmation code; streams physical PTT/F7/F8 key events and PTT-only 16 kHz PCM audio to PC, and plays PC-sent PCM audio. |
-| `android/common/` | Compile-time Java UI, power, volume, navigation and PTT contract; no model calls or shared credentials. |
-| `tools/simulator/` | Pinned Design Studio distribution for all three apps, with a single-page design catalog, Android capture comparisons and the legacy simulator. Start the workbench with `npm start` in the standalone Design Studio package. Edit rendering there and export the verified release. |
-| `config/radio-ui/` | Single source for UI strings, layout, timing and regression scenarios. |
-| `android/scripts/` | Independent build, offline tests, dependency setup and explicit ADB actions. |
-| `tools/ui/` | UI contract generation, Java/JS parity, screenshot review and drift gates; Node dependencies belong to `tools/package.json`. |
-| `tools/scripts/` | Public-source checks; no device or service access. |
+| `android/launcher/` | 独立桌面 APK（`com.neotalkie.launcher`，显示名「NeoTalkie桌面」）：HOME 桌面、设备/网络状态页、Android 系统设置入口、前台 BLE 校验与物理授权加密 Wi-Fi 配网、亮屏 BLE 地址广播与已绑定手机局域网管理（`ManagementService`）、签名保护的 PTT 交接 Provider，以及基于 Device Owner 的 OTA 检查、校验与静默安装。 |
+| `android/talk/` | 独立对讲 APK（`com.neotalkie.talk`，显示名「喂喂有回音」）：PTT 采音、ASR/AI/TTS 对话链路、短期上下文与 `<topic>` 追问主题、下侧键（F8）轮换已配置频道、EXIT 从回答返回讲话页、按频道限制播报时长、本地最近 100 条文字记录与用量统计、语音服务诊断、签名保护的 Companion Provider。 |
+| `android/audio-link/` | 可选 mx_b5 蓝牙音频 APK（`com.neotalkie.hfpmic`，显示名「蓝牙耳机模式」，原 NeoTalkie Audio Link）：前台可见时启用 A2DP 媒体播放与 HFP 免提耳麦角色，复用共享底部音量条控制媒体与通话音量，拥有 HFP PTT 控麦门控；配对按钮触发 120 秒可发现窗口并由系统完成绑定。 |
+| `android/lan-link/` | 独立局域网语音按键桥接 APK（`com.neotalkie.lanlink`，显示名「Voice over Lan」）：仅亮屏且前台运行时通过 mDNS 广播 `_neotalkie._tcp.`，提供内置 HTTP 状态页与 6 位确认码保护的 RFC 6455 WebSocket，实时上报 PTT/F7/F8 按键事件与按住 PTT 采集的 16 kHz PCM 语音，并播报 PC 下发的 PCM 语音。 |
+| `android/common/` | 编译期共享的原生 Java 源码（UI 渲染、电源/亮屏控制、共享底部音量条、单列导航与 PTT 契约）；不包含模型调用或共享密钥。 |
+| `android/scripts/` | 纯 Python 构建、离线单测、依赖下载校验、OTA 清单生成（`release_manifest.py`）与显式 ADB 工具（`device.py` 支持 `doctor`/`install`/`home`/`status`/`device-owner`）。 |
+| `config/` | `config/radio-ui/` 为 UI 文案、布局、计时与回归场景的单一事实源；另含打包进对讲 APK 的默认提示词 `config/prompts/default.txt` 与公开示例配置 `config/device.example.json`。 |
+| `tools/simulator/` | 独立 Design Studio 导出的固定发行副本，覆盖全部 4 个手台应用的单页设计目录、Android 实图比对与旧版交互模拟器（`/lab`）。修改渲染逻辑请在独立仓库 `neo-talkie-design-studio` 中编辑并重新导出。 |
+| `tools/ui/` | UI 契约代码生成、Java/JS 一致性检查、视觉截图回归与漂移门禁；Node 依赖归属 `tools/package.json`。 |
+| `tools/scripts/` | 开源发布前敏感信息与公开源检查（`check-public.py`），不访问设备或外部服务。 |
 
-The root Makefile coordinates independent projects; the root has no npm package or Node dependencies. Android builds directly with Python/JDK/Android SDK, without Gradle or a Node runtime. Preserve ignored local signing keys/configuration when moving source directories.
+根目录 `Makefile` 协调各独立子工程，仓库根目录无 `package.json` 或 Node 依赖。Android 工程直接通过 Python + JDK 17 + Android SDK 构建，无 Gradle，构建 APK 不依赖 Node 运行时。调整源码目录时须保留被忽略的 `data/android/private/` 本地签名密钥与私有配置。
 
-Update this index and the relevant architecture documentation in the same change whenever modules, boundaries or interfaces change.
+每次调整模块、协议、依赖或目录边界时，须在同一次变更中同步更新本索引及对应架构文档。
 
-## Delivery
+## 交互与交付规范
 
-每个自研 APK 的前台窗口须将音量键交给 `android/common/` 的共享音量条。新增 Activity 或单独接收按键的应用内对话框时，须覆盖该窗口的按键分发和音量条显示。同一窗口内切换页面可沿用已有接入。见[手台音量键与音量条](docs/architecture.md#手台音量键与音量条)。
+- **共享底部音量条**：每个自研 APK 的前台窗口须将音量键交给 `android/common/` 的共享底部音量条。新增 Activity 或单独接收按键的应用内对话框时，须覆盖该窗口的按键分发和音量条显示；同一窗口内切换页面可沿用已有接入。见 [手台音量键与音量条](docs/architecture.md#手台音量键与音量条)。
+- **无触屏实体按键设计**：所有手台应用均按无触屏设备设计。首页、菜单、模式选择和应用内对话框的可操作项须单列纵向排列；上、下键逐项移动可见焦点，确定键执行当前项，返回键返回上级或退出。完整操作路径须仅靠实体按键走通，不得依赖触摸、左右键或横排按钮。
+- **机型适配隔离**：新增机型时，将厂商按键广播、屏幕参数与 ROM 差异集中在设备适配代码中；频道、模型配置、历史记录与手机通信协议沿用通用实现。
+- **UI 契约与视觉回归**：严禁直接手改生成的 UI 文件，须修改 `config/radio-ui/` 后运行 `make ui-generate` 重新生成。涉及 UI 改动时，依次执行 `make ui-visual` 导出并检查截图、`make ui-accept REASON="..."` 记录走查、`make ui-check` 通过漂移门禁。
+- **构建、测试与部署**：
+  - 环境准备：`make setup`、`make android-setup`、`make browser-setup`
+  - 构建与离线测试：`make build`（构建全部 4 个 APK，或 `python3 android/scripts/build.py <launcher|talk|audio-link|lan-link>` 单编）、`make test`（含 `android-test`、`ui-check`、`check-public`）
+  - 真机部署：`make install SERIAL=<SERIAL>`（安装全部 4 个 APK 并校验 Device Owner）或用明确序列号覆盖安装本次改动涉及的 APK；改动通过构建和测试后，默认保留本地签名覆盖安装到已连接的目标手台并打开应用供操作者测试，设备离线或目标不明确时说明部署状态。
 
-所有手台应用均按无触屏设备设计。首页、菜单、模式选择和应用内对话框的可操作项都须单列纵向排列。上、下键逐项移动可见焦点，确定键执行当前项，返回键返回上级或退出。完整操作路径须仅靠实体按键走通，不得依赖触摸、左右键或横排按钮。
+## 核心文档
 
-Do not edit generated UI files directly. Regenerate with `make ui-generate`. For UI changes, run `make ui-visual`, inspect screenshots, record review with `make ui-accept REASON="..."`, then pass `make ui-check`. Build both affected APKs.
-
-
-## Documentation
-
-- [Android build layout](android/README.md) / [Development tools](tools/README.md)
-- [Architecture and app boundaries](docs/architecture.md)
-- [Device configuration service, per-app forms and background Wi-Fi management design](docs/device-configuration.md)
-- [Fresh-device setup, SDK and ADB](docs/getting-started.md)
-- [Offline and physical acceptance](docs/verification.md)
-- [UI contract and review workflow](docs/radio-ui-contract.md)
-- [Simulator](docs/radio-simulator.md) / [scenario catalog](docs/radio-simulator-states.md)
-
-- [BLE protocol and physical acceptance](docs/ble-provisioning.md)
+- [Android 工程与各应用说明](android/README.md) / [电脑端开发工具](tools/README.md)
+- [系统架构与模块边界](docs/architecture.md)
+- [手台配置服务、按应用定制表单与后台管理设计](docs/device-configuration.md)
+- [BLE 配网与局域网管理协议](docs/ble-provisioning.md)
+- [OTA 静默更新与发布流水线](docs/ota.md)
+- [新设备启用、SDK 与 ADB 配置](docs/getting-started.md)
+- [离线验证与真机验收记录](docs/verification.md)
+- [UI 一致性契约与视觉走查流程](docs/radio-ui-contract.md)
+- [离线手台模拟器](docs/radio-simulator.md) / [命名场景目录](docs/radio-simulator-states.md)
+- [项目 Backlog](docs/backlog.md)

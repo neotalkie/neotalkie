@@ -154,6 +154,8 @@ export function createState(input = {}) {
     otaSize: typeof input.otaSize === "string" ? input.otaSize.slice(0, 24) : "2.4MB",
     otaStage: typeof input.otaStage === "string" ? input.otaStage.slice(0, 40) : "",
     otaDetail: typeof input.otaDetail === "string" ? input.otaDetail.slice(0, 40) : "",
+    usbDebugEnabled: input.usbDebugEnabled === true,
+    usbDebugPermError: input.usbDebugPermError === true,
     homeLabels:
       Array.isArray(input.homeLabels) && input.homeLabels.length
         ? input.homeLabels.slice(0, 8).map((v) => String(v).slice(0, 80))
@@ -490,6 +492,8 @@ export function act(state, action, now = 0, maxOffset = 0) {
       const picked = items[s.selected] || items[0];
       if (picked.id === "update")
         return { ...s, view: "ota", otaStatus: "checking", otaProgress: 0, otaInstalling: false };
+      if (picked.id === "usbDebug")
+        return { ...s, view: "usbDebug", usbDebugPermError: false };
       if (picked.id === "system")
         return { ...s, view: "device", page: 0 };
       if (s.owner === "launcher") return { ...s, view: "network", page: 0 };
@@ -511,6 +515,8 @@ export function act(state, action, now = 0, maxOffset = 0) {
         return { ...s, otaStatus: "checking", otaProgress: 0, otaInstalling: false };
       return s;
     }
+    if (s.view === "usbDebug")
+      return { ...s, usbDebugEnabled: !s.usbDebugEnabled, usbDebugPermError: false };
     if (s.view === "checks") return s;
     if (s.view === "home") {
       const active = (Array.isArray(s.homeApps) && s.homeApps[s.selected]) || {};
