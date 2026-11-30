@@ -1,6 +1,6 @@
 {
   "schema": "neotalkie-radio-ui-review/v1",
-  "reason": "保留频道配置兼容走查；顶部旋钮解除系统静音，复核音量条各档画面",
+  "reason": "Sync updated device illustration assets and README banner from design studio",
   "hashes": {
     "android/audio-link/AndroidManifest.xml": "3ba079ad047259684b2aba355a68f56941f62ce2da687bf605ca5e0c3e15d3ae",
     "android/audio-link/mx-b5-api/android/bluetooth/BluetoothHeadsetClient.java": "7e8a9ce53c9d7eb3ecf06ceb9d61bda267f16fbcab3a2c986bbdae779a4e69fe",
@@ -83,7 +83,7 @@
     "tools/simulator/pages.js": "381fd770fd7e467c9d064b27d56a75dc4114c9746352957e542fee38c74a29d2",
     "tools/simulator/render.js": "3167526ff9a656ae80248d25f7e39423e8ebfd03fb37a5f78d1e96998256e18a",
     "tools/simulator/server.mjs": "afc6482da9fbfab64247a89e620102bcf1113e6ce932f6462884285b41162cf1",
-    "tools/simulator/studio-release.json": "11ada0aeec4f132179709fe2ef182e227c17d50c468e317e7ccca10e25d47d7a",
+    "tools/simulator/studio-release.json": "f47a9d02407d450130053a649d6caf97560b42879053a9f02c8b5f3668969067",
     "tools/simulator/studio/catalog.js": "a8c59e226bf895f4732cfb102a95eb28f150ba77f22600babe29d95efa69939b",
     "tools/simulator/studio/index.html": "85ab407b4d0661ef370073e211e471eaace8261669186457ebd20e8cff8a5c0a",
     "tools/simulator/studio/studio.css": "b7b4eff0f5831edfe56be5b4fffbbedd96d9bb13dae2b4a4683e664a1e37d43b",
