@@ -43,17 +43,13 @@
 
 点亮屏幕，就能在桌面顶栏一眼看到**当前时间、电池电量/充电状态与 Wi-Fi 信号**；主菜单直达**网络及应用配网、AI 对讲、蓝牙耳机模式、Voice over Lan、设备与网络状态、软件更新及系统设置**，在任意界面按住侧面 PTT 键还能直接唤醒对讲。
 
-| 首页：网络及应用配置 | 首页：设备状态与更新 | 状态菜单与 USB 调试 | 旋钮呼出像素音量条 |
-| :---: | :---: | :---: | :---: |
-| <img src="docs/assets/screens/home-ble.png" width="185" alt="桌面首页：网络及应用配置" /> | <img src="docs/assets/screens/home-device.png" width="185" alt="桌面首页：设备状态" /> | <img src="docs/assets/screens/launcher-settings.png" width="185" alt="设备状态与系统菜单" /> | <img src="docs/assets/screens/volume.png" width="185" alt="物理旋钮像素音量条" /> |
+![NeoTalkie 桌面界面总览](docs/assets/screens/strip-launcher.png)
 
 ### 2. 喂喂有回音：AI 语音对讲
 
 🎙️ **[喂喂有回音（AI 对讲）](android/talk/)** — 本项目最核心的主力功能。**接入火山大模型**，完整还原用传统对讲机和 AI 实时语音对讲的体验：按住侧面 PTT 说话、松手即听回答。支持**多频道切换**（按一下下侧键即可轮换频道），并可在**微信小程序上为不同频道配置预设的人物人设、提示词与多种音色**，同时支持上下文追问与播报时长控制。
 
-| 桌面入口：喂喂有回音 | 按住 PTT 说话收音 | 下侧键轮换频道与人设 | 大字回答展示（可翻行） |
-| :---: | :---: | :---: | :---: |
-| <img src="docs/assets/screens/home-talk.png" width="185" alt="桌面入口：喂喂有回音" /> | <img src="docs/assets/screens/talk-listening.png" width="185" alt="按住 PTT 正在听" /> | <img src="docs/assets/screens/talk-channel.png" width="185" alt="自定义频道切换" /> | <img src="docs/assets/screens/talk-answer.png" width="185" alt="大字回答展示" /> |
+![喂喂有回音 AI 语音对讲界面](docs/assets/screens/strip-talk.png)
 
 ### 3. 两个趣味扩展模式：体验折腾与开源无限可能
 
@@ -62,15 +58,11 @@
 - 🎧 **[蓝牙耳机模式](android/audio-link/)** — 把对讲机变成一个蓝牙耳机，串联起它的扬声器外放与耳麦传音功能：手机或电脑连上就能播放音频，按住 PTT 传音、松手静音。
 - 🌐 **[Voice over Lan](android/lan-link/)** — 把对讲机上所有的实体按键状态和双向语音音频暴露在局域网上，供 PC 端直接订阅与控制。如果你暂时不想折腾设备端代码，直接用电脑接收订阅就能快速玩出各种花样。
 
-| 桌面：蓝牙耳机模式 | 蓝牙耳机：按 PTT 传音 | 桌面：Voice over Lan | 局域网地址与 6 位确认码 |
-| :---: | :---: | :---: | :---: |
-| <img src="docs/assets/screens/home-audio.png" width="185" alt="桌面入口：蓝牙耳机模式" /> | <img src="docs/assets/screens/audio-talking.png" width="185" alt="蓝牙耳机模式正在传音" /> | <img src="docs/assets/screens/home-lan.png" width="185" alt="桌面入口：Voice over Lan" /> | <img src="docs/assets/screens/lan-waiting.png" width="185" alt="Voice over Lan 等待 PC 连接" /> |
+![蓝牙耳机模式与 Voice over Lan 界面](docs/assets/screens/strip-extensions.png)
 
 ### 4. 适配 160×128 小屏的设计体系与工作台
 
-| Design Studio：185 个页面基准与真机比对 | 交互模拟器：1:1 手台按键与像素预览 |
-| :---: | :---: |
-| <img src="docs/assets/screens/design-studio.png" width="400" alt="NeoTalkie Design Studio 手台设计工作台" /> | <img src="docs/assets/screens/simulator-device.png" width="400" alt="NeoTalkie 手台交互模拟器" /> |
+![NeoTalkie Design Studio 与交互模拟器](docs/assets/screens/strip-studio.png)
 
 <!-- TODO: 如有需要，可在此补充像素风设计规范组件拆解总览图 -->
 
@@ -88,9 +80,7 @@
 - **BLE 物理授权配网 + 亮屏局域网管理**：在手台打开「手机配置」，用配套的微信小程序通过 BLE 扫码核对确认码并按 `MENU` 物理授权，即可加密下发 Wi-Fi 与模型配置；开启后台管理后亮屏经同一 Wi-Fi 自动重连，随时修改频道与查看近 100 条记录。出于安全与运营考量小程序源码暂不开放，但设备端已公开全部 [BLE 与局域网协议](docs/ble-provisioning.md) 及 [配置服务约定](docs/device-configuration.md)，也可用 `android/scripts/provision.py`（ADB）或自建上位机替代。
 - **自带 Key 直连云厂商（BYOK）**：手台内 ASR / LLM / TTS 全部直连你配置的第三方云厂商，**无中间商转发**——消除中转耗时（Every second matters）、密钥与对话只留本地、按官方定价透明计费。配置时选择接入模式并填写 API Key 与模型 ID；按量接入需同时授权方舟和豆包语音的 IAM API Key。<!-- TODO: 替换为《3 分钟在火山引擎开通你所必要的这些 Key》文档链接 -->
 
-| 打开「手机配置」等待连接 | 核对确认码并按 MENU 授权 | Wi-Fi 配网成功 |
-| :---: | :---: | :---: |
-| <img src="docs/assets/screens/ble-ready.png" width="200" alt="等待手机 BLE 连接" /> | <img src="docs/assets/screens/wifi-pair.png" width="200" alt="核对确认码物理授权" /> | <img src="docs/assets/screens/wifi-success.png" width="200" alt="Wi-Fi 连接成功" /> |
+![无线配网与后台管理界面](docs/assets/screens/strip-provisioning.png)
 
 ---
 
