@@ -14,7 +14,7 @@
 
 > An open-source, pixel-styled device software suite that turns an off-the-shelf Android walkie-talkie into a genuinely fun, voice-first hackable AI hardware platform.
 
-[为什么做](#为什么做-neotalkie) · [演示](#演示demo) · [仓库里有什么](#仓库里有什么) · [硬件与购买](#硬件平台与购买渠道) · [快速启动](#快速启动) · [维护与合作](#维护与开源说明)
+[为什么做](#为什么做-neotalkie) · [仓库里有什么](#仓库里有什么) · [硬件与购买](#硬件平台与购买渠道) · [快速启动](#快速启动) · [维护与合作](#维护与开源说明)
 
 ---
 
@@ -31,61 +31,72 @@
 
 ---
 
-## 演示（Demo）
-
-> 🎬 **演示视频即将上线**：以下位置预留给实机录制的 Demo 视频与动图，直观展示这台不到 300 元的安卓手台都能怎么玩。
-
-| 玩法场景 | 演示内容 | 演示视频 / 预览 |
-| --- | --- | --- |
-| **像素风桌面与实体交互** | 160×128 纯像素风桌面、上下键单列导航、物理音量旋钮与底部像素音量条 | _待补充（视频链接）_ |
-| **PTT 一键 AI 语音对讲** | 按住侧面 PTT 唤醒对讲（ASR → LLM → TTS）、下侧键轮换频道、上下文追问与退出控制 | _待补充（视频链接）_ |
-| **手机 BLE 配网与后台管理** | 手台「手机配置」BLE 物理授权加密配网、亮屏局域网自动重连、修改模型/频道与查看记录 | _待补充（视频链接）_ |
-| **蓝牙耳机模式（Audio Link）** | 变身手机/电脑蓝牙音箱与蓝牙耳麦，按住 PTT 传音、松手静音 | _待补充（视频链接）_ |
-| **Voice over Lan** | 局域网 mDNS 发现 + 6 位确认码直连 PC，实时上报 PTT/上下键与双向 PCM 语音 | _待补充（视频链接）_ |
-
-<!-- TODO: 在上方表格或下方直接嵌入 GitHub 视频链接 / Bilibili / YouTube 演示链接 -->
-
----
-
 ## 仓库里有什么
 
-原厂安卓手台虽然性价比高，但裸机做 AI 硬件开发有不少现实短板：**160×128 无触屏小屏很难盲调界面、输 Wi-Fi 密码和 API Key 极其痛苦、Android 5.1.1 厂商 ROM 按键/蓝牙坑多、传统 Gradle 工程又重又慢**。
+原厂安卓手台虽然硬件底座扎实，但直接拿来体验或做 AI 硬件开发有不少现实短板：**160×128 无触屏小屏很难看清和操作、原厂系统界面粗糙且不适配语音交互、在设备端输 Wi-Fi 密码和 API Key 极其痛苦**。
 
-为了补齐这些短板、改善开发体验，同时也给大家提供开箱可玩的完整示范，本仓库（[`neotalkie`](https://github.com/neotalkie/neotalkie)，纯设备端开源软件，不含平台后台与云端密钥）一次性提供了以下 **3 个核心部分**：
+为此，**我们重写了整套上层应用系统**，并在本仓库（[`neotalkie`](https://github.com/neotalkie/neotalkie)，纯设备端开源软件，不含平台后台与云端密钥）中为你提供以下核心部分：
 
-### 1. 4 个 Demo 应用与轻量开发底座
+### 1. NeoTalkie 桌面
 
-- 🏠 **[NeoTalkie 桌面](android/launcher/)**（`com.neotalkie.launcher`）— 像素风 HOME 桌面与设备状态页，负责 BLE 配网、亮屏局域网管理及签名保护的跨应用 PTT 交接（不持语音密钥、不申请麦克风）。
-- 🎙️ **[喂喂有回音（AI 对讲）](android/talk/)**（`com.neotalkie.talk`）— 主力 Demo：按住 PTT 唤醒语音对讲（ASR → LLM → TTS），支持 `F8` 轮换频道、上下文追问主题、播报时长限制与本地最近 100 条记录。
-- 🎧 **[蓝牙耳机模式](android/audio-link/)**（`com.neotalkie.hfpmic`）— `mx_b5` 专用可选 Demo：变身蓝牙音箱（A2DP）与 PTT 传音耳麦（HFP），退出自动恢复原蓝牙角色。
-- 🌐 **[Voice over Lan](android/lan-link/)**（`com.neotalkie.lanlink`）— 局域网桥接 Demo：亮屏前台 mDNS 广播，凭 6 位确认码与 PC 建立 WebSocket，实时上报按键事件与双向 PCM 语音。
-- 🧩 **[共享交互底座与无 Gradle 工具链](android/common/)**（[`android/scripts/`](android/scripts/) · [`docs/`](docs/architecture.md)）— 在 `android/common/` 沉淀无触屏单列导航、公共底部音量条与 PTT 状态机；采用纯 Python + JDK 17 直接编译出包与 ADB 一键装机（**不依赖 Gradle 或 Node**），并在 `docs/` 中记录完整硬件踩坑与协议，方便你或 AI 编程助手直接二开。
+🏠 **[NeoTalkie 桌面](android/launcher/)** — 专为小屏重写的像素风 HOME 桌面，全面适配手台上的实体按键（上下键切换菜单、MENU 确认、EXIT 返回、转动顶部旋钮呼出底部像素音量条）。
 
-### 2. 一套适配 160×128 小屏的设计体系与工作台
+点亮屏幕，就能在桌面顶栏一眼看到**当前时间、电池电量/充电状态与 Wi-Fi 信号**；主菜单直达**网络及应用配网、AI 对讲、蓝牙耳机模式、Voice over Lan、设备与网络状态、软件更新及系统设置**，在任意界面按住侧面 PTT 键还能直接唤醒对讲。
 
-针对小屏开发每次微调都要反复打包刷机的痛点，仓库内置了完整的像素风设计体系与电脑端工具：
+| 首页：网络及应用配置 | 首页：设备状态与更新 | 状态菜单与 USB 调试 | 旋钮呼出像素音量条 |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/assets/screens/home-ble.png" width="185" alt="桌面首页：网络及应用配置" /> | <img src="docs/assets/screens/home-device.png" width="185" alt="桌面首页：设备状态" /> | <img src="docs/assets/screens/launcher-settings.png" width="185" alt="设备状态与系统菜单" /> | <img src="docs/assets/screens/volume.png" width="185" alt="物理旋钮像素音量条" /> |
 
-- **Design Studio 与交互模拟器**：[`tools/simulator/`](tools/simulator/README.md) 无需连真机或配密钥，即可在浏览器走查全部页面基准稿、导入 Android 真机截图做**并排与叠加比对**，并用带机身的交互模拟器演练按键/旋钮/PTT 交互。
-- **UI 单一事实源与视觉门禁**：像素图形、布局、文案与 185 个命名场景定义在 `config/radio-ui/`，通过 `make ui-generate` 同步生成 Java/JS 代码，并用 `make ui-visual` / `make ui-check` 自动截图比对差异，确认满意再刷机（见 [UI 一致性契约](docs/radio-ui-contract.md) 与 [手台界面模拟器](docs/radio-simulator.md)）。
+### 2. 喂喂有回音：AI 语音对讲
 
-> 🖼️ **设计组件与理念总览图（占位）**
->
-> _待补充：后续将在此展示 NeoTalkie 的像素风设计组件、160×128 屏幕网格规范以及 Design Studio 走查界面截图。_
+🎙️ **[喂喂有回音（AI 对讲）](android/talk/)** — 本项目最核心的主力功能。**接入火山大模型**，完整还原用传统对讲机和 AI 实时语音对讲的体验：按住侧面 PTT 说话、松手即听回答。支持**多频道切换**（按一下下侧键即可轮换频道），并可在**微信小程序上为不同频道配置预设的人物人设、提示词与多种音色**，同时支持上下文追问与播报时长控制。
 
-<!-- TODO: 替换为设计资源包 / Design Studio 组件与理念展示图 -->
+| 桌面入口：喂喂有回音 | 按住 PTT 说话收音 | 下侧键轮换频道与人设 | 大字回答展示（可翻行） |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/assets/screens/home-talk.png" width="185" alt="桌面入口：喂喂有回音" /> | <img src="docs/assets/screens/talk-listening.png" width="185" alt="按住 PTT 正在听" /> | <img src="docs/assets/screens/talk-channel.png" width="185" alt="自定义频道切换" /> | <img src="docs/assets/screens/talk-answer.png" width="185" alt="大字回答展示" /> |
 
-### 3. 一套无线配网与直连云端（BYOK）体验
+### 3. 两个趣味扩展模式：体验折腾与开源无限可能
+
+除了核心的 AI 对讲外，我们还顺手做了两个偏次要的小扩展模式。实话实说，它们主要是**供大家体验、折腾着玩的「彩蛋玩法」**，也是为了直观展示这台不到 300 元的开源安卓硬件究竟有多少可自定义的空间：
+
+- 🎧 **[蓝牙耳机模式](android/audio-link/)** — 把对讲机变成一个蓝牙耳机，串联起它的扬声器外放与耳麦传音功能：手机或电脑连上就能播放音频，按住 PTT 传音、松手静音。
+- 🌐 **[Voice over Lan](android/lan-link/)** — 把对讲机上所有的实体按键状态和双向语音音频暴露在局域网上，供 PC 端直接订阅与控制。如果你暂时不想折腾设备端代码，直接用电脑接收订阅就能快速玩出各种花样。
+
+| 桌面：蓝牙耳机模式 | 蓝牙耳机：按 PTT 传音 | 桌面：Voice over Lan | 局域网地址与 6 位确认码 |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/assets/screens/home-audio.png" width="185" alt="桌面入口：蓝牙耳机模式" /> | <img src="docs/assets/screens/audio-talking.png" width="185" alt="蓝牙耳机模式正在传音" /> | <img src="docs/assets/screens/home-lan.png" width="185" alt="桌面入口：Voice over Lan" /> | <img src="docs/assets/screens/lan-waiting.png" width="185" alt="Voice over Lan 等待 PC 连接" /> |
+
+### 4. 适配 160×128 小屏的设计体系与工作台
+
+| Design Studio：185 个页面基准与真机比对 | 交互模拟器：1:1 手台按键与像素预览 |
+| :---: | :---: |
+| <img src="docs/assets/screens/design-studio.png" width="400" alt="NeoTalkie Design Studio 手台设计工作台" /> | <img src="docs/assets/screens/simulator-device.png" width="400" alt="NeoTalkie 手台交互模拟器" /> |
+
+<!-- TODO: 如有需要，可在此补充像素风设计规范组件拆解总览图 -->
+
+为了适配这块 `160×128`、无触屏的微型屏幕，我们**重新设计了一套像素风格的 UI 体系**：
+
+- **像素栅格与高对比度**：常规手机 UI 缩小到 `160×128` 上只会糊成一团。我们所有图标、状态符号与点阵文字都按屏幕像素网格逐点绘制，确保黑底白字对比度高、一眼看清状态。
+- **单列减法交互**：彻底放弃复杂排版和横排按钮，每屏只保留当下最核心的信息与单列可选项，仅靠上/下/确认/返回四颗实体键就能闭眼操作到底。
+
+配套在仓库中的工具也很轻量：我们内置了电脑端浏览器交互模拟器与设计走查工作台（[`tools/simulator/`](tools/simulator/README.md)），以及统一管理界面与 185 个页面状态的 UI 契约（`config/radio-ui/`），改完 UI 可以在电脑上先看准效果再上机（详情见 [UI 一致性契约](docs/radio-ui-contract.md) 与 [手台界面模拟器](docs/radio-simulator.md)）。
+
+### 5. 无线配网与直连云端（BYOK）体验
 
 针对无触屏设备无法直接输密码、填长密钥的问题，同时为了压低语音对话延迟，仓库打通了从配网到对话的完整链路：
 
 - **BLE 物理授权配网 + 亮屏局域网管理**：在手台打开「手机配置」，用配套的微信小程序通过 BLE 扫码核对确认码并按 `MENU` 物理授权，即可加密下发 Wi-Fi 与模型配置；开启后台管理后亮屏经同一 Wi-Fi 自动重连，随时修改频道与查看近 100 条记录。出于安全与运营考量小程序源码暂不开放，但设备端已公开全部 [BLE 与局域网协议](docs/ble-provisioning.md) 及 [配置服务约定](docs/device-configuration.md)，也可用 `android/scripts/provision.py`（ADB）或自建上位机替代。
 - **自带 Key 直连云厂商（BYOK）**：手台内 ASR / LLM / TTS 全部直连你配置的第三方云厂商，**无中间商转发**——消除中转耗时（Every second matters）、密钥与对话只留本地、按官方定价透明计费。配置时选择接入模式并填写 API Key 与模型 ID；按量接入需同时授权方舟和豆包语音的 IAM API Key。<!-- TODO: 替换为《3 分钟在火山引擎开通你所必要的这些 Key》文档链接 -->
 
+| 打开「手机配置」等待连接 | 核对确认码并按 MENU 授权 | Wi-Fi 配网成功 |
+| :---: | :---: | :---: |
+| <img src="docs/assets/screens/ble-ready.png" width="200" alt="等待手机 BLE 连接" /> | <img src="docs/assets/screens/wifi-pair.png" width="200" alt="核对确认码物理授权" /> | <img src="docs/assets/screens/wifi-success.png" width="200" alt="Wi-Fi 连接成功" /> |
+
 ---
 
 ## 硬件平台与购买渠道
 
-NeoTalkie 目前在 **`mx_b5`** 平台完成开发与真机验收；其他同类安卓手台也欢迎自行适配，核心玩法、频道与通信协议均可复用，通常只需核对实体按键键值、PTT 厂商广播与系统权限差异。
+目前我们**只适配了一台机器：`mx_b5`**（其他同类安卓手台也欢迎自行参考适配，通常只需核对实体按键键值、PTT 厂商广播与系统权限差异）。
 
 ### `mx_b5` 硬件规格概览
 
@@ -96,17 +107,19 @@ NeoTalkie 目前在 **`mx_b5`** 平台完成开发与真机验收；其他同类
 
 <!-- TODO: 补充 RAM / ROM / 电池容量等具体规格 -->
 
-### 购买渠道与代刷说明
+### 推荐厂家与购买渠道
 
-可选购买渠道：
+**强烈建议大家直接选择已经预刷了 NeoTalkie 固件的推荐厂家购买**，省去自己搭建编译环境与首次刷机的门槛，拿到机器开机配网就能直接体验：
 
-- **淘宝**：_链接待补充_
-- **闲鱼**：_链接待补充_
-- **1688**：_链接待补充_
+- **推荐厂家一（_厂家名称待补充_）**：
+  - 淘宝：_链接待补充_
+  - 1688 / 闲鱼：_链接待补充_
+- **推荐厂家二（_厂家名称待补充_）**：
+  - 购买链接：_链接待补充_
 
-> 下单时可备注让卖家**预刷 NeoTalkie 固件**，到手配网即用。本项目不生产或销售硬件，硬件质量、合规认证与售后由对应商家负责；预刷固件不含任何 AI 对话额度，需自行配置第三方云服务 API Key。
+<!-- TODO: 补充推荐厂家名称及具体购买链接 -->
 
-<!-- TODO: 补充具体购买链接与硬件厂商介绍 -->
+> **重要免责声明**：NeoTalkie 为纯开源软件项目，本项目**不生产、不销售任何硬件设备，也不负责任何硬件售后**。硬件本身的质量、合规认证、固件预刷履约以及**一切售后服务请全部直接联系对应厂家或销售商家处理**；预刷固件不含任何 AI 对话额度，到手后需自行配置第三方云服务 API Key。
 
 ---
 
