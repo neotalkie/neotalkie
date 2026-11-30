@@ -14,7 +14,7 @@
 
 > An open-source, pixel-styled device software suite that turns an off-the-shelf Android walkie-talkie into a genuinely fun, voice-first hackable AI hardware platform.
 
-[为什么做](#为什么做-neotalkie) · [演示](#演示demo) · [硬件与购买](#硬件与购买渠道) · [项目与架构](#项目内容与架构) · [快速启动](#快速启动) · [维护与合作](#维护与开源说明)
+[为什么做](#为什么做-neotalkie) · [演示](#演示demo) · [仓库里有什么](#仓库里有什么) · [硬件与购买](#硬件平台与购买渠道) · [快速启动](#快速启动) · [维护与合作](#维护与开源说明)
 
 ---
 
@@ -22,23 +22,12 @@
 
 **安卓对讲机，可能是眼下最被低估的智能硬件底座。**
 
-这台不到 300 元人民币的机器，自带一整套扎实的能力：
+做语音 AI 硬件，最耗精力的往往不是模型和交互本身，而是画板子、3D 打印、选扬声器和做续航。而一台不到 300 元人民币的公网安卓对讲机，本身就是几十年对讲场景验证过的成熟整机：
 
-- **技术规格**：
-  - Android 5.1.1，高通 MSM8909 四核处理器；
-  - 160×128 横屏，无触屏，纯实体按键；
-  - Wi-Fi（2.4GHz）、经典蓝牙 + BLE；
-  - 内置麦克风与大功率扬声器；
-  - USB ADB 调试，可直接安装 APK；
-  - 内存 / 存储 / 电池容量：_待补充_。
-- **硬件设计**：
-  - 侧面大 PTT 键、上下侧键、MENU / EXIT、顶部音量旋钮，单手即可盲操；
-  - 专为人声外放调校的声学腔体；
-  - 扎实的机身与长续航电池。
+- **买来就是完整的语音交互形态**：**不用 3D 打印，不用选开发板，不用焊接**。配备 160×128 无触屏点阵屏、侧面大 PTT 键 / 上下侧键 / MENU / EXIT 与顶部物理音量旋钮（单手即可盲操），内置麦克风、专为人声外放调校的大功率扬声器，以及长续航电池（_待核实_ mAh）。
+- **基于 Android，二开与魔改门槛极低**：搭载 Android 5.1.1（高通 MSM8909 四核，RAM _待核实_ / ROM _待核实_），支持 2.4GHz Wi-Fi、经典蓝牙与 BLE，插上 USB 就能 ADB 调试并直接安装 APK——会写原生 Android 就能改，把仓库交给 AI 编程助手（Claude Code / Codex / Cursor）更能直接带你上手改造。
 
-这是几十年对讲场景验证过的语音交互形态。**不用 3D 打印，不用选开发板，不用焊接**，买回来就是一台成熟整机。又因为一切都基于 Android 架构，**上手成本可以很低**：插上 USB 就能 ADB 调试，会写原生 Android 就能改，让 AI 助手帮你改也行。**而这一切的成本，只有不到 300 元人民币。**
-
-<!-- TODO: 补充内存 / 存储 / 电池容量等具体规格 -->
+<!-- TODO: 核实并补充 RAM / ROM / 电池容量具体参数 -->
 
 ---
 
@@ -58,9 +47,56 @@
 
 ---
 
-## 硬件与购买渠道
+## 仓库里有什么
 
-NeoTalkie 目前在 **`mx_b5`** 平台（Android 5.1.1 / MSM8909，160×128 无触屏 + 实体按键）完成开发与真机验收；其他同类安卓手台也欢迎自行适配，通常只需核对按键键值、PTT 厂商广播与系统权限差异。
+原厂安卓手台虽然性价比高，但裸机做 AI 硬件开发有不少现实短板：**160×128 无触屏小屏很难盲调界面、输 Wi-Fi 密码和 API Key 极其痛苦、Android 5.1.1 厂商 ROM 按键/蓝牙坑多、传统 Gradle 工程又重又慢**。
+
+为了补齐这些短板、改善开发体验，同时也给大家提供开箱可玩的完整示范，本仓库（[`neotalkie`](https://github.com/neotalkie/neotalkie)，纯设备端开源软件，不含平台后台与云端密钥）一次性提供了以下 **3 个核心部分**：
+
+### 1. 4 个 Demo 应用与轻量开发底座
+
+- 🏠 **[NeoTalkie 桌面](android/launcher/)**（`com.neotalkie.launcher`）— 像素风 HOME 桌面与设备状态页，负责 BLE 配网、亮屏局域网管理及签名保护的跨应用 PTT 交接（不持语音密钥、不申请麦克风）。
+- 🎙️ **[喂喂有回音（AI 对讲）](android/talk/)**（`com.neotalkie.talk`）— 主力 Demo：按住 PTT 唤醒语音对讲（ASR → LLM → TTS），支持 `F8` 轮换频道、上下文追问主题、播报时长限制与本地最近 100 条记录。
+- 🎧 **[蓝牙耳机模式](android/audio-link/)**（`com.neotalkie.hfpmic`）— `mx_b5` 专用可选 Demo：变身蓝牙音箱（A2DP）与 PTT 传音耳麦（HFP），退出自动恢复原蓝牙角色。
+- 🌐 **[Voice over Lan](android/lan-link/)**（`com.neotalkie.lanlink`）— 局域网桥接 Demo：亮屏前台 mDNS 广播，凭 6 位确认码与 PC 建立 WebSocket，实时上报按键事件与双向 PCM 语音。
+- 🧩 **[共享交互底座与无 Gradle 工具链](android/common/)**（[`android/scripts/`](android/scripts/) · [`docs/`](docs/architecture.md)）— 在 `android/common/` 沉淀无触屏单列导航、公共底部音量条与 PTT 状态机；采用纯 Python + JDK 17 直接编译出包与 ADB 一键装机（**不依赖 Gradle 或 Node**），并在 `docs/` 中记录完整硬件踩坑与协议，方便你或 AI 编程助手直接二开。
+
+### 2. 一套适配 160×128 小屏的设计体系与工作台
+
+针对小屏开发每次微调都要反复打包刷机的痛点，仓库内置了完整的像素风设计体系与电脑端工具：
+
+- **Design Studio 与交互模拟器**：[`tools/simulator/`](tools/simulator/README.md) 无需连真机或配密钥，即可在浏览器走查全部页面基准稿、导入 Android 真机截图做**并排与叠加比对**，并用带机身的交互模拟器演练按键/旋钮/PTT 交互。
+- **UI 单一事实源与视觉门禁**：像素图形、布局、文案与 185 个命名场景定义在 `config/radio-ui/`，通过 `make ui-generate` 同步生成 Java/JS 代码，并用 `make ui-visual` / `make ui-check` 自动截图比对差异，确认满意再刷机（见 [UI 一致性契约](docs/radio-ui-contract.md) 与 [手台界面模拟器](docs/radio-simulator.md)）。
+
+> 🖼️ **设计组件与理念总览图（占位）**
+>
+> _待补充：后续将在此展示 NeoTalkie 的像素风设计组件、160×128 屏幕网格规范以及 Design Studio 走查界面截图。_
+
+<!-- TODO: 替换为设计资源包 / Design Studio 组件与理念展示图 -->
+
+### 3. 一套无线配网与直连云端（BYOK）体验
+
+针对无触屏设备无法直接输密码、填长密钥的问题，同时为了压低语音对话延迟，仓库打通了从配网到对话的完整链路：
+
+- **BLE 物理授权配网 + 亮屏局域网管理**：在手台打开「手机配置」，用配套的微信小程序通过 BLE 扫码核对确认码并按 `MENU` 物理授权，即可加密下发 Wi-Fi 与模型配置；开启后台管理后亮屏经同一 Wi-Fi 自动重连，随时修改频道与查看近 100 条记录。出于安全与运营考量小程序源码暂不开放，但设备端已公开全部 [BLE 与局域网协议](docs/ble-provisioning.md) 及 [配置服务约定](docs/device-configuration.md)，也可用 `android/scripts/provision.py`（ADB）或自建上位机替代。
+- **自带 Key 直连云厂商（BYOK）**：手台内 ASR / LLM / TTS 全部直连你配置的第三方云厂商，**无中间商转发**——消除中转耗时（Every second matters）、密钥与对话只留本地、按官方定价透明计费。配置时选择接入模式并填写 API Key 与模型 ID；按量接入需同时授权方舟和豆包语音的 IAM API Key。<!-- TODO: 替换为《3 分钟在火山引擎开通你所必要的这些 Key》文档链接 -->
+
+---
+
+## 硬件平台与购买渠道
+
+NeoTalkie 目前在 **`mx_b5`** 平台完成开发与真机验收；其他同类安卓手台也欢迎自行适配，核心玩法、频道与通信协议均可复用，通常只需核对实体按键键值、PTT 厂商广播与系统权限差异。
+
+### `mx_b5` 硬件规格概览
+
+- **系统与芯片**：Android 5.1.1，高通 MSM8909 四核处理器，RAM _待核实_ / ROM _待核实_
+- **屏幕与交互**：160×128 横屏，**无触屏**，纯实体按键（侧面大 PTT 键、上下侧键、MENU / EXIT、顶部音量旋钮）
+- **连接与音频**：Wi-Fi（2.4GHz）、经典蓝牙 + BLE、内置麦克风与专为人声外放调校的大功率扬声器
+- **调试与续航**：USB ADB 调试（可直接安装 APK）；电池容量：_待核实_
+
+<!-- TODO: 补充 RAM / ROM / 电池容量等具体规格 -->
+
+### 购买渠道与代刷说明
 
 可选购买渠道：
 
@@ -71,101 +107,6 @@ NeoTalkie 目前在 **`mx_b5`** 平台（Android 5.1.1 / MSM8909，160×128 无�
 > 下单时可备注让卖家**预刷 NeoTalkie 固件**，到手配网即用。本项目不生产或销售硬件，硬件质量、合规认证与售后由对应商家负责；预刷固件不含任何 AI 对话额度，需自行配置第三方云服务 API Key。
 
 <!-- TODO: 补充具体购买链接与硬件厂商介绍 -->
-
----
-
-## 项目内容与架构
-
-本仓库（[`neotalkie`](https://github.com/neotalkie/neotalkie)）是**纯设备端开源软件与开发工具仓库**，不包含任何平台后台、云端部署、账号数据库、私有密钥或用户录音。语音识别、大模型与语音合成均由你自行配置外部服务 API。
-
-为了让更多开发者更快地体验 NeoTalkie，我把这个项目开源了。仓库里提供：
-
-- **4 个开箱即用的 APK**：像素风桌面、AI 语音对讲、蓝牙耳机模式、Voice over Lan；
-- **便捷的配网与管理**：BLE 配网、局域网后台管理，以及微信小程序助手；
-- **设计与开发工具**：设计资源包、Design Studio（手台设计工作台）、离线模拟器；
-- **完整文档**：架构、协议、新设备适配与真机验收记录。
-
-### 四个可安装的 Android 应用（APK）
-
-四个应用均基于原生 Java + Android SDK 编写，共用同一份本地签名，进程与私有数据完全隔离：
-
-| 应用 | 目录 | Android 包名 | 职责与核心能力 |
-| --- | --- | --- | --- |
-| **NeoTalkie 桌面** | [`android/launcher/`](android/launcher/) | `com.neotalkie.launcher` | 自定义像素风 HOME 桌面、应用入口、设备/网络状态页、Android 系统设置入口；负责前台 BLE 物理授权配网、亮屏 BLE 地址广播与局域网加密后台管理（`ManagementService`），以及签名保护的跨应用 PTT 交接。**不持有语音密钥，也不申请麦克风权限。** |
-| **喂喂有回音（NeoTalkie 对讲）** | [`android/talk/`](android/talk/) | `com.neotalkie.talk` | 核心 AI 语音对讲应用。支持实体 PTT 唤醒采音、ASR → AI → TTS 完整链路、多频道配置与下侧键（`F8`）快速轮换、短期上下文与每轮 `<topic>` 追问主题、按频道限制播报时长（30/60/120 秒）、本地最近 100 条文字记录与用量统计，以及语音服务连通诊断。 |
-| **蓝牙耳机模式（原 Audio Link）** | [`android/audio-link/`](android/audio-link/) | `com.neotalkie.hfpmic` | **可选包（mx_b5 专用）**。仅提供蓝牙音箱（A2DP 媒体播放）与蓝牙耳麦（HFP 免提通话/麦克风）两种功能：手机或电脑连上即可播放音乐，按住 PTT 传音、松手静音，媒体与通话共用底部音量条；离开应用自动关闭并恢复原蓝牙角色。 |
-| **Voice over Lan** | [`android/lan-link/`](android/lan-link/) | `com.neotalkie.lanlink` | **独立局域网桥接包**。仅在手台亮屏且前台运行时通过 mDNS 暴露 `_neotalkie._tcp.` 服务，提供内置 HTTP 状态页与 WebSocket 接口，凭 6 位确认码直连后实时上报 PTT / 上下键事件与按住 PTT 采集的 PCM 语音，并支持 PC 下发语音播报。 |
-
-### 共享代码、配置与仓库结构
-
-| 目录 | 职责说明 |
-| --- | --- |
-| [`android/common/`](android/common/) | 编译期共享的原生 Java 源码（像素风 UI 渲染、公共底部音量条 `VolumeStrip`、息屏/唤醒控制、单列导航与 PTT 状态机）。不是独立 APK，也不存配置或密钥。 |
-| [`android/scripts/`](android/scripts/) | 纯 Python 构建、离线单测、依赖下载（SHA-256 校验）、ADB 安装/状态检测与配网脚本。**无 Gradle，构建 APK 不依赖 Node 运行时。** |
-| `config/` | 共享 UI 契约（`config/radio-ui/`，文案、像素图形、布局与回归场景的单一事实源）、默认系统 Prompt（`config/prompts/`）以及空模板配置示例（`config/device.example.json`）。 |
-| [`tools/`](tools/README.md) | 电脑端开发与回归校验工具，拥有独立的 `tools/package.json`：`tools/simulator/` 为离线手台模拟器与设计工作台固定发行版，`tools/ui/` 负责生成 Java/JS 契约代码与像素视觉回归检查，`tools/scripts/` 负责开源内容预检。 |
-| `docs/` | 完整的架构、新设备启用、BLE 配网协议、配置服务约定、UI 契约、模拟器与真机验收文档。 |
-
-```text
-neo-talkie/
-├── android/                Android 工程（原生 Java + Android SDK，无 Gradle）
-│   ├── launcher/           NeoTalkie 桌面 APK（com.neotalkie.launcher）
-│   ├── talk/               NeoTalkie 对讲 APK（com.neotalkie.talk）
-│   ├── audio-link/         可选的 mx_b5 蓝牙耳机模式 APK（com.neotalkie.hfpmic）
-│   ├── lan-link/           Voice over Lan 局域网桥接 APK（com.neotalkie.lanlink）
-│   ├── common/             编译期共享的 Java 源码（UI / 音量条 / 电源 / PTT 契约）
-│   └── scripts/            构建、离线测试、依赖校验与 ADB 工具
-├── config/                 共享 UI 契约、默认 Prompt 与公开配置示例
-├── tools/                  电脑端开发工具（独立 package.json 与锁文件）
-│   ├── simulator/          离线手台模拟器与设计工作台固定发行版
-│   ├── ui/                 UI 契约生成、Java/JS 一致性与视觉回归检查
-│   └── scripts/            开源清单与敏感信息检查
-├── docs/                   架构、启用、协议、UI 与真机验收文档
-└── Makefile                跨工程统一命令入口
-```
-
-> **工程边界提示**：仓库根目录不是 Node 项目（没有根 `package.json`）。`make setup` 只安装 `tools/node_modules` 供 UI 契约与模拟器工具使用，Android 构建本身不依赖 Node。本机生成的 `.tools/`（JDK/SDK 与构建依赖缓存）、`data/`（私有配置、本地开发签名与验收产物）和 `android/*/build/`（APK 产物）均已 `.gitignore`，覆盖升级时请保留本机签名。
-
-### 设计体系与 Design Studio
-
-对创客硬件来说，**好的交互与视觉体验绝不是锦上添花，而是硬件真正好用、让人爱不释手的核心前提**。但在 160×128 这样的微型点阵屏上做设计，如果每次微调像素、字体或状态反馈都要重新打包、刷机、肉眼对着真机猜效果，体验很快就会在反复妥协中垮掉。
-
-为了方便大家在自己魔改和开发的过程中也能把设计做扎实，我们**坚决随项目提供一整套设计资源包与 Design Studio（手台设计工作台）**，帮你把完整的设计现场直接还原到电脑屏幕上：
-
-- **Design Studio（手台设计工作台与交互模拟器）**：内置在 [`tools/simulator/`](tools/simulator/README.md)（独立设计工作台发行副本），无需连真机、无需密钥，在电脑浏览器里就能按应用分组走查全部页面的设计基准稿，还支持导入 Android 真机截图做**并排与叠加比对**。工作台同时内置带机身和实体按键的交互模拟器，支持 160×128 原始点阵与整数倍放大网格预览、按键/旋钮/PTT 交互推演与状态图册导出。
-- **单一事实源的 UI 契约与视觉回归**：所有像素元素、配色、布局坐标、文案、计时规则和 185 个命名场景都沉淀在 `config/radio-ui/`，通过 `make ui-generate` 同步生成 Android 端与浏览器端代码，并可用 `make ui-visual` / `make ui-check` 自动出图比对差异。无论是你自己调界面，还是让 AI 帮你改 UI，都可以先在 Design Studio 里把像素级细节走查到位，再刷入真机。
-
-> 🖼️ **设计组件与理念总览图（占位）**
->
-> _待补充：后续将在此展示 NeoTalkie 的像素风设计组件、图标与状态元素、160×128 屏幕网格规范以及 Design Studio 走查界面截图。_
-
-<!-- TODO: 替换为设计资源包 / Design Studio 组件与理念展示图 -->
-
-更多细节见 [UI 一致性契约](docs/radio-ui-contract.md) 与 [手台界面模拟器](docs/radio-simulator.md)。
-
-### 直连云厂商：零中间商，自带 Key
-
-NeoTalkie 是一个**彻底开源、去中心化**的设备端项目：手台里的语音对话能力全部**直连云厂商**，**没有任何中间商，也没有中心化平台代管你的付费 Key**——全部由你自己配置自己的 API Key 来使用。
-
-我们坚持“直连 + 自带 Key（BYOK）”架构，核心出于三个原因：
-
-- **极致低延迟（Every second matters）**：语音对讲是极度看重即时响应的交互，多绕一层中转服务器就会白白多出网络往返与排队耗时。为了把从松开 PTT 到听见回答的整套对话体验做到最佳、把延迟压到最低——**每一秒都至关重要（Every second matters）**，直连云厂商是最干脆、最高效的选择。
-- **安全性最有保障**：没有中心化后台转发或托管你的密钥，也没有云端账号体系替你存对话与录音；所有 API Key 仅保存在你自己手台的本地私有目录中，数据只在你的设备与你选择的云厂商之间直连流转。
-- **Token 计费透明友好**：没有中间商差价、没有二次抽成或强制套餐，直接按云厂商官方定价用多少付多少，每次对话的真实 Token 消耗与耗时都会记录在手台本地供随时核对。
-
-选择接入模式并填写一个 API Key 和对应模型 ID。按量接入需要同时授权方舟和豆包语音的 IAM API Key。
-
-<!-- TODO: 替换为《3 分钟在火山引擎开通你所必要的这些 Key》文档链接 -->
-
-### 关于微信小程序助手
-
-为了把配网、填密钥、管理频道和查看历史记录这些在无触屏小屏上不方便完成的操作做到顺手，NeoTalkie 配套了一个微信小程序助手。关于它的开放边界，这里提前和大家说明白：
-
-- **小程序源码暂不开放**：出于**安全与线上运营**等方面的考量，微信小程序本身的代码不对外开源。如果你希望自己掌控完整的手机端交互，仓库已经公开了设备端全部的 [BLE 配网与局域网管理协议](docs/ble-provisioning.md) 和 [手台配置服务约定](docs/device-configuration.md)，完全可以按协议自己实现一个手机 App、小程序或桌面配置端。
-- **不影响你自由使用与深度折腾这台硬件**：
-  - **日常配网直接用现成的即可**：需要连 Wi-Fi、配模型或切频道时，直接打开手台「手机配置」，用微信小程序完成配网即可，拿不到小程序源码并不影响开箱体验；
-  - **设备端软硬件完全由你掌控**：手台上跑的全部 APK、UI 契约与构建脚本都在这里完全开源，想改什么功能、做什么新应用，直接写完代码刷进设备就行；
-  - **多种极客方式任你发挥**：就算完全绕开小程序，也可以直接通过 USB ADB 脚本（`android/scripts/provision.py`）、手台自带的 Android 系统设置，或者按公开协议自己写脚本在局域网里对接设备。无论怎么玩，这台硬件依然高度开放、足够可折腾。
 
 ---
 
