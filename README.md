@@ -56,7 +56,7 @@
 除了核心的 AI 对讲外，我们还顺手做了两个偏次要的小扩展模式。实话实说，它们主要是**供大家体验、折腾着玩的「彩蛋玩法」**，也是为了直观展示这台不到 300 元的开源安卓硬件究竟有多少可自定义的空间：
 
 - 🎧 **[蓝牙耳机模式](android/audio-link/)** — 把对讲机变成一个蓝牙耳机，串联起它的扬声器外放与耳麦传音功能：手机或电脑连上就能播放音频，按住 PTT 传音、松手静音。
-- 🌐 **[Voice over Lan](android/lan-link/)** — 把对讲机上所有的实体按键状态和双向语音音频暴露在局域网上，供 PC 端直接订阅与控制。如果你暂时不想折腾设备端代码，直接用电脑接收订阅就能快速玩出各种花样。
+- 🌐 **[Voice over Lan](android/lan-link/)** — 把对讲机上所有的实体按键状态和双向语音音频暴露在局域网上，供 PC 端直接订阅与控制。配套提供 Node.js JS/TS 客户端 SDK（[`packages/voice-over-lan-sdk/`](packages/voice-over-lan-sdk/README.md)），如果你暂时不想折腾设备端代码，直接用电脑接收订阅就能快速玩出各种花样。
 
 ![蓝牙耳机模式与 Voice over Lan 界面](docs/assets/screens/strip-extensions.png)
 

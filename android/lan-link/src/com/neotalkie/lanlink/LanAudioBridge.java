@@ -9,7 +9,8 @@ import android.util.Log;
 
 /**
  * Half-duplex PCM audio bridge for Voice over Lan.
- * Microphone capture is strictly started only while physical PTT is held on the handset.
+ * Microphone capture starts immediately on PTT press regardless of network state,
+ * and stops immediately on PTT release without blocking the UI thread.
  * Incoming PC PCM playback is immediately interrupted whenever PTT is pressed.
  */
 final class LanAudioBridge {
@@ -18,65 +19,103 @@ final class LanAudioBridge {
   private static final String TAG = "VoiceOverLan";
 
   interface CaptureSink {
-    void onPcmFrame(byte[] data, int length);
+    void onPcmFrame(long sessionId, byte[] data, int length);
   }
 
   private final Object playLock = new Object();
+  private final Object captureLock = new Object();
+  private final Object recorderLock = new Object();
   private AudioTrack track;
-  private volatile boolean capturing;
+  private AudioRecord activeRecorder;
   private Thread captureThread;
+  private volatile boolean capturing;
+  private volatile long activeSessionId;
 
-  synchronized boolean startCapture(final CaptureSink sink) {
-    if (capturing) return true;
+  boolean startCapture(final long sessionId, final CaptureSink sink) {
     interruptPlayback();
-    int minBuf = AudioRecord.getMinBufferSize(
-        CAPTURE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
-    int bufSize = Math.max(minBuf, FRAME_BYTES * 4);
-    final AudioRecord recorder;
-    try {
-      recorder = new AudioRecord(
-          MediaRecorder.AudioSource.MIC,
-          CAPTURE_RATE,
-          AudioFormat.CHANNEL_IN_MONO,
-          AudioFormat.ENCODING_PCM_16BIT,
-          bufSize);
-      if (recorder.getState() != AudioRecord.STATE_INITIALIZED) {
-        recorder.release();
+    synchronized (captureLock) {
+      if (capturing && activeSessionId == sessionId) return true;
+      stopCaptureInternal(true);
+
+      int minBuf = AudioRecord.getMinBufferSize(
+          CAPTURE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
+      int bufSize = Math.max(minBuf, FRAME_BYTES * 4);
+      final AudioRecord recorder;
+      try {
+        recorder = new AudioRecord(
+            MediaRecorder.AudioSource.MIC,
+            CAPTURE_RATE,
+            AudioFormat.CHANNEL_IN_MONO,
+            AudioFormat.ENCODING_PCM_16BIT,
+            bufSize);
+        if (recorder.getState() != AudioRecord.STATE_INITIALIZED) {
+          recorder.release();
+          return false;
+        }
+        recorder.startRecording();
+      } catch (RuntimeException e) {
+        Log.w(TAG, "Unable to start AudioRecord", e);
         return false;
       }
-      recorder.startRecording();
-    } catch (RuntimeException e) {
-      Log.w(TAG, "Unable to start AudioRecord", e);
-      return false;
-    }
-    capturing = true;
-    captureThread = new Thread(new Runnable() {
-      public void run() {
-        byte[] frame = new byte[FRAME_BYTES];
-        try {
-          while (capturing) {
-            int n = recorder.read(frame, 0, frame.length);
-            if (n > 0 && capturing) sink.onPcmFrame(frame, n);
-            else if (n < 0) break;
-          }
-        } catch (RuntimeException e) {
-          Log.w(TAG, "AudioRecord loop error", e);
-        } finally {
-          try { recorder.stop(); } catch (RuntimeException ignored) {}
-          try { recorder.release(); } catch (RuntimeException ignored) {}
-        }
+
+      synchronized (recorderLock) {
+        activeRecorder = recorder;
       }
-    }, "LanAudioCapture");
-    captureThread.start();
-    return true;
+      activeSessionId = sessionId;
+      capturing = true;
+      captureThread = new Thread(new Runnable() {
+        public void run() {
+          byte[] frame = new byte[FRAME_BYTES];
+          try {
+            while (capturing && activeSessionId == sessionId) {
+              int n = recorder.read(frame, 0, frame.length);
+              if (n > 0 && capturing && activeSessionId == sessionId) {
+                sink.onPcmFrame(sessionId, frame, n);
+              } else if (n < 0) {
+                break;
+              }
+            }
+          } catch (RuntimeException e) {
+            Log.w(TAG, "AudioRecord loop error", e);
+          } finally {
+            synchronized (recorderLock) {
+              if (activeRecorder == recorder) activeRecorder = null;
+              try { recorder.stop(); } catch (RuntimeException ignored) {}
+              try { recorder.release(); } catch (RuntimeException ignored) {}
+            }
+          }
+        }
+      }, "LanAudioCapture");
+      captureThread.start();
+      return true;
+    }
   }
 
-  synchronized void stopCapture() {
+  /**
+   * Immediately halts microphone capture without blocking the caller on thread join.
+   * Calling {@link AudioRecord#stop()} wakes any blocked {@code read()} promptly.
+   */
+  void stopCapture() {
+    stopCaptureInternal(false);
+  }
+
+  private void stopCaptureInternal(boolean waitForThread) {
     capturing = false;
-    Thread t = captureThread;
-    captureThread = null;
-    if (t != null) {
-      try { t.join(300); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+    activeSessionId = 0L;
+    synchronized (recorderLock) {
+      if (activeRecorder != null) {
+        try { activeRecorder.stop(); } catch (RuntimeException ignored) {}
+      }
+    }
+    if (waitForThread) {
+      Thread t;
+      synchronized (captureLock) {
+        t = captureThread;
+        captureThread = null;
+      }
+      if (t != null && t != Thread.currentThread()) {
+        try { t.join(250); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+      }
     }
   }
 
@@ -147,7 +186,7 @@ final class LanAudioBridge {
   }
 
   void close() {
-    stopCapture();
+    stopCaptureInternal(true);
     interruptPlayback();
   }
 }

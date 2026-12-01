@@ -1,5 +1,6 @@
 package com.neotalkie.lanlink;
 
+import java.io.ByteArrayOutputStream;
 import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
@@ -10,6 +11,7 @@ import java.security.NoSuchAlgorithmException;
 
 /** Minimal RFC 6455 WebSocket handshake and frame codec with zero external dependencies. */
 final class WebSocketCodec {
+  static final int OP_CONTINUATION = 0x0;
   static final int OP_TEXT = 0x1;
   static final int OP_BINARY = 0x2;
   static final int OP_CLOSE = 0x8;
@@ -44,30 +46,61 @@ final class WebSocketCodec {
   }
 
   static Frame readFrame(InputStream in) throws IOException {
-    int b0 = in.read();
-    if (b0 < 0) return null;
-    int b1 = in.read();
-    if (b1 < 0) throw new EOFException("Truncated WebSocket header");
-    int opcode = b0 & 0x0F;
-    boolean masked = (b1 & 0x80) != 0;
-    long length = b1 & 0x7F;
-    if (length == 126) {
-      byte[] ext = readExact(in, 2);
-      length = ((ext[0] & 0xFF) << 8) | (ext[1] & 0xFF);
-    } else if (length == 127) {
-      byte[] ext = readExact(in, 8);
-      length = 0;
-      for (int i = 0; i < 8; i++) length = (length << 8) | (ext[i] & 0xFF);
+    int fragmentedOpcode = -1;
+    ByteArrayOutputStream assembled = null;
+
+    while (true) {
+      int b0 = in.read();
+      if (b0 < 0) return fragmentedOpcode < 0 ? null : new Frame(OP_CLOSE, new byte[0]);
+      int b1 = in.read();
+      if (b1 < 0) throw new EOFException("Truncated WebSocket header");
+      boolean fin = (b0 & 0x80) != 0;
+      int opcode = b0 & 0x0F;
+      boolean masked = (b1 & 0x80) != 0;
+      long length = b1 & 0x7F;
+      if (length == 126) {
+        byte[] ext = readExact(in, 2);
+        length = ((ext[0] & 0xFF) << 8) | (ext[1] & 0xFF);
+      } else if (length == 127) {
+        byte[] ext = readExact(in, 8);
+        length = 0;
+        for (int i = 0; i < 8; i++) length = (length << 8) | (ext[i] & 0xFF);
+      }
+      if (length < 0 || length > MAX_PAYLOAD) {
+        throw new IOException("WebSocket frame too large: " + length);
+      }
+      byte[] mask = masked ? readExact(in, 4) : null;
+      byte[] payload = readExact(in, (int) length);
+      if (mask != null) {
+        for (int i = 0; i < payload.length; i++) payload[i] ^= mask[i & 3];
+      }
+
+      if (opcode >= OP_CLOSE) {
+        return new Frame(opcode, payload);
+      }
+      if (fragmentedOpcode < 0) {
+        if (opcode == OP_CONTINUATION) {
+          throw new IOException("Unexpected continuation frame");
+        }
+        if (fin) {
+          return new Frame(opcode, payload);
+        }
+        fragmentedOpcode = opcode;
+        assembled = new ByteArrayOutputStream(Math.max(256, payload.length * 2));
+        assembled.write(payload);
+      } else {
+        if (opcode != OP_CONTINUATION) {
+          throw new IOException("Expected continuation frame, got opcode " + opcode);
+        }
+        if (assembled.size() + payload.length > MAX_PAYLOAD) {
+          throw new IOException("Fragmented WebSocket message too large");
+        }
+        assembled.write(payload);
+        if (fin) {
+          return new Frame(fragmentedOpcode, assembled.toByteArray());
+        }
+      }
     }
-    if (length < 0 || length > MAX_PAYLOAD) {
-      throw new IOException("WebSocket frame too large: " + length);
-    }
-    byte[] mask = masked ? readExact(in, 4) : null;
-    byte[] payload = readExact(in, (int) length);
-    if (mask != null) {
-      for (int i = 0; i < payload.length; i++) payload[i] ^= mask[i & 3];
-    }
-    return new Frame(opcode, payload);
   }
 
   static void writeFrame(OutputStream out, int opcode, byte[] payload, int offset, int length)

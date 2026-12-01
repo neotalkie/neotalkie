@@ -48,10 +48,29 @@ public final class WebSocketCodecTest {
     assertTrue("{\"type\":\"auth\",\"code\":\"123456\"}".equals(decoded.text()), "masked text");
   }
 
+  private static void testFragmentedMessageReassembly() throws Exception {
+    byte[] part1 = "{\"type\":\"audio_".getBytes(StandardCharsets.UTF_8);
+    byte[] part2 = "down_end\"}".getBytes(StandardCharsets.UTF_8);
+    ByteArrayOutputStream wire = new ByteArrayOutputStream();
+    // First fragment: FIN=0, opcode=OP_TEXT
+    wire.write(WebSocketCodec.OP_TEXT);
+    wire.write(part1.length);
+    wire.write(part1);
+    // Final fragment: FIN=1, opcode=OP_CONTINUATION
+    wire.write(0x80 | WebSocketCodec.OP_CONTINUATION);
+    wire.write(part2.length);
+    wire.write(part2);
+
+    WebSocketCodec.Frame decoded = WebSocketCodec.readFrame(new ByteArrayInputStream(wire.toByteArray()));
+    assertTrue(decoded != null && decoded.opcode == WebSocketCodec.OP_TEXT, "reassembled opcode");
+    assertTrue("{\"type\":\"audio_down_end\"}".equals(decoded.text()), "reassembled text");
+  }
+
   public static void main(String[] args) throws Exception {
     testRfc6455AcceptKey();
     testTextAndBinaryRoundTrip();
     testMaskedClientFrame();
+    testFragmentedMessageReassembly();
     System.out.println("Voice over Lan WebSocket codec checks passed");
   }
 }

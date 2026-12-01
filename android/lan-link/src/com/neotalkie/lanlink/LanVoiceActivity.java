@@ -11,6 +11,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.media.AudioManager;
+import android.net.ConnectivityManager;
 import android.net.wifi.WifiInfo;
 import android.net.wifi.WifiManager;
 import android.os.Bundle;
@@ -39,6 +40,9 @@ import java.util.Enumeration;
  * Handset-first Voice over Lan activity.
  * Runs HTTP status page + WebSocket + mDNS only while visible and screen is on.
  * Sleeping or leaving immediately closes the server and unregisters mDNS.
+ *
+ * <p>PTT capture always records into {@link LanUplinkBuffer} regardless of Wi-Fi or PC connection
+ * state, stops immediately on release, and flushes buffered audio once a client connects.
  */
 public final class LanVoiceActivity extends Activity implements LanVoiceServer.Listener {
   private static final String TAG = "VoiceOverLan";
@@ -46,12 +50,15 @@ public final class LanVoiceActivity extends Activity implements LanVoiceServer.L
   private Button actionButton;
   private VolumeStripOverlay volume;
   private LanAuth auth;
+  private LanUplinkBuffer uplinkBuffer;
   private LanVoiceServer server;
   private LanMdnsAdvertiser mdns;
   private LanAudioBridge audioBridge;
   private String deviceName = "NeoTalkie";
   private String addressLabel = "";
+  private String boundIp = "";
   private String connectedClient;
+  private long activePttSegmentId;
   private boolean resumed, pttHeld, receivingAudio, wifiMissing;
   private boolean upHeld, downHeld;
 
@@ -63,6 +70,13 @@ public final class LanVoiceActivity extends Activity implements LanVoiceServer.L
     }
   };
 
+  private final BroadcastReceiver networkChanges = new BroadcastReceiver() {
+    public void onReceive(Context context, Intent intent) {
+      if (!resumed) return;
+      refreshNetwork(false);
+    }
+  };
+
   @Override protected void onCreate(Bundle saved) {
     super.onCreate(saved);
     setVolumeControlStream(AudioManager.STREAM_MUSIC);
@@ -71,6 +85,7 @@ public final class LanVoiceActivity extends Activity implements LanVoiceServer.L
       deviceName = bt.getName().trim();
     }
     auth = new LanAuth();
+    uplinkBuffer = new LanUplinkBuffer();
     mdns = new LanMdnsAdvertiser(this);
     audioBridge = new LanAudioBridge();
 
@@ -119,16 +134,22 @@ public final class LanVoiceActivity extends Activity implements LanVoiceServer.L
     super.onResume();
     resumed = true;
     ScreenPower.configure(this);
-    IntentFilter filter = new IntentFilter("com.zello.ptt.down");
-    filter.addAction("com.zello.ptt.up");
-    registerReceiver(physicalPtt, filter);
-    startSession();
+    IntentFilter pttFilter = new IntentFilter("com.zello.ptt.down");
+    pttFilter.addAction("com.zello.ptt.up");
+    registerReceiver(physicalPtt, pttFilter);
+
+    IntentFilter netFilter = new IntentFilter(WifiManager.NETWORK_STATE_CHANGED_ACTION);
+    netFilter.addAction(ConnectivityManager.CONNECTIVITY_ACTION);
+    registerReceiver(networkChanges, netFilter);
+
+    refreshNetwork(true);
   }
 
   @Override protected void onPause() {
     resumed = false;
     volume.hide();
     try { unregisterReceiver(physicalPtt); } catch (IllegalArgumentException ignored) {}
+    try { unregisterReceiver(networkChanges); } catch (IllegalArgumentException ignored) {}
     stopSession();
     ScreenPower.busy(this, false);
     super.onPause();
@@ -139,58 +160,74 @@ public final class LanVoiceActivity extends Activity implements LanVoiceServer.L
     if (!hasFocus) onPttUp();
   }
 
-  private void startSession() {
-    stopSession();
+  private void refreshNetwork(boolean forceRestart) {
     InetAddress wifiIp = findWifiIpv4();
     if (wifiIp == null) {
-      wifiMissing = true;
-      addressLabel = "";
-      render();
+      if (server != null || !wifiMissing) {
+        stopNetwork();
+        wifiMissing = true;
+        addressLabel = "";
+        boundIp = "";
+        render();
+      }
       return;
     }
+    String ipStr = wifiIp.getHostAddress();
+    if (!forceRestart && server != null && ipStr != null && ipStr.equals(boundIp)) {
+      return;
+    }
+    stopNetwork();
     wifiMissing = false;
     auth.rotate();
     connectedClient = null;
-    LanVoiceServer srv = new LanVoiceServer(deviceName, loadWebAsset(), auth, this);
+    LanVoiceServer srv = new LanVoiceServer(deviceName, loadWebAsset(), auth, uplinkBuffer, this);
     try {
       int port = srv.start(wifiIp);
       server = srv;
-      addressLabel = wifiIp.getHostAddress() + ":" + port;
+      boundIp = ipStr == null ? "" : ipStr;
+      addressLabel = boundIp + ":" + port;
       mdns.start(deviceName, port);
     } catch (IOException e) {
       Log.w(TAG, "Failed to start LanVoiceServer", e);
       wifiMissing = true;
       addressLabel = "";
+      boundIp = "";
       srv.close();
     }
     render();
   }
 
-  private void stopSession() {
-    onPttUp();
-    upHeld = false;
-    downHeld = false;
+  private void stopNetwork() {
     receivingAudio = false;
-    audioBridge.close();
+    audioBridge.interruptPlayback();
     mdns.stop();
     if (server != null) {
       server.close();
       server = null;
     }
     connectedClient = null;
+    boundIp = "";
+  }
+
+  private void stopSession() {
+    onPttUp();
+    upHeld = false;
+    downHeld = false;
+    audioBridge.close();
+    uplinkBuffer.clear();
+    stopNetwork();
   }
 
   private void activate() {
     ScreenPower.touch(this, false);
     if (wifiMissing || server == null) {
-      startSession();
+      refreshNetwork(true);
     } else if (connectedClient != null) {
-      onPttUp();
       audioBridge.interruptPlayback();
       receivingAudio = false;
       server.disconnectClient();
       connectedClient = null;
-      ScreenPower.busy(this, false);
+      ScreenPower.busy(this, pttHeld);
       render();
     } else {
       server.rotateCode();
@@ -199,10 +236,17 @@ public final class LanVoiceActivity extends Activity implements LanVoiceServer.L
   }
 
   private void render() {
+    int buffered = uplinkBuffer == null ? 0 : uplinkBuffer.pendingSegmentCount();
     if (wifiMissing || server == null) {
       titleView.setText("Voice over Lan");
-      codeView.setText("请连接 Wi-Fi");
-      statusView.setText("局域网服务未启动");
+      codeView.setText(pttHeld ? "正在缓冲" : "请连接 Wi-Fi");
+      if (pttHeld) {
+        statusView.setText("离线本地录音中");
+      } else if (buffered > 0) {
+        statusView.setText("已缓冲 " + buffered + " 段 · 待重连");
+      } else {
+        statusView.setText("局域网服务未启动");
+      }
       actionButton.setText("重新启动");
     } else if (connectedClient != null) {
       titleView.setText("已连 · " + connectedClient);
@@ -211,8 +255,14 @@ public final class LanVoiceActivity extends Activity implements LanVoiceServer.L
       actionButton.setText("断开连接");
     } else {
       titleView.setText(addressLabel.isEmpty() ? "Voice over Lan" : addressLabel);
-      codeView.setText(server.formattedCode());
-      statusView.setText("等待 PC 输入确认码");
+      codeView.setText(pttHeld ? "正在缓冲" : server.formattedCode());
+      if (pttHeld) {
+        statusView.setText("离线本地录音中");
+      } else if (buffered > 0) {
+        statusView.setText("待连接 · 已缓冲 " + buffered + " 段");
+      } else {
+        statusView.setText("等待 PC 输入确认码");
+      }
       actionButton.setText("刷新确认码");
     }
   }
@@ -222,20 +272,25 @@ public final class LanVoiceActivity extends Activity implements LanVoiceServer.L
     pttHeld = true;
     ScreenPower.touch(this, true);
     ScreenPower.busy(this, true);
-    if (server != null && server.isClientConnected()) {
-      if (receivingAudio) {
-        receivingAudio = false;
-        audioBridge.interruptPlayback();
+    if (receivingAudio) {
+      receivingAudio = false;
+      audioBridge.interruptPlayback();
+      if (server != null && server.isClientConnected()) {
         server.sendAudioDownInterrupted();
       }
-      server.sendKey("ptt", true, SystemClock.elapsedRealtime());
-      server.sendAudioUpStart();
-      audioBridge.startCapture(new LanAudioBridge.CaptureSink() {
-        public void onPcmFrame(byte[] data, int length) {
-          LanVoiceServer s = server;
-          if (s != null) s.sendAudioUpFrame(data, length);
-        }
-      });
+    }
+    long segId = uplinkBuffer.beginPtt(SystemClock.elapsedRealtime());
+    activePttSegmentId = segId;
+    boolean started = audioBridge.startCapture(segId, new LanAudioBridge.CaptureSink() {
+      public void onPcmFrame(long sessionId, byte[] data, int length) {
+        uplinkBuffer.appendPcm(sessionId, data, length);
+      }
+    });
+    if (!started) {
+      uplinkBuffer.discardSegment(segId);
+      activePttSegmentId = 0L;
+      pttHeld = false;
+      ScreenPower.busy(this, receivingAudio);
     }
     render();
   }
@@ -243,11 +298,10 @@ public final class LanVoiceActivity extends Activity implements LanVoiceServer.L
   private void onPttUp() {
     if (!pttHeld) return;
     pttHeld = false;
+    long segId = activePttSegmentId;
+    activePttSegmentId = 0L;
     audioBridge.stopCapture();
-    if (server != null && server.isClientConnected()) {
-      server.sendAudioUpEnd();
-      server.sendKey("ptt", false, SystemClock.elapsedRealtime());
-    }
+    uplinkBuffer.endPtt(segId, SystemClock.elapsedRealtime());
     ScreenPower.busy(this, receivingAudio);
     render();
   }
@@ -321,13 +375,18 @@ public final class LanVoiceActivity extends Activity implements LanVoiceServer.L
   @Override public void onClientDisconnected() {
     runOnUiThread(new Runnable() {
       public void run() {
-        onPttUp();
         audioBridge.interruptPlayback();
         receivingAudio = false;
         connectedClient = null;
-        ScreenPower.busy(LanVoiceActivity.this, false);
+        ScreenPower.busy(LanVoiceActivity.this, pttHeld);
         render();
       }
+    });
+  }
+
+  @Override public void onSegmentDelivered(int remainingSegments) {
+    runOnUiThread(new Runnable() {
+      public void run() { render(); }
     });
   }
 

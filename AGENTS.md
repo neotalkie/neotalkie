@@ -9,7 +9,8 @@
 | `android/launcher/` | 独立桌面 APK（`com.neotalkie.launcher`，显示名「NeoTalkie桌面」）：HOME 桌面、设备/网络状态页、Android 系统设置入口、前台 BLE 校验与物理授权加密 Wi-Fi 配网、亮屏 BLE 地址广播与已绑定手机局域网管理（`ManagementService`）、签名保护的 PTT 交接 Provider，以及基于 Device Owner 的 OTA 检查、校验与静默安装。 |
 | `android/talk/` | 独立对讲 APK（`com.neotalkie.talk`，显示名「喂喂有回音」）：PTT 采音、ASR/AI/TTS 对话链路、短期上下文与 `<topic>` 追问主题、下侧键（F8）轮换已配置频道、EXIT 从回答返回讲话页、按频道限制播报时长、本地最近 100 条文字记录与用量统计、语音服务诊断、签名保护的 Companion Provider。 |
 | `android/audio-link/` | 可选 mx_b5 蓝牙音频 APK（`com.neotalkie.hfpmic`，显示名「蓝牙耳机模式」，原 NeoTalkie Audio Link）：前台可见时启用 A2DP 媒体播放与 HFP 免提耳麦角色，复用共享底部音量条控制媒体与通话音量，拥有 HFP PTT 控麦门控；配对按钮触发 120 秒可发现窗口并由系统完成绑定。 |
-| `android/lan-link/` | 独立局域网语音按键桥接 APK（`com.neotalkie.lanlink`，显示名「Voice over Lan」）：仅亮屏且前台运行时通过 mDNS 广播 `_neotalkie._tcp.`，提供内置 HTTP 状态页与 6 位确认码保护的 RFC 6455 WebSocket，实时上报 PTT/F7/F8 按键事件与按住 PTT 采集的 16 kHz PCM 语音，并播报 PC 下发的 PCM 语音。 |
+| `android/lan-link/` | 独立局域网语音按键桥接 APK（`com.neotalkie.lanlink`，显示名「Voice over Lan」）：仅亮屏且前台运行时通过 mDNS 广播 `_neotalkie._tcp.`，提供内置 HTTP 状态页与 6 位确认码保护的 RFC 6455 WebSocket，无论网络状态按住 PTT 即本地缓冲采音、松开即刻停录并在 Wi-Fi/客户端重连后完整补发，实时上报 PTT/F7/F8 按键事件与 16 kHz PCM 语音，并播报 PC 下发的 PCM 语音。 |
+| `packages/voice-over-lan-sdk/` | `Voice over Lan` 对应的 Node.js JS/TS 客户端子包（`@neotalkie/voice-over-lan`，基于 `ws` + `bonjour-service`），封装 mDNS 设备发现（`_neotalkie._tcp.`，支持一次性扫描与持续监听）、`/status` 查询、6 位确认码认证、实体按键订阅、上行 PTT PCM/WAV 接收、下行 PCM 播报与 PTT 打断以及心跳保活。 |
 | `android/common/` | 编译期共享的原生 Java 源码（UI 渲染、电源/亮屏控制、共享底部音量条、单列导航与 PTT 契约）；不包含模型调用或共享密钥。 |
 | `android/scripts/` | 纯 Python 构建、离线单测、依赖下载校验、OTA 清单生成（`release_manifest.py`）与显式 ADB 工具（`device.py` 支持 `doctor`/`install`/`home`/`status`/`device-owner`）。 |
 | `config/` | `config/radio-ui/` 为 UI 文案、布局、计时与回归场景的单一事实源；另含打包进对讲 APK 的默认提示词 `config/prompts/default.txt` 与公开示例配置 `config/device.example.json`。 |
@@ -30,7 +31,7 @@
 - **UI 契约与视觉回归**：严禁直接手改生成的 UI 文件，须修改 `config/radio-ui/` 后运行 `make ui-generate` 重新生成。涉及 UI 改动时，依次执行 `make ui-visual` 导出并检查截图、`make ui-accept REASON="..."` 记录走查、`make ui-check` 通过漂移门禁。
 - **构建、测试与部署**：
   - 环境准备：`make setup`、`make android-setup`、`make browser-setup`
-  - 构建与离线测试：`make build`（构建全部 4 个 APK，或 `python3 android/scripts/build.py <launcher|talk|audio-link|lan-link>` 单编）、`make test`（含 `android-test`、`ui-check`、`check-public`）
+  - 构建与离线测试：`make build`（构建全部 4 个 APK，或 `python3 android/scripts/build.py <launcher|talk|audio-link|lan-link>` 单编）、`make test`（含 `android-test`、`sdk-test`、`ui-check`、`check-public`）
   - 真机部署：`make install SERIAL=<SERIAL>`（安装全部 4 个 APK 并校验 Device Owner）或用明确序列号覆盖安装本次改动涉及的 APK；改动通过构建和测试后，默认保留本地签名覆盖安装到已连接的目标手台并打开应用供操作者测试，设备离线或目标不明确时说明部署状态。
 
 ## 核心文档

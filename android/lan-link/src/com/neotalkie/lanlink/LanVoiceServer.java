@@ -19,6 +19,10 @@ import org.json.JSONObject;
 /**
  * Single-port HTTP status server + RFC 6455 WebSocket server bound to the handset's Wi-Fi IPv4.
  * Only one authenticated PC client is allowed at a time.
+ *
+ * <p>All uplink key/audio traffic is drained asynchronously from {@link LanUplinkBuffer} on a
+ * dedicated writer thread so PTT capture and UI events never block on network I/O, and buffered
+ * audio segments survive temporary Wi-Fi or client disconnects until delivered completely.
  */
 final class LanVoiceServer {
   static final int PREFERRED_PORT = 8765;
@@ -28,6 +32,7 @@ final class LanVoiceServer {
     void onCodeRotated(String formattedCode);
     void onClientConnected(String clientName);
     void onClientDisconnected();
+    void onSegmentDelivered(int remainingSegments);
     boolean onAudioDownStart(int sampleRate);
     void onAudioDownFrame(byte[] pcm, int length);
     void onAudioDownEnd();
@@ -36,6 +41,7 @@ final class LanVoiceServer {
   private final String deviceName;
   private final byte[] indexHtml;
   private final LanAuth auth;
+  private final LanUplinkBuffer uplinkBuffer;
   private final Listener listener;
   private final Object sendLock = new Object();
   private ServerSocket server;
@@ -45,10 +51,16 @@ final class LanVoiceServer {
   private volatile OutputStream activeOut;
   private volatile boolean receivingAudio;
 
-  LanVoiceServer(String deviceName, byte[] indexHtml, LanAuth auth, Listener listener) {
+  LanVoiceServer(
+      String deviceName,
+      byte[] indexHtml,
+      LanAuth auth,
+      LanUplinkBuffer uplinkBuffer,
+      Listener listener) {
     this.deviceName = deviceName;
     this.indexHtml = indexHtml;
     this.auth = auth;
+    this.uplinkBuffer = uplinkBuffer;
     this.listener = listener;
   }
 
@@ -106,37 +118,19 @@ final class LanVoiceServer {
       try { s.close(); } catch (IOException ignored) {}
     }
     auth.disconnect();
+    uplinkBuffer.wakeAll();
   }
 
   void sendKey(String key, boolean down, long ts) {
-    sendJson("{\"type\":\"key\",\"key\":\"" + key + "\",\"state\":\"" + (down ? "down" : "up")
-        + "\",\"ts\":" + ts + "}");
-  }
-
-  void sendAudioUpStart() {
-    sendJson("{\"type\":\"audio_up_start\",\"rate\":16000,\"channels\":1,\"format\":\"pcm16\"}");
-  }
-
-  void sendAudioUpFrame(byte[] pcm, int length) {
-    OutputStream out = activeOut;
-    if (out == null) return;
-    synchronized (sendLock) {
-      if (activeOut != out) return;
-      try {
-        WebSocketCodec.writeBinary(out, pcm, length);
-      } catch (IOException e) {
-        closeQuietly(activeSocket);
-      }
-    }
-  }
-
-  void sendAudioUpEnd() {
-    sendJson("{\"type\":\"audio_up_end\"}");
+    if (!isClientConnected()) return;
+    uplinkBuffer.enqueueControl("{\"type\":\"key\",\"key\":\"" + key + "\",\"state\":\""
+        + (down ? "down" : "up") + "\",\"ts\":" + ts + "}");
   }
 
   void sendAudioDownInterrupted() {
     receivingAudio = false;
-    sendJson("{\"type\":\"audio_down_interrupted\"}");
+    if (!isClientConnected()) return;
+    uplinkBuffer.enqueueControl("{\"type\":\"audio_down_interrupted\"}");
   }
 
   void close() {
@@ -154,18 +148,80 @@ final class LanVoiceServer {
     if (srv != null) {
       try { srv.close(); } catch (IOException ignored) {}
     }
+    uplinkBuffer.wakeAll();
   }
 
-  private void sendJson(String json) {
-    OutputStream out = activeOut;
-    if (out == null) return;
+  private void writeTextLocked(OutputStream out, String json) throws IOException {
     synchronized (sendLock) {
-      if (activeOut != out) return;
-      try {
-        WebSocketCodec.writeText(out, json);
-      } catch (IOException e) {
-        closeQuietly(activeSocket);
+      if (activeOut != out) throw new IOException("Client disconnected");
+      WebSocketCodec.writeText(out, json);
+    }
+  }
+
+  private void writeBinaryLocked(OutputStream out, byte[] pcm, int length) throws IOException {
+    synchronized (sendLock) {
+      if (activeOut != out) throw new IOException("Client disconnected");
+      WebSocketCodec.writeBinary(out, pcm, length);
+    }
+  }
+
+  private void drainUplinkLoop(Socket socket, OutputStream out) {
+    LanUplinkBuffer.Segment current = null;
+    boolean sentStart = false;
+    int nextFrame = 0;
+    try {
+      while (running && activeSocket == socket) {
+        String ctrl;
+        while (running && activeSocket == socket && (ctrl = uplinkBuffer.pollControl()) != null) {
+          writeTextLocked(out, ctrl);
+        }
+
+        LanUplinkBuffer.Segment head = uplinkBuffer.peekHeadSegment();
+        if (head == null) {
+          current = null;
+          sentStart = false;
+          nextFrame = 0;
+          uplinkBuffer.waitForWork(null, 0, 500L);
+          continue;
+        }
+        if (head != current) {
+          current = head;
+          sentStart = false;
+          nextFrame = 0;
+        }
+
+        if (!sentStart) {
+          writeTextLocked(out, "{\"type\":\"key\",\"key\":\"ptt\",\"state\":\"down\",\"ts\":"
+              + current.downTs + "}");
+          writeTextLocked(out, "{\"type\":\"audio_up_start\",\"rate\":16000,\"channels\":1,\"format\":\"pcm16\"}");
+          sentStart = true;
+        }
+
+        byte[] frame;
+        while (running && activeSocket == socket
+            && (frame = uplinkBuffer.getFrame(current, nextFrame)) != null) {
+          writeBinaryLocked(out, frame, frame.length);
+          nextFrame++;
+        }
+
+        if (uplinkBuffer.isSegmentDone(current, nextFrame)) {
+          writeTextLocked(out, "{\"type\":\"audio_up_end\"}");
+          writeTextLocked(out, "{\"type\":\"key\",\"key\":\"ptt\",\"state\":\"up\",\"ts\":"
+              + current.upTs + "}");
+          uplinkBuffer.completeSegment(current);
+          listener.onSegmentDelivered(uplinkBuffer.pendingSegmentCount());
+          current = null;
+          sentStart = false;
+          nextFrame = 0;
+          continue;
+        }
+
+        uplinkBuffer.waitForWork(current, nextFrame, 500L);
       }
+    } catch (IOException e) {
+      closeQuietly(socket);
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
     }
   }
 
@@ -222,6 +278,7 @@ final class LanVoiceServer {
             receivingAudio = false;
             listener.onAudioDownEnd();
           }
+          uplinkBuffer.wakeAll();
           if (running) {
             auth.disconnect();
             listener.onClientDisconnected();
@@ -232,7 +289,7 @@ final class LanVoiceServer {
     }
   }
 
-  private boolean handleWebSocket(Socket socket, InputStream in, OutputStream out, String wsKey)
+  private boolean handleWebSocket(final Socket socket, InputStream in, final OutputStream out, String wsKey)
       throws IOException {
     String accept = WebSocketCodec.acceptKey(wsKey);
     String handshake = "HTTP/1.1 101 Switching Protocols\r\n"
@@ -265,6 +322,7 @@ final class LanVoiceServer {
     }
 
     socket.setSoTimeout(0);
+    uplinkBuffer.clearControls();
     activeSocket = socket;
     activeOut = out;
     synchronized (sendLock) {
@@ -273,18 +331,29 @@ final class LanVoiceServer {
     }
     listener.onClientConnected(clientName);
 
-    while (running && activeSocket == socket) {
-      WebSocketCodec.Frame frame = WebSocketCodec.readFrame(in);
-      if (frame == null || frame.opcode == WebSocketCodec.OP_CLOSE) break;
-      if (frame.opcode == WebSocketCodec.OP_PING) {
-        synchronized (sendLock) {
-          WebSocketCodec.writeFrame(out, WebSocketCodec.OP_PONG, frame.payload, 0, frame.payload.length);
+    Thread sender = new Thread(new Runnable() {
+      public void run() { drainUplinkLoop(socket, out); }
+    }, "LanVoiceSend");
+    sender.start();
+
+    try {
+      while (running && activeSocket == socket) {
+        WebSocketCodec.Frame frame = WebSocketCodec.readFrame(in);
+        if (frame == null || frame.opcode == WebSocketCodec.OP_CLOSE) break;
+        if (frame.opcode == WebSocketCodec.OP_PING) {
+          synchronized (sendLock) {
+            if (activeOut == out) {
+              WebSocketCodec.writeFrame(out, WebSocketCodec.OP_PONG, frame.payload, 0, frame.payload.length);
+            }
+          }
+        } else if (frame.opcode == WebSocketCodec.OP_TEXT) {
+          handleClientText(frame.text());
+        } else if (frame.opcode == WebSocketCodec.OP_BINARY) {
+          if (receivingAudio) listener.onAudioDownFrame(frame.payload, frame.payload.length);
         }
-      } else if (frame.opcode == WebSocketCodec.OP_TEXT) {
-        handleClientText(frame.text());
-      } else if (frame.opcode == WebSocketCodec.OP_BINARY) {
-        if (receivingAudio) listener.onAudioDownFrame(frame.payload, frame.payload.length);
       }
+    } finally {
+      uplinkBuffer.wakeAll();
     }
     return true;
   }
@@ -294,7 +363,7 @@ final class LanVoiceServer {
       JSONObject obj = new JSONObject(text);
       String type = obj.optString("type");
       if ("ping".equals(type)) {
-        sendJson("{\"type\":\"pong\"}");
+        uplinkBuffer.enqueueControl("{\"type\":\"pong\"}");
       } else if ("audio_down_start".equals(type)) {
         int rate = obj.optInt("rate", LanAudioBridge.CAPTURE_RATE);
         if (listener.onAudioDownStart(rate)) {

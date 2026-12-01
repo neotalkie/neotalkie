@@ -18,7 +18,7 @@ sources += list((ROOT / 'android/launcher/tests').rglob('*.java'))
 for name in ['PttSequence', 'AudioRoleSwitch']:
     sources.append(ROOT / 'android/audio-link/src/com/neotalkie/audiolink' / (name + '.java'))
 sources += list((ROOT / 'android/audio-link/tests').rglob('*.java'))
-for name in ['LanAuth', 'WebSocketCodec']:
+for name in ['LanAuth', 'WebSocketCodec', 'LanUplinkBuffer']:
     sources.append(ROOT / 'android/lan-link/src/com/neotalkie/lanlink' / (name + '.java'))
 sources += list((ROOT / 'android/lan-link/tests').rglob('*.java'))
 run(JAVA / 'bin/javac', '-encoding', 'UTF-8', '-d', dest, *sources)
@@ -46,3 +46,4 @@ run(JAVA / 'bin/java', '-cp', dest, 'com.neotalkie.audiolink.PttSequenceTest')
 run(JAVA / 'bin/java', '-cp', dest, 'com.neotalkie.audiolink.AudioRoleSwitchTest')
 run(JAVA / 'bin/java', '-cp', dest, 'com.neotalkie.lanlink.LanAuthTest')
 run(JAVA / 'bin/java', '-cp', dest, 'com.neotalkie.lanlink.WebSocketCodecTest')
+run(JAVA / 'bin/java', '-cp', dest, 'com.neotalkie.lanlink.LanUplinkBufferTest')
