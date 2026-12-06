@@ -28,6 +28,33 @@ public final class ServiceCheckResultTest {
         ServiceCheckResult.networkError(new IOException("secret", new SSLException("secret"))));
     equal("网络连接失败", ServiceCheckResult.networkError(new IOException("Bearer secret")));
     equal("网络连接失败", ServiceCheckResult.networkError(null));
+    equal(
+        "UnsupportedModel",
+        ServiceCheckResult.extractErrorCode(
+            "{\"error\":{\"code\":\"UnsupportedModel\",\"message\":\"secret\"}}"));
+    equal(
+        "Forbidden.AgentPlanDeductNotEnabled",
+        ServiceCheckResult.extractErrorCode(
+            "{\"error\":\"acquire failed err:call ark get status code:403 code:Forbidden.AgentPlanDeductNotEnabled message:secret\"}"));
+    equal(
+        "AgentPlanDeductNotEnabled",
+        ServiceCheckResult.shortenCode("Forbidden.AgentPlanDeductNotEnabled"));
+    equal("", ServiceCheckResult.extractErrorCode("{\"error\":{\"code\":\"ark-secret123\"}}"));
+    equal("HTTP 404 UnsupportedModel", ServiceCheckResult.httpDetail(404, "UnsupportedModel"));
+    equal("HTTP 401", ServiceCheckResult.httpDetail(401, ""));
+    equal("鉴权未通过", ServiceCheckResult.speechFrameMessage(45000030, "Forbidden.AgentPlanDeductNotEnabled"));
+    equal(
+        "45000030 AgentPlanDeductNotEnabled",
+        ServiceCheckResult.speechFrameDetail(45000030, "Forbidden.AgentPlanDeductNotEnabled"));
+    equal("CODE 45000010", ServiceCheckResult.speechFrameDetail(45000010, ""));
+    equal(
+        "大模型 404",
+        ServiceCheckResult.summaryLine(
+            new ServiceCheckResult("大模型", false, "接口未通过", "HTTP 404 UnsupportedModel", "404", 12)));
+    equal(
+        "大模型 通过",
+        ServiceCheckResult.summaryLine(
+            new ServiceCheckResult("大模型", true, "接口连接正常", "未执行对话推理", "", 12)));
     System.out.println("Offline service diagnostic checks passed: " + checks);
   }
 }

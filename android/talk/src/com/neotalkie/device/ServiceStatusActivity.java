@@ -187,8 +187,7 @@ public final class ServiceStatusActivity extends Activity {
   private void resultPages() {
     pages.clear();
     ArrayList<String> summary = new ArrayList<>();
-    for (ServiceCheckResult r : results)
-      summary.add(r.name + (r.success ? UiContract.T_TEXT_004 : UiContract.T_TEXT_003));
+    for (ServiceCheckResult r : results) summary.add(ServiceCheckResult.summaryLine(r));
     pages.add(new Page(UiContract.T_TEXT_077, summary.toArray(new String[0])));
     for (ServiceCheckResult r : results)
       pages.add(new Page(r.name, r.message, UiContract.T_TEXT_109 + r.elapsedMs + " ms", r.detail));

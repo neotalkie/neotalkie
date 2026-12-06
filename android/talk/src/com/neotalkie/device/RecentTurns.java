@@ -20,7 +20,8 @@ final class RecentTurns extends SQLiteOpenHelper {
     JSONObject row=new JSONObject().put("conversationId",turn.conversationId).put("followUp",!turn.history.isEmpty()).put("time",turn.wallTime).put("channelId",cfg.channelId)
         .put("channelName",cfg.channelName).put("model",cfg.model).put("question",clip(turn.userText))
         .put("topic",turn.topic).put("answer",clip(turn.replyText)).put("usage",turn.usage).put("speaker",cfg.speaker)
-        .put("elapsedMs",android.os.SystemClock.elapsedRealtime()-turn.started).put("searchCalls",turn.searchCalls);
+        .put("elapsedMs",android.os.SystemClock.elapsedRealtime()-turn.started).put("searchCalls",turn.searchCalls)
+        .put("asrAudioMs",turn.asrAudioMs()).put("ttsChars",turn.ttsChars>0?turn.ttsChars:turn.replyText.length()).put("ttsAudioMs",turn.ttsAudioMs());
     JSONObject stats=turn.metrics(),times=new JSONObject();
     for(String k:new String[]{"asrTailMs","llmFirstTextMs","textToAudioMs","releaseToFirstWriteMs"})
       if(!stats.isNull(k))times.put(k,stats.get(k));
