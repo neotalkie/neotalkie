@@ -690,9 +690,12 @@ export function renderScreen(canvas, s, now = 0, footerOpacity) {
         : s.background
           ? T.manager_disable
           : T.manager_enable;
+    const isReady = !s.policyAction && s.bleStatus === "ready";
     const headline = s.policyAction
       ? action
-      : states[s.bleStatus] || T["ble_" + s.bleStatus];
+      : isReady
+        ? s.bleName
+        : states[s.bleStatus] || T["ble_" + s.bleStatus];
     const isCode = !s.policyAction && s.bleStatus === "pair";
     const isSuccess =
       !s.policyAction &&
@@ -702,32 +705,50 @@ export function renderScreen(canvas, s, now = 0, footerOpacity) {
       ["approved", "connecting", "auth", "timeout", "cancelled", "wifiFailed"].includes(
         s.bleStatus,
       );
-    const subline = isCode
-      ? s.pairingCode
-      : s.bleStatus === "success" && !s.policyAction
-        ? s.ip
-          ? "IP " + s.ip
-          : T.wifi_local
-        : isWifiFlow
-          ? details[s.bleStatus]
-          : s.bleName;
-    const subColor = isCode
-      ? COLORS.orangeText
-      : isSuccess
-        ? COLORS.teal
-        : isWifiFlow
-          ? COLORS.ink
-          : COLORS.orangeText;
+    const subline = isReady
+      ? T.ble_scan
+      : isCode
+        ? s.pairingCode
+        : s.bleStatus === "success" && !s.policyAction
+          ? s.ip
+            ? "IP " + s.ip
+            : T.wifi_local
+          : isWifiFlow
+            ? details[s.bleStatus]
+            : s.bleName;
+    const subColor = isReady
+      ? COLORS.ink
+      : isCode
+        ? COLORS.orangeText
+        : isSuccess
+          ? COLORS.teal
+          : isWifiFlow
+            ? COLORS.ink
+            : COLORS.orangeText;
     const note = s.policyAction
       ? T.manager_switch_hint
-      : isWifiFlow
-        ? s.bleName
-        : s.bleStatus === "success" && !s.ip
+      : isReady
+        ? T.ble_last_sync + (s.lastSyncText || T.ble_never_synced)
+        : isWifiFlow
           ? s.bleName
-          : details[s.bleStatus];
+          : s.bleStatus === "success" && !s.ip
+            ? s.bleName
+            : details[s.bleStatus];
 
-    text(c, headline, L.STATUS_TITLE_X, 47, 18, C.PAGE_TITLE, 144);
-    text(c, subline, L.STATUS_TITLE_X, 71, isCode ? 15 : 14, subColor, 144);
+    let headSize = 18;
+    font(c, headSize);
+    while (headSize > 14 && c.measureText(headline).width > 144) {
+      headSize -= 1;
+      font(c, headSize);
+    }
+    text(c, headline, L.STATUS_TITLE_X, 47, headSize, C.PAGE_TITLE, 144);
+    let subSize = isReady ? 13 : isCode ? 15 : 14;
+    font(c, subSize);
+    while (isReady && subSize > 10 && c.measureText(subline).width > 146) {
+      subSize -= 1;
+      font(c, subSize);
+    }
+    text(c, subline, L.STATUS_TITLE_X, 71, subSize, subColor, isReady ? 146 : 144);
     let noteSize = 13;
     font(c, noteSize);
     while (noteSize > 10 && c.measureText(note).width > 146) {

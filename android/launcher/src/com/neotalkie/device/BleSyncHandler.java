@@ -75,6 +75,7 @@ final class BleSyncHandler {
       JSONObject talkData = req.getJSONObject("talk");
       talkData.put("version", -1);
       talkData.put("includeKey", true);
+      talkData.put("silent", true);
       ManagedApp talk = ManagedApp.resolve(context, DeviceRoutes.TALK, 1, "save");
       Bundle args = new Bundle();
       args.putString("data", talkData.toString());
@@ -100,9 +101,7 @@ final class BleSyncHandler {
       }
     }
 
-    if (!wifiStarted) {
-      host.onConfigSynced();
-    }
+    host.onConfigSynced();
     out.put("lanKey", LanHandshake.hex(ManagementService.ensureBinding(context)));
     out.put("wifiStarted", wifiStarted);
     return out;
