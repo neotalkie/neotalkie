@@ -58,10 +58,16 @@ final class CompanionConfig {
   }
 
   static JSONObject publicInfo(JSONObject o)throws Exception{
+    return publicInfo(o, false);
+  }
+  static JSONObject publicInfo(JSONObject o, boolean includeKey)throws Exception{
     String apiMode = ApiMode.requireValid(o.getString("apiMode"));
-    return new JSONObject().put("updated",o.optLong("updated")).put("version",o.getLong("version")).put("model",o.optString("model"))
-        .put("apiMode",apiMode).put("hasApiKey", !o.optString("apiKey").trim().isEmpty())
+    String key = o.optString("apiKey", "").trim();
+    JSONObject out = new JSONObject().put("updated",o.optLong("updated")).put("version",o.getLong("version")).put("model",o.optString("model"))
+        .put("apiMode",apiMode).put("hasApiKey", !key.isEmpty())
         .put("channels",o.getJSONArray("channels")).put("activeChannelId",o.getString("activeChannelId"));
+    if (includeKey) out.put("apiKey", key);
+    return out;
   }
   static String field(JSONObject o,String key,int max,boolean empty)throws Exception{
     Object raw=o.get(key);
@@ -72,7 +78,8 @@ final class CompanionConfig {
   }
   static synchronized JSONObject save(Context c,JSONObject data)throws Exception{
     JSONObject o=read(c);
-    if(o.getLong("version")!=data.getLong("version"))return new JSONObject().put("code","conflict").put("error","配置已变化，请重新读取后再保存");
+    long expectedVersion = data.optLong("version", -1);
+    if(expectedVersion >= 0 && o.getLong("version")!=expectedVersion)return new JSONObject().put("code","conflict").put("error","配置已变化，请重新读取后再保存");
     String model=field(data,"model",180,false);
     JSONArray input=data.getJSONArray("channels"),channels=new JSONArray();
     if(input.length()<1 || input.length()>3)throw new JSONException("channels");
@@ -107,7 +114,7 @@ final class CompanionConfig {
     o.put("apiMode", apiMode);
     o.put("model",model).put("channels",channels);
     write(c, o, active);
-    return publicInfo(o);
+    return publicInfo(o, data.optBoolean("includeKey", false));
   }
 
   private static void write(Context c, JSONObject o, String active) throws Exception {
