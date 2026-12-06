@@ -2,7 +2,7 @@
 package com.neotalkie.device;
 
 final class UiContract {
-  static final String HASH="670684fc13e785408d7ccb7e5d48bf9bb7ddf5c8c7229af44d31c5b0408f5b09";
+  static final String HASH="4820fed4c1fbde6dad39e05ec0f6cb8f32512f8cc5d21f604bf7374406a1aa07";
   static final String T_TEXT_000="";
   static final String T_TEXT_001=" 分钟";
   static final String T_TEXT_003=" 未通过";
@@ -233,7 +233,7 @@ final class UiContract {
   static final String T_HOME_DESC_DEVICE="网络状态与软件更新";
   static final String T_HOME_DESC_ANDROID="操作系统原生设置";
   static final String T_HOME_DESC_BLE="用‘喂喂有回音’小程序管理本机";
-  static final String T_HOME_DESC_AUDIO="把本机作为蓝牙耳麦";
+  static final String T_HOME_DESC_AUDIO="把本机作为蓝牙音箱";
   static final String T_HOME_DESC_LAN="局域网按键与语音桥接";
   static final String T_HOME_DESC_APP="打开已安装的第三方应用";
   static final String T_USB_DEBUG="USB 调试";
