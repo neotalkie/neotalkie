@@ -55,6 +55,7 @@ final class BleSyncHandler {
         .put("ssid", currentWifiSsid(context))
         .put("connected", ip != 0)
         .put("ip", ip != 0 ? Formatter.formatIpAddress(ip) : ""));
+    out.put("lanKey", LanHandshake.hex(ManagementService.ensureBinding(context)));
     try {
       ManagedApp talk = ManagedApp.resolve(context, DeviceRoutes.TALK, 1, "info");
       Bundle args = new Bundle();
@@ -102,6 +103,7 @@ final class BleSyncHandler {
     if (!wifiStarted) {
       host.onConfigSynced();
     }
+    out.put("lanKey", LanHandshake.hex(ManagementService.ensureBinding(context)));
     out.put("wifiStarted", wifiStarted);
     return out;
   }

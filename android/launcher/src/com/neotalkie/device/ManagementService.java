@@ -36,8 +36,16 @@ public final class ManagementService extends Service {
     return prefs(c).contains(KEY) && prefs(c).getBoolean(ENABLED, false);
   }
   static void restore(Context c) {
-    // Pure-BLE sync architecture: background LAN server & IP advertising are disabled.
-    c.stopService(new Intent(c, ManagementService.class));
+    if (enabled(c)) c.startService(new Intent(c, ManagementService.class));
+  }
+  static synchronized byte[] ensureBinding(Context c) {
+    byte[] key = binding(c);
+    if (key == null || key.length != 32) {
+      key = new byte[32];
+      new java.security.SecureRandom().nextBytes(key);
+    }
+    update(c, key, true);
+    return key;
   }
   static boolean update(Context c, byte[] key, boolean enabled) {
     SharedPreferences.Editor edit = prefs(c).edit().putBoolean(ENABLED, enabled && key != null);
@@ -61,6 +69,7 @@ public final class ManagementService extends Service {
           try { c.startActivity(done); } catch (RuntimeException ignored) {}
         }
       }
+      AudioRoleGuard.resetIfStuckAsync();
       restore(c);
     }
   }
@@ -161,35 +170,7 @@ public final class ManagementService extends Service {
     }
   }
   private void startDiscovery() {
-    if (setupOpen || advertising != null) return;
-    BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
-    if (adapter == null) return;
-    try {
-      if (!adapter.isEnabled()) {
-        if (mayEnableBluetooth && adapter.getState() == BluetoothAdapter.STATE_OFF) {
-          mayEnableBluetooth = false;
-          adapter.enable();
-        }
-        return;
-      }
-      mayEnableBluetooth = false;
-      advertiser = adapter.getBluetoothLeAdvertiser();
-      if (advertiser == null) return;
-      ParcelUuid uuid = ParcelUuid.fromString(BleProbeProtocol.discoveryUuid(deviceName(this), address));
-      advertising = new AdvertiseCallback() {
-        public void onStartFailure(int code) {
-          if (this != advertising) return;
-          stopDiscovery();
-          if (code != ADVERTISE_FAILED_FEATURE_UNSUPPORTED) handler.postDelayed(retry, 10000);
-        }
-      };
-      advertiser.startAdvertising(new AdvertiseSettings.Builder()
-              .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_POWER).setConnectable(false).build(),
-          new AdvertiseData.Builder().addServiceUuid(uuid).build(), advertising);
-    } catch (RuntimeException e) {
-      stopDiscovery();
-      handler.postDelayed(retry, 10000);
-    }
+    // IP address is returned directly over BLE pull_config/push_config; no background BLE advertising needed.
   }
   private void stopDiscovery() {
     if (advertiser != null && advertising != null) {
