@@ -44,7 +44,9 @@ final class Config {
     prompt =
         systemPrompt(c).replace("{replySeconds}", Integer.toString(replySeconds))
         + "\n频道指令：\n" + channel.getString("systemPrompt")
-        + "\n输出要求：正文最多" + (3 * replySeconds) + "个汉字或等长短句，直接回答重点。回答末尾另附 <topic>主题</topic>，用一至六个汉字概括用户这次说的内容。标签内仅写主题。";
+        + "\n输出要求：正文只用纯文本口语，不要使用任何Markdown格式或符号（如**、*、#、`、表格或项目符号），最多"
+        + (3 * replySeconds)
+        + "个汉字或等长短句，直接回答重点。回答末尾另附 <topic>主题</topic>，用一至六个汉字概括用户这次说的内容。标签内仅写主题。";
   }
 
   static String read(InputStream in) throws IOException {
