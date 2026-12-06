@@ -53,7 +53,7 @@ final class SpeechEngine {
     String conversationId;
     long timeoutMs = 120000;
     volatile long bytesBeforeRelease, maxUploadQueue, cpuToFirstWrite;
-    volatile int maxInputQueue, searchCalls;
+    volatile int maxInputQueue, searchCalls, ttsChars;
     volatile int reasoningTokens = -1;
     volatile String inputMode = "microphone";
     volatile long lastAudioArrival, maxAudioArrivalGap, maxAudioWriteMs, audioFramesWritten;
@@ -66,6 +66,15 @@ final class SpeechEngine {
 
     Turn(long started) {
       this.started = started;
+    }
+
+    long asrAudioMs() {
+      long bytes = inputBytes > 0 ? inputBytes : capturedBytes;
+      return bytes > 0 ? bytes / 32 : 0;
+    }
+
+    long ttsAudioMs() {
+      return audioBytes > 0 ? audioBytes / 48 : 0;
     }
 
     synchronized boolean mark(String name) {
@@ -342,11 +351,20 @@ final class SpeechEngine {
   private String safeError(Exception e) {
     String s = e.getMessage();
     if (s == null) return UiContract.T_TEXT_129;
+    if (s.contains("AgentPlanDeductNotEnabled")) return "403 DeductNotEnabled";
     if (s.contains("配置")) return UiContract.T_TEXT_122;
     if (s.contains("麦克风") || s.contains("录音")) return "录音异常";
     if (s.contains("扬声器") || s.contains("播放")) return "播放异常";
     if (s.contains("超时") || s.toLowerCase(Locale.ROOT).contains("timeout")) return UiContract.T_TEXT_142;
     if (s.contains("网络")) return "请检查网络";
+    if (s.startsWith("ASR 服务错误 ")) return "ASR " + s.substring("ASR 服务错误 ".length());
+    if (s.startsWith("TTS 服务错误 ")) return "TTS " + s.substring("TTS 服务错误 ".length());
+    int http = s.indexOf("HTTP ");
+    if (http >= 0) {
+      String tail = s.substring(http).trim();
+      int sp = tail.indexOf(' ', 5);
+      return sp > 0 ? tail.substring(0, sp) : tail;
+    }
     return UiContract.T_TEXT_129;
   }
 
@@ -568,8 +586,14 @@ final class SpeechEngine {
   }
 
   private static void checkFrame(Protocol.Frame f, String stage) throws IOException {
-    if (f.error != 0 || f.event == 51 || f.event == 151 || f.event == 153)
-      throw new IOException(stage + " 服务错误 " + (f.error != 0 ? f.error : f.event));
+    if (f.error != 0 || f.event == 51 || f.event == 151 || f.event == 153) {
+      int code = f.error != 0 ? f.error : f.event;
+      String apiCode =
+          f.body == null ? "" : ServiceCheckResult.extractErrorCode(new String(f.body, Protocol.UTF8));
+      String shortCode = ServiceCheckResult.shortenCode(apiCode);
+      throw new IOException(
+          stage + " 服务错误 " + code + (shortCode.isEmpty() ? "" : " " + shortCode));
+    }
   }
 
   private void synthesize(final Turn t, final String text) throws Exception {
@@ -628,6 +652,7 @@ final class SpeechEngine {
                       continue;
                     }
                     if (delta == end) break;
+                    t.ttsChars += delta.length();
                     t.tts.send(
                         Protocol.tts(
                             200,
