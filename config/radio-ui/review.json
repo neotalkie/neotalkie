@@ -1,6 +1,6 @@
 {
   "schema": "neotalkie-radio-ui-review/v1",
-  "reason": "Record ASR/TTS usage fields in RecentTurns and SpeechEngine with no radio UI change",
+  "reason": "Offload OkHttp teardown off main thread; no UI changes",
   "hashes": {
     "android/audio-link/AndroidManifest.xml": "f36b0a9974710443c920c195487bbdc777aa51484f425c52e4cc178025d99970",
     "android/audio-link/mx-b5-api/android/bluetooth/BluetoothHeadsetClient.java": "7e8a9ce53c9d7eb3ecf06ceb9d61bda267f16fbcab3a2c986bbdae779a4e69fe",
@@ -71,9 +71,9 @@
     "android/talk/src/com/neotalkie/device/RecentTurns.java": "2e61d3c627876d7e5b23f4cc17d47166af463c69d05a069efb5f372547c83475",
     "android/talk/src/com/neotalkie/device/ReplyTextStream.java": "5e23e1dfe8136cc2fa7d0302d5e935b9960b4fba340a3094a849a952548907ed",
     "android/talk/src/com/neotalkie/device/ServiceCheckResult.java": "fca160ab50353251c1a6d7fc4b24a5054d4d034af92496ae21f3c7da16cc2dea",
-    "android/talk/src/com/neotalkie/device/ServiceChecks.java": "ff27de72be9861717ee621b489125edb32b5c5d2e6597a5606c62f1729039ca3",
+    "android/talk/src/com/neotalkie/device/ServiceChecks.java": "72614b9d92aa224d888600a43611d75f0e099bd29632b2966a4be692e9c27f9d",
     "android/talk/src/com/neotalkie/device/ServiceStatusActivity.java": "ff49c193a5da728d93b0e3bde3a0ac40efc86a0a506354dafc7bc3cd3d89400d",
-    "android/talk/src/com/neotalkie/device/SpeechEngine.java": "c03a84d6c9e782e93b57d2a511d78071cd0f2705b0e9744a2167503d80e6ceb5",
+    "android/talk/src/com/neotalkie/device/SpeechEngine.java": "76f0442e09677541e2b75bf503829224e0cd24d740b53bac0031c9e00fabc646",
     "android/talk/src/com/neotalkie/device/Sse.java": "d32f669a488e53b471c791e3ebbdf42a87639e043e03f22fe1da20324ed8c1f1",
     "android/talk/src/com/neotalkie/device/TalkMenuActivity.java": "d3cc1250094c189d118ccf25f7b34d70c6c91ab10df5158157ac06822abcb866",
     "android/talk/src/com/neotalkie/device/TalkNotice.java": "f2b70ba68fd452a0298699861d31b4e9b2aefffe23055b910ae80e27d3071bcc",
