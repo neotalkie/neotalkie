@@ -1,6 +1,6 @@
 {
   "schema": "neotalkie-radio-ui-review/v1",
-  "reason": "Offload OkHttp teardown off main thread; no UI changes",
+  "reason": "Forbid Markdown in talk system prompt output requirements; no UI changes",
   "hashes": {
     "android/audio-link/AndroidManifest.xml": "f36b0a9974710443c920c195487bbdc777aa51484f425c52e4cc178025d99970",
     "android/audio-link/mx-b5-api/android/bluetooth/BluetoothHeadsetClient.java": "7e8a9ce53c9d7eb3ecf06ceb9d61bda267f16fbcab3a2c986bbdae779a4e69fe",
@@ -62,7 +62,7 @@
     "android/talk/src/com/neotalkie/device/ApiMode.java": "e55b7ba1839697a2ec7e28738aab5f097a9ac27ebd7eccb158b762217edaa090",
     "android/talk/src/com/neotalkie/device/CompanionConfig.java": "387b8e5ea6672f968be4029ea9cce46e11ff2a330dfb6c3177977d6f6495b5b9",
     "android/talk/src/com/neotalkie/device/CompanionProvider.java": "ee0ecf213fb2c838e0f579c2af34824a4bf0acda7d692c8554f566f96a6d0b52",
-    "android/talk/src/com/neotalkie/device/Config.java": "1215c53485183853466aa7aebb9789a11b9d0d1c72474de9cee406a84a7bb14a",
+    "android/talk/src/com/neotalkie/device/Config.java": "2f9774f737d7cf164406139a6218654b1e9918446808d5a513e30769661017f0",
     "android/talk/src/com/neotalkie/device/ConversationMemory.java": "df5efb490cb54326e5f7871d4673c1077c4c2d142ddf46f0884dbf37260b09a2",
     "android/talk/src/com/neotalkie/device/MainActivity.java": "7f5d5941c3b7194e323c689d2fc0c649744baa6bdb4c9bb8c2dabb79ec96d733",
     "android/talk/src/com/neotalkie/device/OfflineTalkScenario.java": "1548ef74b5b288e8845255955c2341572d892711bb5cceb9925a0e36fe635e6f",
