@@ -3,339 +3,540 @@ package com.neotalkie.device;
 import android.app.Activity;
 import android.bluetooth.*;
 import android.bluetooth.le.*;
-import android.content.*;
 import android.graphics.*;
 import android.os.*;
+import android.text.format.Formatter;
 import android.util.Log;
 import android.view.*;
 import java.util.*;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import org.json.JSONObject;
 
-/** Foreground BLE setup with a physically approved, encrypted Wi-Fi transaction. */
+/**
+ * Foreground BLE sync window.
+ * Supports 1-RTT zero-interaction X25519 + AES-256-GCM encrypted config read/write and incremental Q&A record pull.
+ */
 public final class BleSetupActivity extends Activity {
+  private static final String TAG = "NeoTalkieBLE";
+
   private final Handler main = new Handler();
-  private final BleProbeProtocol protocol = new BleProbeProtocol();
   private final Object lock = new Object();
-  private WifiProvisionSession wifiSession;
-  private WifiConnector connector;
-  private ManagementEndpoint management;
-  private int wifiAddress(){
-    android.net.wifi.WifiManager wifi=(android.net.wifi.WifiManager)getApplicationContext().getSystemService(WIFI_SERVICE);
-    android.net.wifi.WifiInfo info=wifi==null?null:wifi.getConnectionInfo();
-    return info==null?0:info.getIpAddress();
-  }
-  private byte[] binding(){
-    return ManagementService.binding(this);
-  }
-  private void finishNetwork(int run,WifiProvisionSession session,int code,int ip){
-    new Thread(() -> publishNetwork(run,session,code,ip),"wifi-management-start").start();
-  }
-  private void publishNetwork(int run,WifiProvisionSession session,int code,int ip){
-    synchronized(lock){
-      if(closed || session!=wifiSession || run!=generation)return;
-      if(code==WifiProvisionSession.SUCCESS && session.management()){
-        byte[] secret=session.managementSecret();
-        try{
-          if(management!=null)management.close();
-          management=new ManagementEndpoint(this,ip,secret,false);
-          if(!session.trusted()){
-            byte[] key=WifiProvisionSession.mac(secret,"binding-v1".getBytes("US-ASCII"));
-            if(!ManagementService.update(this,key,true))throw new java.io.IOException();
-          } else ManagementService.restore(this);
-        }catch(Exception e){code=WifiProvisionSession.ERROR;if(management!=null)management.close();management=null;}
-        finally{Arrays.fill(secret,(byte)0);}
-      }
-      connector=null;
-      session.result(code,ip);
-      if(peer==null){session.destroy();wifiSession=null;}
-      show(run,wifiState(code),code==WifiProvisionSession.SUCCESS ? UiContract.T_WIFI_LOCAL : UiContract.T_WIFI_FAILURE_HINT);
-    }
-  }
-  private String pairingCode="";
-  // 0 = setup, 1 = change background access, 2 = revoke binding.
-  private int policyAction;
-  private boolean hasBinding, background;
-  private void refreshPolicy() {
-    hasBinding=binding()!=null;
-    background=ManagementService.enabled(this);
-  }
+  private final ArrayDeque<byte[]> txQueue = new ArrayDeque<>();
+  private ExecutorService worker;
+  private BleSyncHandler syncHandler;
+
   private BluetoothAdapter adapter;
   private BluetoothLeAdvertiser advertiser;
   private BluetoothGattServer server;
+  private BluetoothGattCharacteristic txChar;
   private BluetoothDevice peer;
   private AdvertiseCallback advertising;
-  private boolean closed = true, wasEnabled;
-  private int generation,sessionTicket;
+
+  private BleSyncSession syncSession;
+  private WifiConnector connector;
+  private boolean closed = true, wasEnabled, txInFlight;
+  private int generation, txRetries;
   private String originalName, broadcastName;
+
+  private String wifiState = "idle";
+  private String wifiIp = "";
+  private String wifiSsid = "";
+  private int wifiDiag = 0;
+
   private Panel panel;
   private StatusStrip strip;
   private VolumeStrip volume;
   private String status = UiContract.T_BLE_STARTING;
-  private String detail = UiContract.T_BLE_TEST_ONLY;
+  private String detail = UiContract.T_BLE_SCAN;
+
+  private final Runnable sessionTimeout = new Runnable() {
+    public void run() {
+      end();
+      status = UiContract.T_BLE_EXPIRED;
+      detail = UiContract.T_BLE_EXPIRED_HINT;
+      panel.invalidate();
+    }
+  };
 
   public void onCreate(Bundle state) {
     super.onCreate(state);
-    getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN,WindowManager.LayoutParams.FLAG_FULLSCREEN);
+    getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
     setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
-    panel = new Panel(); strip = new StatusStrip(this,panel); volume = new VolumeStrip(this,panel);
+    panel = new Panel();
+    strip = new StatusStrip(this, panel);
+    volume = new VolumeStrip(this, panel);
     setContentView(panel);
     broadcastName = ManagementService.deviceName(this);
-  }
-  protected void onResume() { super.onResume(); strip.start(); PttNavigation.resume(this); begin(); }
-  protected void onPause() { end(); PttNavigation.pause(this); strip.stop(); volume.hide(); super.onPause(); }
-  protected void onDestroy() { end(); super.onDestroy(); }
-  private void show(final int run, final String state, final String text) {
-    main.post(new Runnable(){public void run(){
-      if (closed || run != generation) return;
-      status = state; detail = text; refreshPolicy(); panel.invalidate();
-    }});
-  }
-  private void begin() {
-    boolean inherited=adapter!=null, priorEnabled=wasEnabled;String priorName=originalName;
-    end();
-    ManagementService.setupWindow(true);
-    policyAction=0; refreshPolicy();
-    closed = false; final int run = ++generation;
-    status = UiContract.T_BLE_STARTING; detail = UiContract.T_BLE_SCAN; pairingCode="";
-    ScreenPower.busy(this,true);
-    BluetoothManager manager = (BluetoothManager)getSystemService(BLUETOOTH_SERVICE);
-    adapter = manager == null ? null : manager.getAdapter();
-    if (adapter == null) { show(run,UiContract.T_BLE_UNAVAILABLE,UiContract.T_BLE_RETRY); return; }
-    int initial=adapter.getState();
-    wasEnabled=inherited ? priorEnabled : initial==BluetoothAdapter.STATE_ON || initial==BluetoothAdapter.STATE_TURNING_ON;
-    originalName=inherited ? priorName : adapter.getName();
-    // Wait through TURNING_OFF before enabling. Closing/reopening can overlap asynchronous adapter transitions.
-    main.postDelayed(new Runnable(){int attempts;public void run(){
-      if (closed || run != generation) return;
-      try {
-        int state=adapter.getState();
-        if(state==BluetoothAdapter.STATE_ON){startGatt(run);return;}
-        if(state==BluetoothAdapter.STATE_OFF)adapter.enable();
-        if(++attempts<50)main.postDelayed(this,300);
-        else show(run,UiContract.T_BLE_UNAVAILABLE,UiContract.T_BLE_RETRY);
-      }catch(RuntimeException e){show(run,UiContract.T_BLE_UNAVAILABLE,UiContract.T_BLE_RETRY);}
-    }},400);
-    main.postDelayed(new Runnable(){public void run(){
-      if (closed || run != generation) return;
-      end(); status=UiContract.T_BLE_EXPIRED; detail=UiContract.T_BLE_RETRY; panel.invalidate();
-    }},UiContract.BLE_SESSION_MS);
-  }
-  private void startGatt(final int run) {
-    try {
-      if (!adapter.isMultipleAdvertisementSupported()) { show(run,UiContract.T_BLE_UNAVAILABLE,UiContract.T_BLE_RETRY); return; }
-      adapter.setName(broadcastName);
-      advertiser = adapter.getBluetoothLeAdvertiser();
-      if (advertiser == null) { show(run,UiContract.T_BLE_UNAVAILABLE,UiContract.T_BLE_RETRY); return; }
-      final BluetoothManager manager = (BluetoothManager)getSystemService(BLUETOOTH_SERVICE);
-      synchronized(lock) {
-        protocol.reset(); peer = null;
-        server = manager.openGattServer(this,new BluetoothGattServerCallback(){
-          public void onServiceAdded(int result,BluetoothGattService service) {
-            main.post(new Runnable(){public void run(){
-              if (closed || generation != run) return;
-              if (result == BluetoothGatt.GATT_SUCCESS) advertise(run);
-              else show(run,UiContract.T_BLE_UNAVAILABLE,UiContract.T_BLE_RETRY);
-            }});
-          }
-          public void onConnectionStateChange(BluetoothDevice device,int result,int state) {
-            synchronized(lock) {
-              if (closed || generation != run || server == null) return;
-              if (state == BluetoothProfile.STATE_CONNECTED) {
-                if (peer != null && !peer.equals(device)) { server.cancelConnection(device); return; }
-                peer=device; protocol.reset(); prepareWifi(run,device);
-                Log.i("NeoTalkieBLE","connected");
-                show(run,UiContract.T_BLE_CONNECTED,UiContract.T_BLE_SEND_TEST);
-              } else if (state == BluetoothProfile.STATE_DISCONNECTED && device.equals(peer)) {
-                boolean connecting=wifiSession!=null && wifiSession.state()==WifiProvisionSession.CONNECTING && connector!=null;
-                boolean passed=protocol.passed() || wifiSession!=null && wifiSession.state()>=WifiProvisionSession.SUCCESS;
-                peer=null; sessionTicket++; protocol.reset();
-                if(!connecting){
-                  if(wifiSession!=null)wifiSession.destroy();wifiSession=null;
-                  final WifiConnector disconnected=connector;
-                  main.post(new Runnable(){public void run(){if(run==generation && disconnected!=null && disconnected==connector){disconnected.cancel();connector=null;} if(peer==null)pairingCode="";}});
-                }else{
-                  main.post(new Runnable(){public void run(){if(peer==null)pairingCode="";}});
+    syncHandler = new BleSyncHandler(this, new BleSyncHandler.Host() {
+      public String broadcastName() { return broadcastName; }
+      public boolean isClosed() { return closed; }
+      public void startWifi(final WifiProvisionSession.Credentials creds) {
+        final int run;
+        synchronized (lock) {
+          run = generation;
+          wifiState = "connecting";
+          wifiSsid = creds.ssid;
+          wifiIp = "";
+          wifiDiag = 0;
+        }
+        main.post(new Runnable() {
+          public void run() {
+            synchronized (lock) {
+              if (closed || run != generation) { creds.clear(); return; }
+              if (connector != null) connector.cancel();
+              show(run, UiContract.T_WIFI_CONNECTING, UiContract.T_WIFI_WAIT);
+              connector = new WifiConnector(BleSetupActivity.this, new WifiConnector.Listener() {
+                public void progress(int diag) {
+                  synchronized (lock) {
+                    if (!closed && run == generation) wifiDiag = diag;
+                  }
                 }
-                Log.i("NeoTalkieBLE","disconnected connecting="+connecting);
-                if (!passed && !connecting) show(run,UiContract.T_BLE_READY,UiContract.T_BLE_SCAN);
-              }
-            }
-          }
-          public void onCharacteristicReadRequest(BluetoothDevice device,int id,int offset,BluetoothGattCharacteristic ch) {
-            synchronized(lock) {
-              if (closed || generation != run || server == null) return;
-              if (!device.equals(peer) || (!ch.getUuid().toString().equals(BleProbeProtocol.VALUE) && !ch.getUuid().toString().equals(WifiProvisionSession.VALUE))) {
-                server.sendResponse(device,id,BluetoothGatt.GATT_REQUEST_NOT_SUPPORTED,offset,null); return;
-              }
-              byte[] data=ch.getUuid().toString().equals(WifiProvisionSession.VALUE) ? (wifiSession==null ? new byte[]{0x7f} : wifiSession.reply()) : protocol.reply().getBytes(java.nio.charset.Charset.forName("US-ASCII"));
-              if (offset<0 || offset>data.length) server.sendResponse(device,id,BluetoothGatt.GATT_INVALID_OFFSET,offset,null);
-              else { server.sendResponse(device,id,BluetoothGatt.GATT_SUCCESS,offset,Arrays.copyOfRange(data,offset,data.length));
-                if (protocol.passed()) Log.i("NeoTalkieBLE","roundtrip_reply_read"); }
-            }
-          }
-          public void onCharacteristicWriteRequest(BluetoothDevice device,int id,BluetoothGattCharacteristic ch,boolean prepared,boolean response,int offset,byte[] value) {
-            synchronized(lock) {
-              if (closed || generation != run || server == null) return;
-              int result=BluetoothGatt.GATT_REQUEST_NOT_SUPPORTED;
-              if(device.equals(peer) && ch.getUuid().toString().equals(WifiProvisionSession.VALUE) && !prepared && offset==0){
-                if(wifiSession==null)result=BluetoothGatt.GATT_SUCCESS;
-                else {
-                  final WifiProvisionSession session=wifiSession;
-                  boolean accepted=value!=null && value.length>0 && value[0]==0x15 ? session.recognize(value,binding()) : session.accept(value,SystemClock.elapsedRealtime());
-                  result=accepted ? BluetoothGatt.GATT_SUCCESS : BluetoothGatt.GATT_FAILURE;
-                  if(session.awaitingApproval()){pairingCode=session.fingerprint;show(run,UiContract.T_WIFI_PAIR,UiContract.T_WIFI_CONFIRM);}
-                  final WifiProvisionSession.Credentials credentials=session.takeCredentials();
-                  if(credentials!=null)main.post(new Runnable(){public void run(){
-                    synchronized(lock){
-                      if(closed || run!=generation || session!=wifiSession || peer==null){credentials.clear();return;}
-                      if(session.currentNetwork()){
-                        credentials.clear();int ip=wifiAddress();
-                        finishNetwork(run,session,ip==0?WifiProvisionSession.ERROR:WifiProvisionSession.SUCCESS,ip);
-                        return;
-                      }
-                      show(run,UiContract.T_WIFI_CONNECTING,UiContract.T_WIFI_WAIT);
-                      connector=new WifiConnector(BleSetupActivity.this,new WifiConnector.Listener(){
-                        public void progress(int diag){
-                          synchronized(lock){
-                            if(!closed && run==generation && session==wifiSession)session.progress(diag);
-                          }
-                        }
-                        public void finished(int code,int value){
-                          finishNetwork(run,session,code,value);
-                        }
-                      });connector.start(credentials);
+                public void finished(int code, int value) {
+                  synchronized (lock) {
+                    if (closed || run != generation) return;
+                    connector = null;
+                    if (code == WifiProvisionSession.SUCCESS) {
+                      wifiState = "connected";
+                      wifiIp = Formatter.formatIpAddress(value);
+                      show(run, UiContract.T_WIFI_SUCCESS, UiContract.T_WIFI_LOCAL);
+                    } else if (code == WifiProvisionSession.AUTH) {
+                      wifiState = "auth_failed";
+                      wifiDiag = value;
+                      show(run, UiContract.T_WIFI_AUTH, UiContract.T_WIFI_FAILURE_HINT);
+                    } else if (code == WifiProvisionSession.TIMEOUT) {
+                      wifiState = "timeout";
+                      wifiDiag = value;
+                      show(run, UiContract.T_WIFI_TIMEOUT, UiContract.T_WIFI_FAILURE_HINT);
+                    } else if (code == WifiProvisionSession.CANCELLED) {
+                      wifiState = "cancelled";
+                      wifiDiag = value;
+                      show(run, UiContract.T_WIFI_CANCELLED, UiContract.T_WIFI_FAILURE_HINT);
+                    } else {
+                      wifiState = "failed";
+                      wifiDiag = value;
+                      show(run, UiContract.T_WIFI_FAILED, UiContract.T_WIFI_FAILURE_HINT);
                     }
-                  }});
+                  }
                 }
-              } else if (device.equals(peer) && ch.getUuid().toString().equals(BleProbeProtocol.VALUE) && !prepared && offset==0) {
-                result=protocol.accept(value,SystemClock.elapsedRealtime()) ? BluetoothGatt.GATT_SUCCESS : BluetoothGatt.GATT_FAILURE;
-                if (protocol.passed()) {
-                  Log.i("NeoTalkieBLE","test_payload_verified bytes="+protocol.size());
-                  show(run,UiContract.T_BLE_PASSED,UiContract.T_BLE_UTF8_OK);
-                } else if (result != BluetoothGatt.GATT_SUCCESS) show(run,UiContract.T_BLE_FAILED,UiContract.T_BLE_RETRY);
-              }
-              if (response) server.sendResponse(device,id,result,offset,null);
+              });
+              connector.start(creds);
             }
           }
         });
-        if (server==null) { show(run,UiContract.T_BLE_UNAVAILABLE,UiContract.T_BLE_RETRY); return; }
-        BluetoothGattService service=new BluetoothGattService(UUID.fromString(BleProbeProtocol.SERVICE),BluetoothGattService.SERVICE_TYPE_PRIMARY);
-        service.addCharacteristic(new BluetoothGattCharacteristic(UUID.fromString(BleProbeProtocol.VALUE),BluetoothGattCharacteristic.PROPERTY_READ|BluetoothGattCharacteristic.PROPERTY_WRITE,BluetoothGattCharacteristic.PERMISSION_READ|BluetoothGattCharacteristic.PERMISSION_WRITE));
-        service.addCharacteristic(new BluetoothGattCharacteristic(UUID.fromString(WifiProvisionSession.VALUE),BluetoothGattCharacteristic.PROPERTY_READ|BluetoothGattCharacteristic.PROPERTY_WRITE,BluetoothGattCharacteristic.PERMISSION_READ|BluetoothGattCharacteristic.PERMISSION_WRITE));
-        if (!server.addService(service)) show(run,UiContract.T_BLE_UNAVAILABLE,UiContract.T_BLE_RETRY);
       }
-    } catch (RuntimeException e) { Log.w("NeoTalkieBLE","BLE startup failed: "+e.getClass().getSimpleName()); show(run,UiContract.T_BLE_UNAVAILABLE,UiContract.T_BLE_RETRY); }
-  }
-  private void prepareWifi(final int run,final BluetoothDevice device){
-    final WifiConnector stale=connector;
-    if(stale!=null){connector=null;main.post(new Runnable(){public void run(){stale.cancel();}});}
-    if(wifiSession!=null)wifiSession.destroy();wifiSession=null;pairingCode="";final int ticket=++sessionTicket;
-    new Thread(new Runnable(){public void run(){
-      try{
-        WifiProvisionSession created=new WifiProvisionSession();
-        synchronized(lock){if(closed || generation!=run || sessionTicket!=ticket || !device.equals(peer)){created.destroy();return;}wifiSession=created;}
-      }catch(Exception e){show(run,UiContract.T_BLE_UNAVAILABLE,UiContract.T_BLE_RETRY);}
-    }},"wifi-session").start();
-  }
-  private String wifiState(int code){
-    if(code==WifiProvisionSession.SUCCESS)return UiContract.T_WIFI_SUCCESS;
-    if(code==WifiProvisionSession.AUTH)return UiContract.T_WIFI_AUTH;
-    if(code==WifiProvisionSession.TIMEOUT)return UiContract.T_WIFI_TIMEOUT;
-    if(code==WifiProvisionSession.CANCELLED)return UiContract.T_WIFI_CANCELLED;
-    return UiContract.T_WIFI_FAILED;
-  }
-  private void advertise(final int run) {
-    advertising = new AdvertiseCallback(){
-      public void onStartSuccess(AdvertiseSettings settings) { Log.i("NeoTalkieBLE","advertising_ready name="+broadcastName); show(run,UiContract.T_BLE_READY,UiContract.T_BLE_SCAN); }
-      public void onStartFailure(int code) { Log.w("NeoTalkieBLE","advertising_failed code="+code); show(run,UiContract.T_BLE_UNAVAILABLE,UiContract.T_BLE_RETRY); }
-    };
-    try { advertiser.startAdvertising(new AdvertiseSettings.Builder().setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY).setConnectable(true).build(),
-      new AdvertiseData.Builder().addServiceUuid(new ParcelUuid(UUID.fromString(BleProbeProtocol.SERVICE))).build(),
-      new AdvertiseData.Builder().setIncludeDeviceName(true).build(),advertising);
-    } catch(RuntimeException e) { show(run,UiContract.T_BLE_UNAVAILABLE,UiContract.T_BLE_RETRY); }
-  }
-  private void end() {
-    synchronized(lock) {
-      closed=true; if(management!=null)management.close();management=null; generation++; sessionTicket++; main.removeCallbacksAndMessages(null);
-      try { if (advertiser!=null && advertising!=null) advertiser.stopAdvertising(advertising); } catch (RuntimeException ignored) {}
-      if (server!=null) { try { if(peer!=null)server.cancelConnection(peer); server.close(); } catch(RuntimeException ignored){} }
-      if(connector!=null){connector.cancel();connector=null;}
-      if(wifiSession!=null){wifiSession.destroy();wifiSession=null;}
-      server=null; peer=null; advertiser=null; advertising=null; protocol.reset();
-      if(adapter!=null) {
-        try { if(originalName!=null)adapter.setName(originalName); if(!wasEnabled && !ManagementService.enabled(this))adapter.disable(); } catch(RuntimeException ignored){}
+      public void onConfigSynced() {
+        show(generation, UiContract.T_BLE_PASSED, broadcastName);
       }
-      adapter=null; originalName=null;
-    }
-    ManagementService.setupWindow(false);
-    ScreenPower.busy(this,false);
+      public JSONObject readWifiStatus() throws Exception {
+        synchronized (lock) {
+          int ip = BleSyncHandler.wifiAddress(BleSetupActivity.this);
+          String ipStr = !wifiIp.isEmpty() ? wifiIp : (ip != 0 ? Formatter.formatIpAddress(ip) : "");
+          return new JSONObject()
+              .put("ok", true)
+              .put("state", wifiState)
+              .put("ip", ipStr)
+              .put("ssid", !wifiSsid.isEmpty() ? wifiSsid : BleSyncHandler.currentWifiSsid(BleSetupActivity.this))
+              .put("diag", wifiDiag);
+        }
+      }
+    });
   }
-  public boolean dispatchKeyEvent(KeyEvent e) {
-    if (PttNavigation.key(this,e)) return true;
-    if (volume.handleKey(e,false)) return true;
-    int key=e.getKeyCode();
-    if (hasBinding && (key==KeyEvent.KEYCODE_DPAD_UP || key==KeyEvent.KEYCODE_DPAD_DOWN ||
-        key==KeyEvent.KEYCODE_DPAD_LEFT || key==KeyEvent.KEYCODE_DPAD_RIGHT ||
-        key==KeyEvent.KEYCODE_F7 || key==KeyEvent.KEYCODE_F8)) {
-      if (e.getAction()==KeyEvent.ACTION_UP) {
-        boolean next=key==KeyEvent.KEYCODE_DPAD_DOWN || key==KeyEvent.KEYCODE_DPAD_RIGHT || key==KeyEvent.KEYCODE_F8;
-        policyAction=(policyAction+(next?1:2))%3;
+
+  protected void onResume() {
+    super.onResume();
+    strip.start();
+    PttNavigation.resume(this);
+    begin();
+  }
+
+  protected void onPause() {
+    end();
+    PttNavigation.pause(this);
+    strip.stop();
+    volume.hide();
+    super.onPause();
+  }
+
+  protected void onDestroy() {
+    end();
+    super.onDestroy();
+  }
+
+  private void show(final int run, final String state, final String text) {
+    main.post(new Runnable() {
+      public void run() {
+        if (closed || run != generation) return;
+        status = state;
+        detail = text;
         panel.invalidate();
       }
-      return true;
+    });
+  }
+
+  private void resetTimeout() {
+    main.removeCallbacks(sessionTimeout);
+    main.postDelayed(sessionTimeout, UiContract.BLE_SESSION_MS);
+  }
+
+  private void begin() {
+    boolean inherited = adapter != null, priorEnabled = wasEnabled;
+    String priorName = originalName;
+    end();
+    ManagementService.setupWindow(true);
+    closed = false;
+    final int run = ++generation;
+    worker = Executors.newSingleThreadExecutor();
+    status = UiContract.T_BLE_STARTING;
+    detail = UiContract.T_BLE_SCAN;
+    wifiState = "idle";
+    wifiIp = "";
+    wifiSsid = "";
+    wifiDiag = 0;
+    ScreenPower.busy(this, true);
+
+    BluetoothManager manager = (BluetoothManager) getSystemService(BLUETOOTH_SERVICE);
+    adapter = manager == null ? null : manager.getAdapter();
+    if (adapter == null) {
+      show(run, UiContract.T_BLE_UNAVAILABLE, UiContract.T_BLE_UNAVAILABLE_HINT);
+      return;
     }
-    if (policyAction!=0 && key==KeyEvent.KEYCODE_BACK) {
-      if (e.getAction()==KeyEvent.ACTION_UP) { policyAction=0; panel.invalidate(); }
-      return true;
-    }
-    if (e.getKeyCode()==KeyEvent.KEYCODE_BACK) { if(e.getAction()==KeyEvent.ACTION_UP)finish(); return true; }
-    if (e.getKeyCode()==KeyEvent.KEYCODE_DPAD_CENTER || e.getKeyCode()==KeyEvent.KEYCODE_ENTER || e.getKeyCode()==KeyEvent.KEYCODE_MENU) {
-      if(policyAction!=0 && e.getAction()==KeyEvent.ACTION_UP) {
-        synchronized(lock) {
-          end();
-          boolean saved=ManagementService.update(this,policyAction==2?null:binding(),policyAction==1 && !background);
-          begin();
-          if(!saved) show(generation,UiContract.T_WIFI_FAILED,UiContract.T_BLE_RETRY);
+    int initial = adapter.getState();
+    wasEnabled = inherited ? priorEnabled : (initial == BluetoothAdapter.STATE_ON || initial == BluetoothAdapter.STATE_TURNING_ON);
+    originalName = inherited ? priorName : adapter.getName();
+
+    main.postDelayed(new Runnable() {
+      int attempts;
+      public void run() {
+        if (closed || run != generation) return;
+        try {
+          int state = adapter.getState();
+          if (state == BluetoothAdapter.STATE_ON) { startGatt(run); return; }
+          if (state == BluetoothAdapter.STATE_OFF) adapter.enable();
+          if (++attempts < 50) main.postDelayed(this, 300);
+          else show(run, UiContract.T_BLE_UNAVAILABLE, UiContract.T_BLE_UNAVAILABLE_HINT);
+        } catch (RuntimeException e) {
+          show(run, UiContract.T_BLE_UNAVAILABLE, UiContract.T_BLE_UNAVAILABLE_HINT);
         }
-        return true;
       }
-      if(e.getAction()==KeyEvent.ACTION_UP){synchronized(lock){if(wifiSession!=null && wifiSession.approve()){show(generation,UiContract.T_WIFI_APPROVED,UiContract.T_WIFI_PHONE);return true;}}}
-      if(e.getAction()==KeyEvent.ACTION_UP && (closed || status.equals(UiContract.T_BLE_UNAVAILABLE) || status.equals(UiContract.T_BLE_FAILED))) begin();
+    }, 400);
+    resetTimeout();
+  }
+
+  private void startGatt(final int run) {
+    try {
+      if (!adapter.isMultipleAdvertisementSupported()) {
+        show(run, UiContract.T_BLE_UNAVAILABLE, UiContract.T_BLE_UNAVAILABLE_HINT);
+        return;
+      }
+      adapter.setName(broadcastName);
+      advertiser = adapter.getBluetoothLeAdvertiser();
+      if (advertiser == null) {
+        show(run, UiContract.T_BLE_UNAVAILABLE, UiContract.T_BLE_UNAVAILABLE_HINT);
+        return;
+      }
+      final BluetoothManager manager = (BluetoothManager) getSystemService(BLUETOOTH_SERVICE);
+      synchronized (lock) {
+        peer = null;
+        txQueue.clear();
+        txInFlight = false;
+        server = manager.openGattServer(this, new BluetoothGattServerCallback() {
+          public void onServiceAdded(int result, BluetoothGattService service) {
+            main.post(new Runnable() {
+              public void run() {
+                if (closed || generation != run) return;
+                if (result == BluetoothGatt.GATT_SUCCESS) advertise(run);
+                else show(run, UiContract.T_BLE_UNAVAILABLE, UiContract.T_BLE_UNAVAILABLE_HINT);
+              }
+            });
+          }
+
+          public void onConnectionStateChange(BluetoothDevice device, int result, int state) {
+            synchronized (lock) {
+              if (closed || generation != run || server == null) return;
+              if (state == BluetoothProfile.STATE_CONNECTED) {
+                if (peer != null && !peer.equals(device)) {
+                  server.cancelConnection(device);
+                  return;
+                }
+                peer = device;
+                txQueue.clear();
+                txInFlight = false;
+                txRetries = 0;
+                if (syncSession != null) syncSession.destroy();
+                syncSession = new BleSyncSession();
+                Log.i(TAG, "connected");
+                main.post(new Runnable() { public void run() { resetTimeout(); } });
+                show(run, UiContract.T_BLE_CONNECTED, UiContract.T_BLE_SEND_TEST);
+              } else if (state == BluetoothProfile.STATE_DISCONNECTED && device.equals(peer)) {
+                peer = null;
+                txQueue.clear();
+                txInFlight = false;
+                if (syncSession != null) { syncSession.destroy(); syncSession = null; }
+                boolean connecting = "connecting".equals(wifiState) && connector != null;
+                Log.i(TAG, "disconnected connecting=" + connecting);
+                if (!connecting) {
+                  show(run, UiContract.T_BLE_READY, UiContract.T_BLE_SCAN);
+                }
+              }
+            }
+          }
+
+          public void onMtuChanged(BluetoothDevice device, int mtu) {
+            synchronized (lock) {
+              if (device.equals(peer) && syncSession != null) {
+                syncSession.setMtu(mtu);
+                Log.i(TAG, "mtu=" + mtu + " chunk=" + syncSession.chunkSize());
+              }
+            }
+          }
+
+          public void onDescriptorWriteRequest(BluetoothDevice device, int requestId, BluetoothGattDescriptor descriptor,
+              boolean preparedWrite, boolean responseNeeded, int offset, byte[] value) {
+            synchronized (lock) {
+              if (closed || generation != run || server == null) return;
+              if (responseNeeded) {
+                server.sendResponse(device, requestId, BluetoothGatt.GATT_SUCCESS, offset, value);
+              }
+            }
+          }
+
+          public void onCharacteristicWriteRequest(BluetoothDevice device, int id, BluetoothGattCharacteristic ch,
+              boolean prepared, boolean response, int offset, byte[] value) {
+            BleSyncSession.IncomingMessage completed = null;
+            BleSyncSession currentSession = null;
+            int gattStatus = BluetoothGatt.GATT_REQUEST_NOT_SUPPORTED;
+            synchronized (lock) {
+              if (closed || generation != run || server == null) return;
+              if (device.equals(peer) && ch.getUuid().toString().equals(BleSyncSession.RX_CHAR) && !prepared && offset == 0 && syncSession != null) {
+                try {
+                  completed = syncSession.feedFrame(value);
+                  currentSession = syncSession;
+                  gattStatus = BluetoothGatt.GATT_SUCCESS;
+                } catch (IllegalArgumentException e) {
+                  Log.w(TAG, "bad rx frame: " + e.getMessage());
+                  gattStatus = BluetoothGatt.GATT_FAILURE;
+                }
+              }
+              if (response) server.sendResponse(device, id, gattStatus, offset, null);
+            }
+            if (completed != null && currentSession != null) {
+              final BleSyncSession.IncomingMessage msg = completed;
+              final BleSyncSession sessionRef = currentSession;
+              final BluetoothDevice targetDevice = device;
+              main.post(new Runnable() { public void run() { resetTimeout(); } });
+              ExecutorService exec = worker;
+              if (exec != null && !exec.isShutdown()) {
+                exec.execute(new Runnable() {
+                  public void run() {
+                    processMessage(run, targetDevice, sessionRef, msg);
+                  }
+                });
+              }
+            }
+          }
+
+          public void onNotificationSent(BluetoothDevice device, int status) {
+            synchronized (lock) {
+              if (closed || generation != run || server == null || !device.equals(peer)) return;
+              txInFlight = false;
+              txRetries = 0;
+              sendNextTxLocked();
+            }
+          }
+        });
+        if (server == null) {
+          show(run, UiContract.T_BLE_UNAVAILABLE, UiContract.T_BLE_UNAVAILABLE_HINT);
+          return;
+        }
+        BluetoothGattService service = new BluetoothGattService(UUID.fromString(BleSyncSession.SERVICE), BluetoothGattService.SERVICE_TYPE_PRIMARY);
+        BluetoothGattCharacteristic rx = new BluetoothGattCharacteristic(
+            UUID.fromString(BleSyncSession.RX_CHAR),
+            BluetoothGattCharacteristic.PROPERTY_WRITE | BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE,
+            BluetoothGattCharacteristic.PERMISSION_WRITE);
+        txChar = new BluetoothGattCharacteristic(
+            UUID.fromString(BleSyncSession.TX_CHAR),
+            BluetoothGattCharacteristic.PROPERTY_NOTIFY,
+            BluetoothGattCharacteristic.PERMISSION_READ);
+        txChar.addDescriptor(new BluetoothGattDescriptor(
+            UUID.fromString(BleSyncSession.CCCD),
+            BluetoothGattDescriptor.PERMISSION_READ | BluetoothGattDescriptor.PERMISSION_WRITE));
+        service.addCharacteristic(rx);
+        service.addCharacteristic(txChar);
+        if (!server.addService(service)) {
+          show(run, UiContract.T_BLE_UNAVAILABLE, UiContract.T_BLE_UNAVAILABLE_HINT);
+        }
+      }
+    } catch (RuntimeException e) {
+      Log.w(TAG, "BLE startup failed: " + e.getClass().getSimpleName());
+      show(run, UiContract.T_BLE_UNAVAILABLE, UiContract.T_BLE_UNAVAILABLE_HINT);
+    }
+  }
+
+  private void processMessage(final int run, final BluetoothDevice device, final BleSyncSession session, final BleSyncSession.IncomingMessage msg) {
+    try {
+      List<byte[]> outFrames;
+      if (msg.type == BleSyncSession.MSG_HELLO_REQ) {
+        outFrames = session.handleHello(msg.payload);
+      } else if (msg.type == BleSyncSession.MSG_REQ) {
+        String reqText = session.decryptRequest(msg.payload, msg.flags);
+        JSONObject resp = syncHandler.handle(new JSONObject(reqText));
+        outFrames = session.encryptResponse(resp.toString());
+      } else {
+        return;
+      }
+      synchronized (lock) {
+        if (closed || generation != run || server == null || !device.equals(peer) || session != syncSession) return;
+        txQueue.addAll(outFrames);
+        if (!txInFlight) sendNextTxLocked();
+      }
+    } catch (Exception e) {
+      Log.w(TAG, "sync message error: " + e.getClass().getSimpleName() + " " + e.getMessage());
+      try {
+        if (session.isEstablished()) {
+          List<byte[]> errFrames = session.encryptResponse(BleSyncHandler.errorReply(e).toString());
+          synchronized (lock) {
+            if (!closed && generation == run && server != null && device.equals(peer) && session == syncSession) {
+              txQueue.addAll(errFrames);
+              if (!txInFlight) sendNextTxLocked();
+            }
+          }
+        }
+      } catch (Exception ignored) {}
+    }
+  }
+
+  private void sendNextTxLocked() {
+    if (closed || server == null || peer == null || txChar == null || txInFlight) return;
+    byte[] next = txQueue.peekFirst();
+    if (next == null) return;
+    txChar.setValue(next);
+    boolean ok = false;
+    try {
+      ok = server.notifyCharacteristicChanged(peer, txChar, false);
+    } catch (RuntimeException ignored) {}
+    if (ok) {
+      txQueue.pollFirst();
+      txInFlight = true;
+    } else if (txRetries < 8) {
+      txRetries++;
+      final int run = generation;
+      main.postDelayed(new Runnable() {
+        public void run() {
+          synchronized (lock) {
+            if (!closed && run == generation) sendNextTxLocked();
+          }
+        }
+      }, 25);
+    } else {
+      Log.w(TAG, "tx notify failed after retries");
+      txQueue.clear();
+      txInFlight = false;
+    }
+  }
+
+  private void advertise(final int run) {
+    advertising = new AdvertiseCallback() {
+      public void onStartSuccess(AdvertiseSettings settings) {
+        Log.i(TAG, "advertising_ready name=" + broadcastName);
+        show(run, UiContract.T_BLE_READY, UiContract.T_BLE_SCAN);
+      }
+      public void onStartFailure(int code) {
+        Log.w(TAG, "advertising_failed code=" + code);
+        show(run, UiContract.T_BLE_UNAVAILABLE, UiContract.T_BLE_UNAVAILABLE_HINT);
+      }
+    };
+    try {
+      advertiser.startAdvertising(
+          new AdvertiseSettings.Builder().setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY).setConnectable(true).build(),
+          new AdvertiseData.Builder().addServiceUuid(new ParcelUuid(UUID.fromString(BleSyncSession.SERVICE))).build(),
+          new AdvertiseData.Builder().setIncludeDeviceName(true).build(),
+          advertising);
+    } catch (RuntimeException e) {
+      show(run, UiContract.T_BLE_UNAVAILABLE, UiContract.T_BLE_UNAVAILABLE_HINT);
+    }
+  }
+
+  private void end() {
+    synchronized (lock) {
+      closed = true;
+      generation++;
+      main.removeCallbacksAndMessages(null);
+      if (worker != null) { worker.shutdownNow(); worker = null; }
+      try { if (advertiser != null && advertising != null) advertiser.stopAdvertising(advertising); } catch (RuntimeException ignored) {}
+      if (server != null) {
+        try { if (peer != null) server.cancelConnection(peer); server.close(); } catch (RuntimeException ignored) {}
+      }
+      if (connector != null) { connector.cancel(); connector = null; }
+      if (syncSession != null) { syncSession.destroy(); syncSession = null; }
+      txQueue.clear();
+      txInFlight = false;
+      server = null;
+      txChar = null;
+      peer = null;
+      advertiser = null;
+      advertising = null;
+      if (adapter != null) {
+        try {
+          if (originalName != null) adapter.setName(originalName);
+          if (!wasEnabled) adapter.disable();
+        } catch (RuntimeException ignored) {}
+      }
+      adapter = null;
+      originalName = null;
+    }
+    ManagementService.setupWindow(false);
+    ScreenPower.busy(this, false);
+  }
+
+  public boolean dispatchKeyEvent(KeyEvent e) {
+    if (PttNavigation.key(this, e)) return true;
+    if (volume.handleKey(e, false)) return true;
+    int key = e.getKeyCode();
+    if (key == KeyEvent.KEYCODE_BACK) {
+      if (e.getAction() == KeyEvent.ACTION_UP) finish();
+      return true;
+    }
+    if (key == KeyEvent.KEYCODE_DPAD_CENTER || key == KeyEvent.KEYCODE_ENTER || key == KeyEvent.KEYCODE_MENU) {
+      if (e.getAction() == KeyEvent.ACTION_UP && (closed || status.equals(UiContract.T_BLE_EXPIRED)
+          || status.equals(UiContract.T_BLE_UNAVAILABLE) || status.equals(UiContract.T_BLE_FAILED))) {
+        begin();
+      }
       return true;
     }
     return super.dispatchKeyEvent(e);
   }
+
   final class Panel extends View {
-    final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
-    Panel(){super(BleSetupActivity.this);setFocusable(true);}
-    void text(Canvas c,String value,float x,float y,int size,int color,int width){
+    final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    Panel() { super(BleSetupActivity.this); setFocusable(true); }
+
+    void text(Canvas c, String value, float x, float y, int size, int color, int width) {
       paint.setColor(color);
       paint.setTextSize(size);
       if (paint.measureText(value) > width) {
         int end = paint.breakText(value, true, width - paint.measureText("…"), null);
         value = value.substring(0, end) + "…";
       }
-      c.drawText(value,x,y,paint);
+      c.drawText(value, x, y, paint);
     }
-    protected void onDraw(Canvas c){
-      c.save();c.scale(getWidth()/160f,getHeight()/128f);c.drawColor(UiContract.C_BG);strip.draw(c);
-      String action=policyAction==2?UiContract.T_MANAGER_REVOKE:
-          (background?UiContract.T_MANAGER_DISABLE:UiContract.T_MANAGER_ENABLE);
-      String headline=policyAction!=0 ? action : status;
-      boolean isCode=policyAction==0 && status.equals(UiContract.T_WIFI_PAIR) && !pairingCode.isEmpty();
-      boolean isSuccess=policyAction==0 && (status.equals(UiContract.T_WIFI_SUCCESS) || status.equals(UiContract.T_BLE_PASSED));
-      boolean isWifiFlow=policyAction==0 && (status.equals(UiContract.T_WIFI_APPROVED) || status.equals(UiContract.T_WIFI_CONNECTING)
+
+    protected void onDraw(Canvas c) {
+      c.save();
+      c.scale(getWidth() / 160f, getHeight() / 128f);
+      c.drawColor(UiContract.C_BG);
+      strip.draw(c);
+
+      boolean isSuccess = status.equals(UiContract.T_WIFI_SUCCESS) || status.equals(UiContract.T_BLE_PASSED);
+      boolean isWifiFlow = status.equals(UiContract.T_WIFI_CONNECTING)
           || status.equals(UiContract.T_WIFI_AUTH) || status.equals(UiContract.T_WIFI_TIMEOUT)
-          || status.equals(UiContract.T_WIFI_CANCELLED) || status.equals(UiContract.T_WIFI_FAILED));
-      int ip=wifiAddress();
+          || status.equals(UiContract.T_WIFI_CANCELLED) || status.equals(UiContract.T_WIFI_FAILED);
+      int ip = BleSyncHandler.wifiAddress(BleSetupActivity.this);
       String subline;
       int subColor;
       String note;
-      if (isCode) {
-        subline = pairingCode;
-        subColor = UiContract.C_ACCENT;
-        note = detail;
-      } else if (policyAction==0 && status.equals(UiContract.T_WIFI_SUCCESS)) {
-        subline = ip != 0 ? "IP " + android.text.format.Formatter.formatIpAddress(ip) : UiContract.T_WIFI_LOCAL;
+      if (status.equals(UiContract.T_WIFI_SUCCESS)) {
+        subline = ip != 0 ? "IP " + Formatter.formatIpAddress(ip) : UiContract.T_WIFI_LOCAL;
         subColor = UiContract.C_PTT;
         note = ip != 0 ? detail : broadcastName;
       } else if (isWifiFlow) {
@@ -345,44 +546,36 @@ public final class BleSetupActivity extends Activity {
       } else {
         subline = broadcastName;
         subColor = isSuccess ? UiContract.C_PTT : UiContract.C_ACCENT;
-        note = policyAction!=0 ? UiContract.T_MANAGER_SWITCH_HINT
-            : status.equals(UiContract.T_BLE_EXPIRED) ? UiContract.T_BLE_EXPIRED_HINT
+        note = status.equals(UiContract.T_BLE_EXPIRED) ? UiContract.T_BLE_EXPIRED_HINT
             : status.equals(UiContract.T_BLE_UNAVAILABLE) ? UiContract.T_BLE_UNAVAILABLE_HINT
-            : status.equals(UiContract.T_BLE_FAILED) ? UiContract.T_BLE_FAILED_HINT
             : detail;
       }
-      text(c,headline,UiContract.STATUS_TITLE_X,47,18,UiContract.C_PAGE_TITLE,144);
-      text(c,subline,UiContract.STATUS_TITLE_X,71,isCode?15:14,subColor,144);
+
+      text(c, status, UiContract.STATUS_TITLE_X, 47, 18, UiContract.C_PAGE_TITLE, 144);
+      text(c, subline, UiContract.STATUS_TITLE_X, 71, 14, subColor, 144);
       int noteSize = 13;
       paint.setTextSize(noteSize);
       while (noteSize > 10 && paint.measureText(note) > 146) {
         noteSize -= 1;
         paint.setTextSize(noteSize);
       }
-      text(c,note,UiContract.STATUS_TITLE_X,93,noteSize,0xff9eb0aa,146);
+      text(c, note, UiContract.STATUS_TITLE_X, 93, noteSize, 0xff9eb0aa, 146);
 
       paint.setColor(UiContract.C_WAIT_BG);
-      c.drawRect(0,UiContract.STATUS_FOOTER_TOP,UiContract.WIDTH,UiContract.HEIGHT,paint);
+      c.drawRect(0, UiContract.STATUS_FOOTER_TOP, UiContract.WIDTH, UiContract.HEIGHT, paint);
       paint.setColor(UiContract.C_WAIT_EDGE);
-      c.drawRect(0,UiContract.STATUS_FOOTER_TOP,UiContract.WIDTH,UiContract.STATUS_FOOTER_TOP+1,paint);
+      c.drawRect(0, UiContract.STATUS_FOOTER_TOP, UiContract.WIDTH, UiContract.STATUS_FOOTER_TOP + 1, paint);
 
       boolean retryable = closed || status.equals(UiContract.T_BLE_EXPIRED)
           || status.equals(UiContract.T_BLE_UNAVAILABLE) || status.equals(UiContract.T_BLE_FAILED);
-      if (policyAction != 0) {
-        text(c,UiContract.T_BLE_CONFIRM_KEY,UiContract.STATUS_HINT_X,UiContract.STATUS_FOOTER_Y,UiContract.STATUS_HINT_FONT,UiContract.C_INK,UiContract.STATUS_HINT_EXIT_X-UiContract.STATUS_HINT_X);
-      } else if (isCode) {
-        text(c,UiContract.T_BLE_APPROVE_KEY,UiContract.STATUS_HINT_X,UiContract.STATUS_FOOTER_Y,UiContract.STATUS_HINT_FONT,UiContract.C_INK,UiContract.STATUS_HINT_EXIT_X-UiContract.STATUS_HINT_X);
-      } else if (retryable) {
-        text(c,UiContract.T_BLE_RETRY_KEY,UiContract.STATUS_HINT_X,UiContract.STATUS_FOOTER_Y,UiContract.STATUS_HINT_FONT,UiContract.C_INK,UiContract.STATUS_HINT_EXIT_X-UiContract.STATUS_HINT_X);
-      } else if (hasBinding) {
-        c.drawBitmap(PixelArt.PAGE_ARROWS,UiContract.STATUS_HINT_X,UiContract.STATUS_ARROW_Y,null);
-        text(c,UiContract.T_BLE_OPTIONS_KEY,UiContract.STATUS_HINT_TEXT_X,UiContract.STATUS_FOOTER_Y,UiContract.STATUS_HINT_FONT,UiContract.C_INK,UiContract.STATUS_HINT_EXIT_X-UiContract.STATUS_HINT_TEXT_X);
+      if (retryable) {
+        text(c, UiContract.T_BLE_RETRY_KEY, UiContract.STATUS_HINT_X, UiContract.STATUS_FOOTER_Y, UiContract.STATUS_HINT_FONT, UiContract.C_INK, UiContract.STATUS_HINT_EXIT_X - UiContract.STATUS_HINT_X);
       }
-      String rightHint = policyAction != 0 ? UiContract.T_BLE_CANCEL_KEY : UiContract.T_STATUS_EXIT_KEY;
       paint.setTextSize(UiContract.STATUS_HINT_FONT);
-      text(c,rightHint,UiContract.RIGHT-paint.measureText(rightHint),UiContract.STATUS_FOOTER_Y,UiContract.STATUS_HINT_FONT,UiContract.C_INK,UiContract.WIDTH-UiContract.STATUS_HINT_EXIT_X);
-      volume.draw(c);c.restore();
-      setContentDescription(broadcastName+" "+status+" "+detail);
+      text(c, UiContract.T_STATUS_EXIT_KEY, UiContract.RIGHT - paint.measureText(UiContract.T_STATUS_EXIT_KEY), UiContract.STATUS_FOOTER_Y, UiContract.STATUS_HINT_FONT, UiContract.C_INK, UiContract.WIDTH - UiContract.STATUS_HINT_EXIT_X);
+      volume.draw(c);
+      c.restore();
+      setContentDescription(broadcastName + " " + status + " " + detail);
     }
   }
 }

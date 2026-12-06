@@ -62,7 +62,7 @@ public final class CompanionProvider extends ContentProvider {
     try{
       JSONObject data=new JSONObject(extras.getString("data")),result;
       switch(method){
-        case "info":result=CompanionConfig.publicInfo(CompanionConfig.read(c));break;
+        case "info":result=CompanionConfig.publicInfo(CompanionConfig.read(c), data.optBoolean("includeKey", false));break;
         case "save":
           result=CompanionConfig.save(c,data);
           if (!result.has("error")) {
@@ -70,7 +70,12 @@ public final class CompanionProvider extends ContentProvider {
             playSyncBeep();
           }
           break;
-        case "records":result=RecentTurns.get(c).list(data.optLong("before"));break;
+        case "records":
+          result=RecentTurns.get(c).list(
+              data.optLong("afterId", 0),
+              data.optLong("beforeId", data.optLong("before", 0)),
+              data.optInt("limit", 5));
+          break;
         default:throw new IllegalArgumentException();
       }
       out.putString("result",result.toString());

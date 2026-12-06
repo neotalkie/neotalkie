@@ -36,7 +36,8 @@ public final class ManagementService extends Service {
     return prefs(c).contains(KEY) && prefs(c).getBoolean(ENABLED, false);
   }
   static void restore(Context c) {
-    if (enabled(c)) c.startService(new Intent(c, ManagementService.class));
+    // Pure-BLE sync architecture: background LAN server & IP advertising are disabled.
+    c.stopService(new Intent(c, ManagementService.class));
   }
   static boolean update(Context c, byte[] key, boolean enabled) {
     SharedPreferences.Editor edit = prefs(c).edit().putBoolean(ENABLED, enabled && key != null);

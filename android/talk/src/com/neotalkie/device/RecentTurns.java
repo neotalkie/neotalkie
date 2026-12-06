@@ -28,16 +28,36 @@ final class RecentTurns extends SQLiteOpenHelper {
     SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
     try{
       db.execSQL("INSERT INTO turns(record) VALUES(?)",new Object[]{row.toString()});
-      db.execSQL("DELETE FROM turns WHERE id <= (SELECT MAX(id)-100 FROM turns)");
+      db.execSQL("DELETE FROM turns WHERE id <= (SELECT MAX(id)-500 FROM turns)");
       db.setTransactionSuccessful();
     }finally{db.endTransaction();}
   }
   private String clip(String s){return s.substring(0,Math.min(s.length(),4000));}
   JSONObject list(long before)throws Exception{
-    JSONArray rows=new JSONArray();long last=0;
-    try(Cursor c=getReadableDatabase().rawQuery("SELECT id,record FROM turns WHERE id<? ORDER BY id DESC LIMIT 6",new String[]{String.valueOf(before<=0?Long.MAX_VALUE:before)})){
-      while(rows.length()<5 && c.moveToNext()){last=c.getLong(0);rows.put(new JSONObject(c.getString(1)).put("id",last));}
-      return new JSONObject().put("rows",rows).put("next",c.moveToNext()?last:0);
+    return list(0, before, 5);
+  }
+  JSONObject list(long afterId, long beforeId, int rawLimit)throws Exception{
+    int limit = Math.max(1, Math.min(50, rawLimit));
+    JSONArray rows=new JSONArray();
+    long last=0, maxId=0;
+    String sql;
+    String[] args;
+    if (afterId > 0) {
+      sql = "SELECT id,record FROM turns WHERE id>? ORDER BY id DESC LIMIT ?";
+      args = new String[]{String.valueOf(afterId), String.valueOf(limit + 1)};
+    } else {
+      sql = "SELECT id,record FROM turns WHERE id<? ORDER BY id DESC LIMIT ?";
+      args = new String[]{String.valueOf(beforeId <= 0 ? Long.MAX_VALUE : beforeId), String.valueOf(limit + 1)};
+    }
+    try(Cursor c=getReadableDatabase().rawQuery(sql, args)){
+      while(rows.length()<limit && c.moveToNext()){
+        long id=c.getLong(0);
+        if(maxId==0)maxId=id;
+        last=id;
+        rows.put(new JSONObject(c.getString(1)).put("id",id));
+      }
+      boolean hasMore=c.moveToNext();
+      return new JSONObject().put("rows",rows).put("hasMore",hasMore).put("next",hasMore?last:0).put("maxId",maxId);
     }
   }
 }
