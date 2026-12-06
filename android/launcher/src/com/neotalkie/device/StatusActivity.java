@@ -8,16 +8,14 @@ import android.media.AudioManager;
 import android.net.*;
 import android.net.wifi.*;
 import android.os.*;
-import android.provider.Settings;
 import android.view.*;
 import java.util.*;
 
-/** Small native, keyboard-first device settings, status pages, and silent OTA updater. */
+/** Small native, keyboard-first device management, status pages, and silent OTA updater. */
 public final class StatusActivity extends Activity {
   private static final int MODE_MENU = 0;
   private static final int MODE_PAGES = 1;
   private static final int MODE_OTA = 2;
-  private static final int MODE_USB_DEBUG = 3;
 
   private static final int OTA_CHECKING = 0;
   private static final int OTA_UP_TO_DATE = 1;
@@ -28,6 +26,7 @@ public final class StatusActivity extends Activity {
 
   private final Handler main = new Handler();
   private final ArrayList<Page> pages = new ArrayList<>();
+  private final ArrayList<Integer> visibleMenu = new ArrayList<>();
   private Panel panel;
   private StatusStrip strip;
   private VolumeStrip volume;
@@ -44,8 +43,6 @@ public final class StatusActivity extends Activity {
   private String otaLine2 = "";
   private String otaLine3 = "";
   private int otaRunId;
-  private boolean usbDebugEnabled;
-  private boolean usbDebugPermError;
   private int page;
   private int selected;
   private long acceptKeysAfter;
@@ -104,12 +101,14 @@ public final class StatusActivity extends Activity {
     super.onResume();
     acceptKeysAfter =
         SystemClock.elapsedRealtime() + 350; // Ignore the opening key's ROM duplicate.
+    rebuildMenu();
     strip.start();
     PttNavigation.resume(this);
     if (mode == MODE_MENU && !bgCheckStarted && !updateAvailable) {
       startBackgroundOtaCheck();
     }
     updateKeepAwake();
+    panel.invalidate();
   }
 
   protected void onPause() {
@@ -146,8 +145,24 @@ public final class StatusActivity extends Activity {
     otaInstalling = false;
   }
 
+  private boolean talkDiagnosticsAvailable() {
+    return getPackageManager()
+            .resolveActivity(DeviceRoutes.intent(DeviceRoutes.TALK, "ServiceStatusActivity"), 0)
+        != null;
+  }
+
+  private void rebuildMenu() {
+    visibleMenu.clear();
+    visibleMenu.add(UiContract.DEVICE_MENU_NETWORK);
+    if (talkDiagnosticsAvailable()) visibleMenu.add(UiContract.DEVICE_MENU_DIAGNOSTICS);
+    visibleMenu.add(UiContract.DEVICE_MENU_INFO);
+    if (updateAvailable && otaPlan != null) visibleMenu.add(UiContract.MENU_UPDATE);
+    if (selected >= visibleMenu.size()) selected = Math.max(0, visibleMenu.size() - 1);
+  }
+
   private int menuCount() {
-    return updateAvailable ? UiContract.DEVICE_MENU.length : UiContract.MENU_UPDATE;
+    if (visibleMenu.isEmpty()) rebuildMenu();
+    return visibleMenu.size();
   }
 
   private void startBackgroundOtaCheck() {
@@ -162,7 +177,7 @@ public final class StatusActivity extends Activity {
                   if (run != otaRunId) return;
                   updateAvailable = false;
                   otaPlan = null;
-                  if (selected >= menuCount()) selected = menuCount() - 1;
+                  rebuildMenu();
                   panel.invalidate();
                 });
           }
@@ -174,6 +189,7 @@ public final class StatusActivity extends Activity {
                   otaPlan = plan;
                   otaSilentReady = silentReady;
                   updateAvailable = true;
+                  rebuildMenu();
                   panel.invalidate();
                 });
           }
@@ -188,7 +204,7 @@ public final class StatusActivity extends Activity {
                   if (run != otaRunId) return;
                   updateAvailable = false;
                   otaPlan = null;
-                  if (selected >= menuCount()) selected = menuCount() - 1;
+                  rebuildMenu();
                   panel.invalidate();
                 });
           }
@@ -213,46 +229,24 @@ public final class StatusActivity extends Activity {
     panel.invalidate();
   }
 
-  private void refreshUsbDebug() {
-    usbDebugEnabled =
-        Settings.Global.getInt(getContentResolver(), Settings.Global.ADB_ENABLED, 0) != 0;
-  }
-
-  private void toggleUsbDebug() {
-    boolean target = !usbDebugEnabled;
-    try {
-      boolean ok =
-          Settings.Global.putInt(
-              getContentResolver(), Settings.Global.ADB_ENABLED, target ? 1 : 0);
-      refreshUsbDebug();
-      usbDebugPermError = !ok || usbDebugEnabled != target;
-    } catch (SecurityException e) {
-      refreshUsbDebug();
-      usbDebugPermError = true;
-    }
-    panel.invalidate();
-  }
-
   private void activate() {
     if (mode == MODE_MENU) {
-      if (selected == UiContract.MENU_NETWORK) {
+      if (visibleMenu.isEmpty()) rebuildMenu();
+      int item = visibleMenu.get(Math.max(0, Math.min(selected, visibleMenu.size() - 1)));
+      if (item == UiContract.DEVICE_MENU_NETWORK) {
         mode = MODE_PAGES;
         networkPages();
-      } else if (selected == UiContract.MENU_USB_DEBUG) {
-        mode = MODE_USB_DEBUG;
-        usbDebugPermError = false;
-        refreshUsbDebug();
-      } else if (selected == UiContract.MENU_UPDATE && updateAvailable && otaPlan != null) {
+      } else if (item == UiContract.DEVICE_MENU_DIAGNOSTICS) {
+        DeviceRoutes.beforeLaunch(this, DeviceRoutes.TALK);
+        DeviceRoutes.open(this, DeviceRoutes.TALK, "ServiceStatusActivity", null);
+        return;
+      } else if (item == UiContract.MENU_UPDATE && updateAvailable && otaPlan != null) {
         showOtaAvailable(otaPlan, otaSilentReady);
       } else {
         mode = MODE_PAGES;
         devicePages();
       }
       panel.invalidate();
-      return;
-    }
-    if (mode == MODE_USB_DEBUG) {
-      toggleUsbDebug();
       return;
     }
     if (mode == MODE_OTA) {
@@ -477,19 +471,13 @@ public final class StatusActivity extends Activity {
     pages.add(
         new Page(
             UiContract.T_TEXT_026,
-            UiContract.T_TEXT_016 + memory.availMem / 1048576 + "MB",
-            UiContract.T_TEXT_046 + memory.totalMem / 1048576 + "MB",
-            UiContract.T_TEXT_017 + disk.getAvailableBytes() / 1048576 + "MB"));
-    AudioManager audio = (AudioManager) getSystemService(AUDIO_SERVICE);
-    pages.add(
-        new Page(
-            UiContract.T_TEXT_133,
-            UiContract.T_TEXT_025
-                + audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+            UiContract.T_TEXT_016
+                + memory.availMem / 1048576
                 + "/"
-                + audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC),
-            UiContract.T_TEXT_039 + SystemClock.elapsedRealtime() / 60000 + UiContract.T_TEXT_001,
-            UiContract.T_DEVICE_SETTINGS));
+                + memory.totalMem / 1048576
+                + "MB",
+            UiContract.T_TEXT_017 + disk.getAvailableBytes() / 1048576 + "MB",
+            UiContract.T_TEXT_039 + SystemClock.elapsedRealtime() / 60000 + UiContract.T_TEXT_001));
     showPages();
   }
 
@@ -510,16 +498,6 @@ public final class StatusActivity extends Activity {
     NetworkInfo active = cm.getActiveNetworkInfo();
     NetworkInfo mobile = cm.getNetworkInfo(ConnectivityManager.TYPE_MOBILE);
     boolean connected = active != null && active.isConnected();
-    pages.add(
-        new Page(
-            UiContract.T_NETWORK_STATUS,
-            connected ? UiContract.T_TEXT_105 : UiContract.T_OFFLINE,
-            connected
-                ? (active.getType() == ConnectivityManager.TYPE_WIFI
-                    ? UiContract.T_TEXT_041
-                    : UiContract.T_TEXT_040 + active.getTypeName())
-                : UiContract.T_TEXT_130,
-            mobile != null && mobile.isConnected() ? UiContract.T_TEXT_098 : UiContract.T_TEXT_099));
     if (connected && active.getType() == ConnectivityManager.TYPE_WIFI) {
       WifiManager manager = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
       WifiInfo wifi = manager.getConnectionInfo();
@@ -531,7 +509,7 @@ public final class StatusActivity extends Activity {
           ssid = ssid.substring(1, ssid.length() - 1);
         pages.add(
             new Page(
-                UiContract.T_TEXT_006,
+                UiContract.T_NETWORK_STATUS,
                 ssid,
                 "IP " + ip(wifi.getIpAddress()),
                 UiContract.T_TEXT_104 + ip(dhcp == null ? 0 : dhcp.gateway)));
@@ -542,8 +520,20 @@ public final class StatusActivity extends Activity {
                 UiContract.T_TEXT_014 + wifi.getRssi() + " dBm",
                 UiContract.T_TEXT_145 + wifi.getLinkSpeed() + " Mbps",
                 UiContract.T_TEXT_150 + mhz + " MHz"));
+        showPages();
+        return;
       }
     }
+    pages.add(
+        new Page(
+            UiContract.T_NETWORK_STATUS,
+            connected ? UiContract.T_TEXT_105 : UiContract.T_OFFLINE,
+            connected
+                ? (active.getType() == ConnectivityManager.TYPE_WIFI
+                    ? UiContract.T_TEXT_041
+                    : UiContract.T_TEXT_040 + active.getTypeName())
+                : UiContract.T_TEXT_130,
+            mobile != null && mobile.isConnected() ? UiContract.T_TEXT_098 : UiContract.T_TEXT_099));
     showPages();
   }
 
@@ -659,7 +649,7 @@ public final class StatusActivity extends Activity {
           }
           text(
               c,
-              UiContract.DEVICE_MENU[first + row],
+              UiContract.DEVICE_MENU[visibleMenu.get(first + row)],
               UiContract.MENU_TEXT_X,
               UiContract.MENU_BASELINE + row * UiContract.MENU_ROW_HEIGHT,
               UiContract.MENU_FONT,
@@ -674,8 +664,6 @@ public final class StatusActivity extends Activity {
                       / UiContract.MENU_VISIBLE_ROWS);
       } else if (mode == MODE_OTA) {
         drawOta(c);
-      } else if (mode == MODE_USB_DEBUG) {
-        drawUsbDebug(c);
       } else if (!pages.isEmpty()) {
         Page current = pages.get(page);
         text(
@@ -705,35 +693,6 @@ public final class StatusActivity extends Activity {
       drawFooter(c);
       volume.draw(c);
       c.restore();
-    }
-
-    private void drawUsbDebug(Canvas c) {
-      text(
-          c,
-          UiContract.T_USB_DEBUG,
-          UiContract.STATUS_TITLE_X,
-          UiContract.STATUS_TITLE_Y,
-          UiContract.STATUS_TITLE_FONT,
-          UiContract.C_PAGE_TITLE,
-          144);
-      text(
-          c,
-          usbDebugEnabled ? UiContract.T_USB_DEBUG_ON : UiContract.T_USB_DEBUG_OFF,
-          UiContract.STATUS_TITLE_X,
-          68,
-          18,
-          usbDebugEnabled ? UiContract.C_PTT : UiContract.C_ACCENT,
-          144);
-      text(
-          c,
-          usbDebugPermError
-              ? UiContract.T_USB_DEBUG_NO_PERM
-              : (usbDebugEnabled ? UiContract.T_USB_DEBUG_ON_HINT : UiContract.T_USB_DEBUG_OFF_HINT),
-          UiContract.STATUS_TITLE_X,
-          92,
-          13,
-          usbDebugPermError ? UiContract.C_ACCENT : UiContract.C_INK,
-          144);
     }
 
     private void drawOta(Canvas c) {
@@ -853,23 +812,6 @@ public final class StatusActivity extends Activity {
             UiContract.STATUS_HINT_FONT,
             UiContract.C_INK,
             UiContract.WIDTH - UiContract.STATUS_HINT_EXIT_X);
-      } else if (mode == MODE_USB_DEBUG) {
-        text(
-            c,
-            UiContract.T_USB_DEBUG_TOGGLE_KEY,
-            UiContract.STATUS_HINT_X,
-            UiContract.STATUS_FOOTER_Y,
-            UiContract.STATUS_HINT_FONT,
-            UiContract.C_INK,
-            UiContract.STATUS_HINT_EXIT_X - UiContract.STATUS_HINT_X);
-        text(
-            c,
-            UiContract.T_STATUS_EXIT_KEY,
-            rightHintLeft(UiContract.T_STATUS_EXIT_KEY),
-            UiContract.STATUS_FOOTER_Y,
-            UiContract.STATUS_HINT_FONT,
-            UiContract.C_INK,
-            UiContract.WIDTH - UiContract.STATUS_HINT_EXIT_X);
       } else {
         c.drawBitmap(PixelArt.PAGE_ARROWS, UiContract.STATUS_HINT_X, UiContract.STATUS_ARROW_Y, null);
         text(
@@ -901,7 +843,7 @@ public final class StatusActivity extends Activity {
         if (Math.abs(y - downY) > 20) move(y < downY ? 1 : -1);
         else if (y >= UiContract.STATUS_FOOTER_TOP) {
           if (x >= rightHintLeft(UiContract.T_STATUS_EXIT_KEY)) onBackPressed();
-          else if (mode == MODE_MENU || mode == MODE_OTA || mode == MODE_USB_DEBUG) activate();
+          else if (mode == MODE_MENU || mode == MODE_OTA) activate();
           else move(x < (UiContract.STATUS_HINT_X + UiContract.STATUS_HINT_EXIT_X) / 2f ? -1 : 1);
         } else if (mode == MODE_MENU && y >= UiContract.MENU_TOP && y < UiContract.STATUS_FOOTER_TOP) {
           int item =

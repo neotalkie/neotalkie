@@ -1,0 +1,83 @@
+cases:
+  - name: Launcher · 桌面一级入口完整巡检
+    steps:
+      - radio.open: launcher
+      - recordToReport: 桌面 1/6 · 配置本机
+      - aiAssert: 手台桌面主标题显示“配置本机”，副标题显示“用小程序配网与设置”，底部有“MENU 进入”和“切换”。
+      - radio.key: { app: launcher, key: DPAD_DOWN }
+      - recordToReport: 桌面 2/6 · 喂喂有回音
+      - aiAssert: 手台桌面主标题显示“喂喂有回音”，副标题显示“AI智能语音对话”。
+      - radio.key: { app: launcher, key: DPAD_DOWN }
+      - recordToReport: 桌面 3/6 · 蓝牙音箱模式
+      - aiAssert: 手台桌面主标题显示“蓝牙音箱模式”，副标题显示“把本机作为蓝牙音箱”。
+      - radio.key: { app: launcher, key: DPAD_DOWN }
+      - recordToReport: 桌面 4/6 · Voice over Lan
+      - aiAssert: 手台桌面主标题显示“Voice over Lan”，副标题显示“局域网按键与语音桥接”。
+      - radio.key: { app: launcher, key: DPAD_DOWN }
+      - recordToReport: 桌面 5/6 · 设备管理
+      - aiAssert: 手台桌面主标题显示“设备管理”，副标题显示“网络、诊断与本机信息”。
+      - radio.key: { app: launcher, key: DPAD_DOWN }
+      - recordToReport: 桌面 6/6 · Android Settings
+      - aiAssert: 手台桌面主标题显示“Android Settings”，副标题显示“操作系统原生设置”。
+      - radio.key: { app: launcher, key: DPAD_DOWN }
+      - recordToReport: 桌面回绕至 1/6 · 配置本机
+      - aiAssert: 手台桌面已回绕到第一项，主标题显示“配置本机”。
+
+  - name: Launcher · 配置本机页面进入与返回
+    steps:
+      - radio.open: launcher
+      - recordToReport: 桌面选中配置本机
+      - radio.key: { app: launcher, key: DPAD_CENTER, expectActivity: BleSetupActivity, waitMs: 700 }
+      - recordToReport: 配置本机（BLE 配网/小程序连接页）
+      - aiAssert: 当前已进入蓝牙配置页面，可见开启蓝牙、等待手机连接或蓝牙状态提示，底部右侧可见“EXIT 返回”。
+      - radio.key: { app: launcher, key: BACK, expectActivity: HomeActivity, waitMs: 500 }
+      - recordToReport: EXIT 返回桌面
+
+  - name: Launcher · 设备管理各级菜单与子页面回归
+    steps:
+      - radio.open: launcher
+      - radio.key: { app: launcher, key: DPAD_DOWN }
+      - radio.key: { app: launcher, key: DPAD_DOWN }
+      - radio.key: { app: launcher, key: DPAD_DOWN }
+      - radio.key: { app: launcher, key: DPAD_DOWN }
+      - recordToReport: 桌面选中设备管理
+      - aiAssert: 手台桌面主标题显示“设备管理”。
+      - radio.key: { app: launcher, key: DPAD_CENTER, expectActivity: StatusActivity, waitMs: 600 }
+      - recordToReport: 设备管理 · 一级菜单
+      - aiAssert: 当前为设备管理菜单列表，完整显示“网络状态”、“语音服务诊断”、“本机信息”三项，不包含“USB 调试”，底部有“MENU 进入”和“EXIT 返回”。
+      - radio.key: { app: launcher, key: DPAD_CENTER, expectActivity: StatusActivity, waitMs: 450 }
+      - recordToReport: 设备管理 · 网络状态 第1页
+      - aiAssert: 页面标题显示“网络状态”，下方显示 Wi-Fi 名称与 IP/网关，或显示网络未连接提示。
+      - radio.key: { app: launcher, key: DPAD_DOWN, expectActivity: StatusActivity, waitMs: 450 }
+      - recordToReport: 设备管理 · 网络状态 翻页
+      - radio.key: { app: launcher, key: BACK, expectActivity: StatusActivity, waitMs: 450 }
+      - recordToReport: 返回设备管理一级菜单
+      - radio.key: { app: launcher, key: DPAD_DOWN, expectActivity: StatusActivity, waitMs: 450 }
+      - recordToReport: 设备管理 · 选中语音服务诊断
+      - radio.key: { app: launcher, key: DPAD_CENTER, expectApp: talk, expectActivity: ServiceStatusActivity, waitMs: 1200 }
+      - recordToReport: 设备管理 · 语音服务诊断页
+      - aiAssert: 当前为语音服务诊断或检测结果页，显示语音识别、语言模型或语音合成相关检测状态，底部右侧有“EXIT 返回”。
+      - radio.key: { app: talk, key: BACK, expectApp: launcher, expectActivity: StatusActivity, waitMs: 600 }
+      - recordToReport: 从语音服务诊断返回设备管理菜单
+      - radio.key: { app: launcher, key: DPAD_DOWN, expectActivity: StatusActivity, waitMs: 450 }
+      - recordToReport: 设备管理 · 选中本机信息
+      - radio.key: { app: launcher, key: DPAD_CENTER, expectActivity: StatusActivity, waitMs: 450 }
+      - recordToReport: 设备管理 · 本机信息 1/3
+      - aiAssert: 页面标题显示“本机信息”，下方显示设备型号、安卓版本和应用版本。
+      - radio.key: { app: launcher, key: DPAD_DOWN, expectActivity: StatusActivity, waitMs: 450 }
+      - recordToReport: 设备管理 · 电池状态 2/3
+      - aiAssert: 页面标题显示“电池状态”，下方显示电量、供电状态和温度。
+      - radio.key: { app: launcher, key: DPAD_DOWN, expectActivity: StatusActivity, waitMs: 450 }
+      - recordToReport: 设备管理 · 存储与内存 3/3
+      - aiAssert: 页面标题显示“存储与内存”，下方显示可用内存、可用存储和开机时长，右上角页码为 3/3。
+      - radio.key: { app: launcher, key: BACK, expectActivity: StatusActivity, waitMs: 450 }
+      - radio.key: { app: launcher, key: BACK, expectActivity: HomeActivity, waitMs: 500 }
+      - recordToReport: 退出设备管理回到桌面
+
+  - name: Talk · 主页按 MENU 无菜单弹出
+    steps:
+      - radio.open: talk
+      - recordToReport: 喂喂有回音对话主页
+      - radio.key: { app: talk, key: DPAD_CENTER, expectApp: talk, expectActivity: MainActivity, waitMs: 500 }
+      - recordToReport: 按 MENU 后仍留在喂喂有回音主页
+      - aiAssert: 画面仍然停留在语音对讲主页（显示新对话、待配置或网络未连接提示），没有弹出功能菜单列表。

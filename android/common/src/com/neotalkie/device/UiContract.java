@@ -2,7 +2,7 @@
 package com.neotalkie.device;
 
 final class UiContract {
-  static final String HASH="4820fed4c1fbde6dad39e05ec0f6cb8f32512f8cc5d21f604bf7374406a1aa07";
+  static final String HASH="49dc32642dbce5f720dcd0780fc416b6c47598cb9fee23f1defdfb244485cc3e";
   static final String T_TEXT_000="";
   static final String T_TEXT_001=" 分钟";
   static final String T_TEXT_003=" 未通过";
@@ -90,7 +90,7 @@ final class UiContract {
   static final String T_TEXT_097="移动网";
   static final String T_TEXT_098="移动网络已连接";
   static final String T_TEXT_099="移动网络未连接";
-  static final String T_SYSTEM_STATUS="系统状态";
+  static final String T_SYSTEM_STATUS="本机信息";
   static final String T_TEXT_102="Android Settings";
   static final String T_FOLLOWUP="继续追问";
   static final String T_TEXT_104="网关 ";
@@ -149,16 +149,17 @@ final class UiContract {
   static final String T_STATUS_SELECT_KEYS="↑↓选择";
   static final String T_STATUS_EXIT_KEY="EXIT 返回";
   static final String T_SWITCH_FEATURE="切换";
-  static final String T_NETWORK_TEST="网络测试";
+  static final String T_NETWORK_TEST="语音服务诊断";
+  static final String T_SERVICE_RETEST_KEY="MENU 重测";
   static final String T_START_FEATURE="点击PTT开始";
   static final String T_VIEW_FEATURE="点击PTT查看";
   static final String T_DEFAULT_CHANNEL="默认频道";
   static final String T_CHANNEL_SWITCH_FAILED="频道切换失败";
   static final String T_MENU_TITLE="功能菜单";
   static final String T_MENU_ENTER="MENU 进入";
-  static final String T_DEVICE_SETTINGS="设备状态";
+  static final String T_DEVICE_SETTINGS="设备管理";
   static final String T_BLE_TITLE="手机配置";
-  static final String T_BLE_ENTRY="网络及应用配置";
+  static final String T_BLE_ENTRY="配置本机";
   static final String T_BLE_STARTING="正在开启蓝牙";
   static final String T_BLE_READY="等待手机连接";
   static final String T_BLE_SCAN="使用小程序‘喂喂有回音’连接";
@@ -230,19 +231,12 @@ final class UiContract {
   static final String T_OTA_UPDATE_KEY="MENU 安装";
   static final String T_OTA_RECHECK_KEY="MENU 重检";
   static final String T_HOME_DESC_TALK="AI智能语音对话";
-  static final String T_HOME_DESC_DEVICE="网络状态与软件更新";
+  static final String T_HOME_DESC_DEVICE="网络、诊断与本机信息";
   static final String T_HOME_DESC_ANDROID="操作系统原生设置";
-  static final String T_HOME_DESC_BLE="用‘喂喂有回音’小程序管理本机";
+  static final String T_HOME_DESC_BLE="用小程序配网与设置";
   static final String T_HOME_DESC_AUDIO="把本机作为蓝牙音箱";
   static final String T_HOME_DESC_LAN="局域网按键与语音桥接";
   static final String T_HOME_DESC_APP="打开已安装的第三方应用";
-  static final String T_USB_DEBUG="USB 调试";
-  static final String T_USB_DEBUG_ON="已开启";
-  static final String T_USB_DEBUG_OFF="已关闭";
-  static final String T_USB_DEBUG_ON_HINT="可连接电脑 ADB 调试";
-  static final String T_USB_DEBUG_OFF_HINT="已禁用电脑 ADB 连接";
-  static final String T_USB_DEBUG_NO_PERM="需系统特权或 ADB 授权";
-  static final String T_USB_DEBUG_TOGGLE_KEY="MENU 切换";
   static final int WIDTH=160;
   static final int HEIGHT=128;
   static final int LEFT=6;
@@ -335,11 +329,13 @@ final class UiContract {
   static final int IDLE_SCREEN_MS=40000;
   static final int BLE_SESSION_MS=300000;
   static final String[] MENU={T_NETWORK_TEST,T_SYSTEM_STATUS};
-  static final String[] DEVICE_MENU={T_NETWORK_STATUS,T_SYSTEM_STATUS,T_USB_DEBUG,T_OTA_UPDATE};
+  static final String[] DEVICE_MENU={T_NETWORK_STATUS,T_NETWORK_TEST,T_SYSTEM_STATUS,T_OTA_UPDATE};
   static final String[] SERVICES={T_TEXT_118,T_TEXT_116,T_TEXT_117};
   static final int MENU_NETWORK=0;
   static final int MENU_SYSTEM=1;
-  static final int MENU_USB_DEBUG=2;
+  static final int DEVICE_MENU_NETWORK=0;
+  static final int DEVICE_MENU_DIAGNOSTICS=1;
+  static final int DEVICE_MENU_INFO=2;
   static final int MENU_UPDATE=3;
   static int menuSelection(int index,int direction) { return menuSelection(index,direction,MENU.length); }
   static int menuSelection(int index,int direction,int count) { return Math.max(0,Math.min(count-1,index+direction)); }

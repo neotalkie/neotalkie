@@ -1,19 +1,16 @@
 package com.neotalkie.device;
 
 import android.app.Activity;
-import android.app.ActivityManager;
-import android.content.*;
 import android.graphics.*;
 import android.media.AudioManager;
-import android.net.*;
-import android.net.wifi.*;
 import android.os.*;
 import android.view.*;
 import java.util.*;
 import java.util.concurrent.*;
 
-/** Small native, keyboard-first status pages. Network checks run only on explicit selection. */
+/** Native, keyboard-first voice service diagnostics (ASR / LLM / TTS handshake checks). */
 public final class ServiceStatusActivity extends Activity {
+  private static final int[] ALL_SERVICES = new int[] {0, 1, 2};
   private final Handler main = new Handler();
   private final ExecutorService worker = Executors.newSingleThreadExecutor();
   private final ArrayList<Page> pages = new ArrayList<>();
@@ -23,9 +20,8 @@ public final class ServiceStatusActivity extends Activity {
   private VolumeStrip volume;
   private Config config;
   private ServiceChecks checks;
-  private int page, generation, networkPageCount;
-  private boolean running, menu = true;
-  private int selected;
+  private int page, generation;
+  private boolean running;
   private String checking = "";
   private long acceptKeysAfter;
 
@@ -45,20 +41,28 @@ public final class ServiceStatusActivity extends Activity {
         .setFlags(
             WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
     setVolumeControlStream(AudioManager.STREAM_MUSIC);
-    try {
-      config = new Config(this);
-    } catch (Exception ignored) {
-    }
+    reloadConfig();
     panel = new Panel();
     strip = new StatusStrip(this, panel);
     volume = new VolumeStrip(this, panel);
     setContentView(panel);
-    menu = false;
-    networkPages();
-    networkPageCount = pages.size();
-    pages.add(0, new Page(UiContract.T_NETWORK_TEST, UiContract.T_TEXT_083));
-    runChecks(new int[] {0, 1, 2});
+    startChecks();
+  }
 
+  private void reloadConfig() {
+    config = null;
+    try {
+      config = new Config(this);
+    } catch (Exception ignored) {
+    }
+  }
+
+  private void startChecks() {
+    reloadConfig();
+    pages.clear();
+    pages.add(new Page(UiContract.T_NETWORK_TEST, UiContract.T_TEXT_083));
+    page = 0;
+    runChecks(ALL_SERVICES);
   }
 
   protected void onResume() {
@@ -75,7 +79,10 @@ public final class ServiceStatusActivity extends Activity {
     volume.hide();
     if (running) {
       cancelChecks();
-      pages.set(0, new Page(UiContract.T_NETWORK_TEST, UiContract.T_TEXT_075));
+      pages.clear();
+      pages.add(new Page(UiContract.T_NETWORK_TEST, UiContract.T_TEXT_075));
+      page = 0;
+      panel.invalidate();
     }
     super.onPause();
   }
@@ -87,65 +94,8 @@ public final class ServiceStatusActivity extends Activity {
     super.onDestroy();
   }
 
-  private void activate() {}
-
-  private void showPages() {
-    page = 0;
-    panel.invalidate();
-  }
-
-  private static String ip(int value) {
-    if (value == 0) return UiContract.T_TEXT_061;
-    return (value & 255)
-        + "."
-        + ((value >>> 8) & 255)
-        + "."
-        + ((value >>> 16) & 255)
-        + "."
-        + ((value >>> 24) & 255);
-  }
-
-  private void networkPages() {
-    pages.clear();
-    ConnectivityManager cm = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
-    NetworkInfo active = cm.getActiveNetworkInfo();
-    NetworkInfo mobile = cm.getNetworkInfo(ConnectivityManager.TYPE_MOBILE);
-    boolean connected = active != null && active.isConnected();
-    pages.add(
-        new Page(
-            UiContract.T_NETWORK_STATUS,
-            connected ? UiContract.T_TEXT_105 : UiContract.T_OFFLINE,
-            connected
-                ? (active.getType() == ConnectivityManager.TYPE_WIFI
-                    ? UiContract.T_TEXT_041
-                    : UiContract.T_TEXT_040 + active.getTypeName())
-                : UiContract.T_TEXT_130,
-            mobile != null && mobile.isConnected() ? UiContract.T_TEXT_098 : UiContract.T_TEXT_099));
-    if (connected && active.getType() == ConnectivityManager.TYPE_WIFI) {
-      WifiManager manager = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
-      WifiInfo wifi = manager.getConnectionInfo();
-      DhcpInfo dhcp = manager.getDhcpInfo();
-      if (wifi != null) {
-        String ssid = wifi.getSSID();
-        if (ssid == null || ssid.equals("<unknown ssid>")) ssid = UiContract.T_TEXT_066;
-        else if (ssid.startsWith("\"") && ssid.endsWith("\""))
-          ssid = ssid.substring(1, ssid.length() - 1);
-        pages.add(
-            new Page(
-                UiContract.T_TEXT_006,
-                ssid,
-                "IP " + ip(wifi.getIpAddress()),
-                UiContract.T_TEXT_104 + ip(dhcp == null ? 0 : dhcp.gateway)));
-        int mhz = wifi.getFrequency();
-        pages.add(
-            new Page(
-                UiContract.T_TEXT_007,
-                UiContract.T_TEXT_014 + wifi.getRssi() + " dBm",
-                UiContract.T_TEXT_145 + wifi.getLinkSpeed() + " Mbps",
-                UiContract.T_TEXT_150 + mhz + " MHz"));
-      }
-    }
-    showPages();
+  private void activate() {
+    if (!running) startChecks();
   }
 
   private void runChecks(final int[] services) {
@@ -201,7 +151,14 @@ public final class ServiceStatusActivity extends Activity {
                       checks = null;
                       running = false;
                       ScreenPower.busy(ServiceStatusActivity.this, false);
-                      pages.set(0, new Page(UiContract.T_TEXT_076, UiContract.T_TEXT_140, UiContract.T_TEXT_126, UiContract.T_TEXT_018));
+                      pages.clear();
+                      pages.add(
+                          new Page(
+                              UiContract.T_TEXT_076,
+                              UiContract.T_TEXT_140,
+                              UiContract.T_TEXT_126,
+                              UiContract.T_TEXT_018));
+                      page = 0;
                       panel.invalidate();
                     }
                   });
@@ -213,7 +170,9 @@ public final class ServiceStatusActivity extends Activity {
   }
 
   private void updateCheckingPage() {
-    pages.set(0, new Page(UiContract.T_NETWORK_TEST, checking, UiContract.T_TEXT_083, UiContract.T_TEXT_012));
+    pages.clear();
+    pages.add(new Page(UiContract.T_NETWORK_TEST, checking, UiContract.T_TEXT_083, UiContract.T_TEXT_012));
+    page = 0;
     panel.invalidate();
   }
 
@@ -226,19 +185,21 @@ public final class ServiceStatusActivity extends Activity {
   }
 
   private void resultPages() {
+    pages.clear();
     ArrayList<String> summary = new ArrayList<>();
     for (ServiceCheckResult r : results)
       summary.add(r.name + (r.success ? UiContract.T_TEXT_004 : UiContract.T_TEXT_003));
-    pages.set(0, new Page(UiContract.T_TEXT_077, summary.toArray(new String[0])));
-    while (pages.size() > networkPageCount + 1) pages.remove(pages.size() - 1);
+    pages.add(new Page(UiContract.T_TEXT_077, summary.toArray(new String[0])));
     for (ServiceCheckResult r : results)
       pages.add(new Page(r.name, r.message, UiContract.T_TEXT_109 + r.elapsedMs + " ms", r.detail));
+    page = 0;
   }
 
   private void move(int delta) {
-    if (menu) selected = UiContract.menuSelection(selected, delta);
-    else if (!pages.isEmpty()) page = (page + delta + pages.size()) % pages.size();
-    panel.invalidate();
+    if (!pages.isEmpty()) {
+      page = (page + delta + pages.size()) % pages.size();
+      panel.invalidate();
+    }
   }
 
   public void onBackPressed() {
@@ -256,7 +217,9 @@ public final class ServiceStatusActivity extends Activity {
       return true;
     }
     if (SystemClock.elapsedRealtime() < acceptKeysAfter) return true;
-    if (key == KeyEvent.KEYCODE_DPAD_CENTER || key == KeyEvent.KEYCODE_ENTER || key == KeyEvent.KEYCODE_MENU) {
+    if (key == KeyEvent.KEYCODE_DPAD_CENTER
+        || key == KeyEvent.KEYCODE_ENTER
+        || key == KeyEvent.KEYCODE_MENU) {
       if (down && event.getRepeatCount() == 0) activate();
       return true;
     }
@@ -309,27 +272,25 @@ public final class ServiceStatusActivity extends Activity {
       c.drawColor(UiContract.C_BG);
       strip.draw(c);
       String nextCounter = "";
-      if (menu) {
-        int first = selected / UiContract.MENU_VISIBLE_ROWS * UiContract.MENU_VISIBLE_ROWS;
-        for (int row=0; row<UiContract.MENU_VISIBLE_ROWS && first+row<UiContract.MENU.length; row++) {
-          if (selected == first+row) {
-            paint.setColor(UiContract.C_SELECTION);
-            c.drawRect(UiContract.LEFT,UiContract.MENU_TOP+row*UiContract.MENU_ROW_HEIGHT,
-                UiContract.RIGHT,UiContract.MENU_TOP+(row+1)*UiContract.MENU_ROW_HEIGHT,paint);
-          }
-          text(c,UiContract.MENU[first+row],UiContract.MENU_TEXT_X,
-              UiContract.MENU_BASELINE+row*UiContract.MENU_ROW_HEIGHT,UiContract.MENU_FONT,
-              selected == first+row ? UiContract.C_WHITE : UiContract.C_INK,UiContract.RIGHT-UiContract.MENU_TEXT_X);
-        }
-        if (UiContract.MENU.length > UiContract.MENU_VISIBLE_ROWS)
-          nextCounter = (first / UiContract.MENU_VISIBLE_ROWS + 1) + "/" +
-              ((UiContract.MENU.length+UiContract.MENU_VISIBLE_ROWS-1)/UiContract.MENU_VISIBLE_ROWS);
-      } else if (!pages.isEmpty()) {
+      if (!pages.isEmpty()) {
         Page current = pages.get(page);
-        text(c, current.title, UiContract.STATUS_TITLE_X, UiContract.STATUS_TITLE_Y, UiContract.STATUS_TITLE_FONT, UiContract.C_PAGE_TITLE, 116);
+        text(
+            c,
+            current.title,
+            UiContract.STATUS_TITLE_X,
+            UiContract.STATUS_TITLE_Y,
+            UiContract.STATUS_TITLE_FONT,
+            UiContract.C_PAGE_TITLE,
+            116);
         for (int row = 0; row < Math.min(3, current.lines.length); row++)
-          text(c, current.lines[row], UiContract.STATUS_TITLE_X, UiContract.STATUS_ROW_Y + row * UiContract.STATUS_ROW_HEIGHT, UiContract.STATUS_ROW_FONT,
-              running && page == 0 && row == 0 ? UiContract.C_CHECKING : UiContract.C_INK, 144);
+          text(
+              c,
+              current.lines[row],
+              UiContract.STATUS_TITLE_X,
+              UiContract.STATUS_ROW_Y + row * UiContract.STATUS_ROW_HEIGHT,
+              UiContract.STATUS_ROW_FONT,
+              running && page == 0 && row == 0 ? UiContract.C_CHECKING : UiContract.C_INK,
+              144);
         if (pages.size() > 1) nextCounter = (page + 1) + "/" + pages.size();
       }
       if (!nextCounter.equals(counter)) {
@@ -340,19 +301,25 @@ public final class ServiceStatusActivity extends Activity {
       paint.setColor(UiContract.C_WAIT_BG);
       c.drawRect(0, UiContract.STATUS_FOOTER_TOP, UiContract.WIDTH, UiContract.HEIGHT, paint);
       paint.setColor(UiContract.C_WAIT_EDGE);
-      c.drawRect(0, UiContract.STATUS_FOOTER_TOP, UiContract.WIDTH, UiContract.STATUS_FOOTER_TOP + 1, paint);
-      if (menu) {
-        text(c,UiContract.T_MENU_ENTER,UiContract.STATUS_HINT_X,UiContract.STATUS_FOOTER_Y,
-            UiContract.STATUS_HINT_FONT,UiContract.C_INK,UiContract.STATUS_HINT_EXIT_X-UiContract.STATUS_HINT_X);
-      } else {
-        c.drawBitmap(PixelArt.PAGE_ARROWS, UiContract.STATUS_HINT_X, UiContract.STATUS_ARROW_Y, null);
-        text(c, UiContract.T_STATUS_PAGE_KEYS,
-            UiContract.STATUS_HINT_TEXT_X, UiContract.STATUS_FOOTER_Y, UiContract.STATUS_HINT_FONT,
-            UiContract.C_INK, UiContract.STATUS_HINT_EXIT_X - UiContract.STATUS_HINT_X);
+      c.drawRect(
+          0, UiContract.STATUS_FOOTER_TOP, UiContract.WIDTH, UiContract.STATUS_FOOTER_TOP + 1, paint);
+      if (!running) {
+        text(
+            c,
+            UiContract.T_SERVICE_RETEST_KEY,
+            UiContract.STATUS_HINT_X,
+            UiContract.STATUS_FOOTER_Y,
+            UiContract.STATUS_HINT_FONT,
+            UiContract.C_INK,
+            UiContract.STATUS_HINT_EXIT_X - UiContract.STATUS_HINT_X);
       }
-      text(c, UiContract.T_STATUS_EXIT_KEY,
+      text(
+          c,
+          UiContract.T_STATUS_EXIT_KEY,
           exitLeft(),
-          UiContract.STATUS_FOOTER_Y, UiContract.STATUS_HINT_FONT, UiContract.C_INK,
+          UiContract.STATUS_FOOTER_Y,
+          UiContract.STATUS_HINT_FONT,
+          UiContract.C_INK,
           UiContract.WIDTH - UiContract.STATUS_HINT_EXIT_X);
       volume.draw(c);
       c.restore();
@@ -368,11 +335,7 @@ public final class ServiceStatusActivity extends Activity {
         if (Math.abs(y - downY) > 20) move(y < downY ? 1 : -1);
         else if (y >= UiContract.STATUS_FOOTER_TOP) {
           if (x >= exitLeft()) onBackPressed();
-          else if (menu) activate();
-          else move(x < (UiContract.STATUS_HINT_X + UiContract.STATUS_HINT_EXIT_X) / 2f ? -1 : 1);
-        } else if (menu && y >= UiContract.MENU_TOP && y < UiContract.STATUS_FOOTER_TOP) {
-          int item = selected / UiContract.MENU_VISIBLE_ROWS * UiContract.MENU_VISIBLE_ROWS + (int)((y-UiContract.MENU_TOP)/UiContract.MENU_ROW_HEIGHT);
-          if(item < UiContract.MENU.length) { selected=item; activate(); }
+          else if (!running) activate();
         }
         performClick();
         return true;

@@ -83,7 +83,6 @@ public final class MainActivity extends Activity implements SpeechEngine.Listene
     }
   };
   private boolean networkRegistered;
-  private long lastMenu;
   private AudioManager audio;
   private PowerManager.WakeLock wake;
   private WifiManager.WifiLock wifi;
@@ -338,14 +337,6 @@ public final class MainActivity extends Activity implements SpeechEngine.Listene
     start(null, pttWakeCheck, pttWakeCheck);
   }
 
-  private void openMenu() {
-    long now = SystemClock.elapsedRealtime();
-    if (!foreground || now - lastMenu < 400) return;
-    lastMenu = now;
-    stop(UiContract.T_HOLD_PTT);
-    startActivity(new Intent(this, TalkMenuActivity.class));
-  }
-
   public void release() {
     held = false;
     if (active != null && active.recording) {
@@ -512,9 +503,8 @@ public final class MainActivity extends Activity implements SpeechEngine.Listene
               + " repeat="
               + e.getRepeatCount());
     if (PttNavigation.key(this, e)) return true;
-    // The front MENU key is DPAD_CENTER on this ROM.
+    // The front MENU key is DPAD_CENTER on this ROM; Talk has no in-app menu.
     if (k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER || k == KeyEvent.KEYCODE_MENU) {
-      if (down && e.getRepeatCount() == 0) openMenu();
       return true;
     }
     if (k == KeyEvent.KEYCODE_F7 || k == KeyEvent.KEYCODE_DPAD_LEFT) {

@@ -350,19 +350,24 @@ function drawHomeIcon(c, kind, x, y) {
     rect(c, x + 28, y + 10, 2, 1, COLORS.white);
     rect(c, x + 28, y + 15, 2, 1, COLORS.white);
   } else if (kind === "audio") {
-    // Audio Link: vivid indigo circle + white studio headphones + pink-red mic
-    drawPixelCircle(c, x + 22, y + 22, 19, "#4f46e5");
-    rect(c, x + 14, y + 10, 16, 3, "#f8fafc");
-    rect(c, x + 11, y + 13, 3, 4, "#f8fafc");
-    rect(c, x + 30, y + 13, 3, 4, "#f8fafc");
-    rect(c, x + 10, y + 17, 3, 9, "#f8fafc");
-    rect(c, x + 31, y + 17, 3, 9, "#f8fafc");
-    rect(c, x + 9, y + 21, 6, 10, "#e2e8f0");
-    rect(c, x + 29, y + 21, 6, 10, "#e2e8f0");
-    rect(c, x + 13, y + 22, 2, 8, "#38bdf8");
-    rect(c, x + 29, y + 22, 2, 8, "#38bdf8");
-    rect(c, x + 22, y + 31, 9, 2, "#cbd5e1");
-    rect(c, x + 18, y + 30, 5, 4, "#fb7185");
+    // Bluetooth Speaker: vivid indigo hi-fi speaker cabinet + cyan woofer + acoustic waves
+    drawRoundedBox(c, x + 4, y + 4, 26, 36, "#4f46e5", "#818cf8");
+    rect(c, x + 7, y + 7, 20, 30, "#1e1b4b");
+    drawPixelCircle(c, x + 17, y + 13, 4, "#818cf8");
+    drawPixelCircle(c, x + 17, y + 13, 2, "#0f172a");
+    rect(c, x + 16, y + 12, 2, 2, "#f8fafc");
+    drawPixelCircle(c, x + 17, y + 27, 8, "#38bdf8");
+    drawPixelCircle(c, x + 17, y + 27, 6, "#0f172a");
+    drawPixelCircle(c, x + 17, y + 27, 3, "#f8fafc");
+    rect(c, x + 16, y + 26, 2, 2, "#bae6fd");
+    rect(c, x + 33, y + 15, 2, 2, "#38bdf8");
+    rect(c, x + 35, y + 17, 2, 10, "#38bdf8");
+    rect(c, x + 33, y + 27, 2, 2, "#38bdf8");
+    rect(c, x + 37, y + 11, 2, 2, "#a5b4fc");
+    rect(c, x + 39, y + 13, 2, 4, "#a5b4fc");
+    rect(c, x + 40, y + 17, 2, 10, "#a5b4fc");
+    rect(c, x + 39, y + 27, 2, 4, "#a5b4fc");
+    rect(c, x + 37, y + 31, 2, 2, "#a5b4fc");
   } else if (kind === "lan") {
     // Voice over Lan: deep cyan-teal badge + broadcast waves + orange node + LAN bus
     drawRoundedBox(c, x + 2, y + 2, 40, 40, "#0d2b38", "#0284c7");
@@ -867,51 +872,6 @@ export function renderScreen(canvas, s, now = 0, footerOpacity) {
       font(c, L.STATUS_HINT_FONT);
       text(c, rightHint, L.RIGHT - c.measureText(rightHint).width, L.STATUS_FOOTER_Y, L.STATUS_HINT_FONT, COLORS.ink, L.WIDTH - L.STATUS_HINT_EXIT_X);
     }
-  } else if (s.view === "usbDebug") {
-    text(c, T.usb_debug, L.STATUS_TITLE_X, L.STATUS_TITLE_Y, L.STATUS_TITLE_FONT, C.PAGE_TITLE, 144);
-    text(
-      c,
-      s.usbDebugEnabled ? T.usb_debug_on : T.usb_debug_off,
-      L.STATUS_TITLE_X,
-      68,
-      18,
-      s.usbDebugEnabled ? COLORS.ptt : COLORS.accent,
-      144,
-    );
-    text(
-      c,
-      s.usbDebugPermError
-        ? T.usb_debug_no_perm
-        : s.usbDebugEnabled
-          ? T.usb_debug_on_hint
-          : T.usb_debug_off_hint,
-      L.STATUS_TITLE_X,
-      92,
-      13,
-      s.usbDebugPermError ? COLORS.accent : COLORS.ink,
-      144,
-    );
-    rect(c, 0, L.STATUS_FOOTER_TOP, L.WIDTH, L.HEIGHT - L.STATUS_FOOTER_TOP, C.WAIT_BG);
-    rect(c, 0, L.STATUS_FOOTER_TOP, L.WIDTH, 1, C.WAIT_EDGE);
-    text(
-      c,
-      T.usb_debug_toggle_key,
-      L.STATUS_HINT_X,
-      L.STATUS_FOOTER_Y,
-      L.STATUS_HINT_FONT,
-      COLORS.ink,
-      L.STATUS_HINT_EXIT_X - L.STATUS_HINT_X,
-    );
-    font(c, L.STATUS_HINT_FONT);
-    text(
-      c,
-      T.status_exit_key,
-      L.RIGHT - c.measureText(T.status_exit_key).width,
-      L.STATUS_FOOTER_Y,
-      L.STATUS_HINT_FONT,
-      COLORS.ink,
-      L.WIDTH - L.STATUS_HINT_EXIT_X,
-    );
   } else if (s.view === "external") {
     text(c, "系统应用", 8, 49, 18, COLORS.white);
     text(c, "不模拟厂家系统界面", 8, 73, 14, COLORS.ink);

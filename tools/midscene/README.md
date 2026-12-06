@@ -11,11 +11,13 @@ export MIDSCENE_MODEL_NAME=doubao-seed-2.1-lite
 export MIDSCENE_MODEL_FAMILY=doubao-seed
 export MIDSCENE_MODEL_API_KEY="$(cat /path/to/local-agent-plan-key)"
 npm exec -- midscene-test model verify
+npm run launcher
 npm run smoke
 unset MIDSCENE_MODEL_API_KEY
 ```
 
-一次运行包含四个 APK 的冒烟和最后一个故意失败的视觉对照。对照应报告断言不成立，CLI 因此返回 1。四个正常用例都需要通过。报告位于 `midscene_run/report/`，包含各 App 操作前后的真机截图。同一张按键后截图用于报告与断言，蓝牙和局域网用例仅将底部音量条裁切图发给模型。报告可能含有设备信息和确认码，保存在本机。
+- `npm run launcher`：回归 Launcher 桌面全部一级入口（配置本机、喂喂有回音、蓝牙音箱模式、Voice over Lan、设备管理、Android Settings）、配置本机页、设备管理各级菜单与子页面（网络状态、语音服务诊断、本机信息，确认无 USB 调试）以及 Talk 主页按 MENU 不弹出菜单。
+- `npm run smoke`：四个 APK 的基础冒烟与音量条检查，含最后一个故意失败的视觉对照（CLI 因此返回 1，其余正常用例均需通过）。报告位于 `midscene_run/report/`，包含各 App 操作前后的真机截图。同一张按键后截图用于报告与断言，蓝牙和局域网用例仅将底部音量条裁切图发给模型。报告可能含有设备信息和确认码，保存在本机。
 
 此入口独立于离线 `make test`。完整场景覆盖以 `config/radio-ui/scenarios.json` 为准，本轮只覆盖冒烟路径。
 

@@ -15,7 +15,7 @@
         <meta-data android:name="com.neotalkie.management.API" android:value="1"/>
       </provider>
       <activity android:name="com.neotalkie.device.TalkMenuActivity" android:exported="false" android:screenOrientation="landscape" />
-      <activity android:name="com.neotalkie.device.ServiceStatusActivity" android:exported="false" android:screenOrientation="landscape" />
+      <activity android:name="com.neotalkie.device.ServiceStatusActivity" android:exported="true" android:permission="com.neotalkie.launcher.permission.CONTROL" android:screenOrientation="landscape" />
       <activity android:name="com.neotalkie.device.MainActivity" android:exported="true" android:screenOrientation="landscape" android:launchMode="singleTop">
         <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
       </activity>
