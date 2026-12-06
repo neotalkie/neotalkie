@@ -205,21 +205,26 @@ public final class BleSetupActivity extends Activity {
     wasEnabled = inherited ? priorEnabled : (initial == BluetoothAdapter.STATE_ON || initial == BluetoothAdapter.STATE_TURNING_ON);
     originalName = inherited ? priorName : adapter.getName();
 
-    main.postDelayed(new Runnable() {
-      int attempts;
+    worker.execute(new Runnable() {
       public void run() {
-        if (closed || run != generation) return;
-        try {
-          int state = adapter.getState();
-          if (state == BluetoothAdapter.STATE_ON) { startGatt(run); return; }
-          if (state == BluetoothAdapter.STATE_OFF) adapter.enable();
-          if (++attempts < 50) main.postDelayed(this, 300);
-          else show(run, UiContract.T_BLE_UNAVAILABLE, UiContract.T_BLE_UNAVAILABLE_HINT);
-        } catch (RuntimeException e) {
-          show(run, UiContract.T_BLE_UNAVAILABLE, UiContract.T_BLE_UNAVAILABLE_HINT);
-        }
+        AudioRoleGuard.resetIfStuckSync();
+        main.postDelayed(new Runnable() {
+          int attempts;
+          public void run() {
+            if (closed || run != generation) return;
+            try {
+              int state = adapter.getState();
+              if (state == BluetoothAdapter.STATE_ON) { startGatt(run); return; }
+              if (state == BluetoothAdapter.STATE_OFF) adapter.enable();
+              if (++attempts < 50) main.postDelayed(this, 300);
+              else show(run, UiContract.T_BLE_UNAVAILABLE, UiContract.T_BLE_UNAVAILABLE_HINT);
+            } catch (RuntimeException e) {
+              show(run, UiContract.T_BLE_UNAVAILABLE, UiContract.T_BLE_UNAVAILABLE_HINT);
+            }
+          }
+        }, 400);
       }
-    }, 400);
+    });
     resetTimeout();
   }
 
