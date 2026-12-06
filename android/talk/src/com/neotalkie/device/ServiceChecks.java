@@ -48,7 +48,7 @@ final class ServiceChecks implements java.io.Closeable {
           client.newCall(
               new Request.Builder()
                   .url(ApiMode.arkModelsUrl(config.apiMode))
-                  .header("Authorization", "Bearer " + config.apiKey)
+                  .header("Authorization", "Bearer " + config.llmApiKey)
                   .get()
                   .build());
       if (cancelled) call.cancel();
@@ -81,7 +81,7 @@ final class ServiceChecks implements java.io.Closeable {
                 tts
                     ? ApiMode.ttsUrl(config.apiMode)
                     : ApiMode.asrUrl(config.apiMode))
-            .header("X-Api-Key", config.apiKey)
+            .header("X-Api-Key", config.speechApiKey)
             .header("X-Api-Resource-Id", tts ? "seed-tts-2.0" : "volc.seedasr.sauc.duration");
     if (tts) request.header("X-Api-Connect-Id", UUID.randomUUID().toString());
     else

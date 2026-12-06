@@ -495,7 +495,7 @@ final class SpeechEngine {
     Request req =
         new Request.Builder()
             .url(ApiMode.asrUrl(config.apiMode))
-            .header("X-Api-Key", config.apiKey)
+            .header("X-Api-Key", config.speechApiKey)
             .header("X-Api-Resource-Id", "volc.seedasr.sauc.duration")
             .header("X-Api-Request-Id", UUID.randomUUID().toString())
             .header("X-Api-Sequence", "-1")
@@ -592,7 +592,7 @@ final class SpeechEngine {
               client,
               new Request.Builder()
                   .url(ApiMode.ttsUrl(config.apiMode))
-                  .header("X-Api-Key", config.apiKey)
+                  .header("X-Api-Key", config.speechApiKey)
                   .header("X-Api-Resource-Id", "seed-tts-2.0")
                   .header("X-Api-Connect-Id", UUID.randomUUID().toString())
                   .build(), true);
@@ -734,7 +734,7 @@ final class SpeechEngine {
         client.newCall(
             new Request.Builder()
                 .url(ApiMode.arkResponsesUrl(config.apiMode))
-                .header("Authorization", "Bearer " + config.apiKey)
+                .header("Authorization", "Bearer " + config.llmApiKey)
                 .post(
                     RequestBody.create(
                         MediaType.parse("application/json; charset=utf-8"), req.toString()))

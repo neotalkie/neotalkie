@@ -5,7 +5,7 @@ import java.io.*;
 import org.json.JSONObject;
 
 final class Config {
-  final String apiMode, apiKey, model, speaker, prompt;
+  final String apiMode, llmApiKey, speechApiKey, model, speaker, prompt;
   final boolean webSearch;
   final String channelId,channelName;
   final long contextMs;
@@ -29,7 +29,14 @@ final class Config {
     replySeconds = channel.getInt("replySeconds");
     contextMs=channel.getInt("contextMin")*60000L;
     apiMode = ApiMode.requireValid(o.getString("apiMode"));
-    apiKey = CompanionConfig.field(o, "apiKey", 512, false);
+    if (ApiMode.isAgentPlan(apiMode)) {
+      String planKey = CompanionConfig.resolveAgentPlanKey(o);
+      llmApiKey = planKey;
+      speechApiKey = planKey;
+    } else {
+      llmApiKey = CompanionConfig.resolveArkKey(o);
+      speechApiKey = CompanionConfig.resolveSpeechKey(o);
+    }
     model = o.optString("model", "");
     if (model.trim().isEmpty()) throw new IOException("Missing model or endpoint ID");
     speaker = channel.getString("speaker");
