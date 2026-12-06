@@ -14,6 +14,17 @@ final class CompanionConfig {
     try(InputStream stream=file(c).openRead()){o=new JSONObject(Config.read(stream));}
     catch(FileNotFoundException e){o=new JSONObject().put("apiMode",ApiMode.AGENT_PLAN);}
     if(!ApiMode.isValid(o.optString("apiMode")))throw new JSONException("apiMode");
+    String legacyKey = o.optString("apiKey", "").trim();
+    if (!legacyKey.isEmpty()) {
+      if (ApiMode.isAgentPlan(o.getString("apiMode")) && o.optString("agentPlanApiKey", "").trim().isEmpty()) {
+        o.put("agentPlanApiKey", legacyKey);
+      } else if (ApiMode.PAYG.equals(o.getString("apiMode"))
+          && o.optString("arkApiKey", "").trim().isEmpty()
+          && o.optString("speechApiKey", "").trim().isEmpty()) {
+        o.put("arkApiKey", legacyKey);
+        o.put("speechApiKey", legacyKey);
+      }
+    }
     if(!o.has("channels")){
       JSONObject ch=new JSONObject().put("id","ch-01").put("name",UiContract.T_DEFAULT_CHANNEL)
           .put("speaker",o.optString("speaker","zh_female_xiaohe_uranus_bigtts")).put("contextMin",5)
@@ -57,16 +68,47 @@ final class CompanionConfig {
     return channels.getJSONObject(next).getString("id");
   }
 
+  static String resolveAgentPlanKey(JSONObject o) throws Exception {
+    String k = o.optString("agentPlanApiKey", "").trim();
+    if (!k.isEmpty()) return k;
+    return field(o, "apiKey", 512, false);
+  }
+  static String resolveArkKey(JSONObject o) throws Exception {
+    String k = o.optString("arkApiKey", "").trim();
+    if (!k.isEmpty()) return k;
+    if (o.optString("speechApiKey", "").trim().isEmpty()) return field(o, "apiKey", 512, false);
+    throw new JSONException("arkApiKey");
+  }
+  static String resolveSpeechKey(JSONObject o) throws Exception {
+    String k = o.optString("speechApiKey", "").trim();
+    if (!k.isEmpty()) return k;
+    if (o.optString("arkApiKey", "").trim().isEmpty()) return field(o, "apiKey", 512, false);
+    throw new JSONException("speechApiKey");
+  }
+
   static JSONObject publicInfo(JSONObject o)throws Exception{
     return publicInfo(o, false);
   }
   static JSONObject publicInfo(JSONObject o, boolean includeKey)throws Exception{
     String apiMode = ApiMode.requireValid(o.getString("apiMode"));
-    String key = o.optString("apiKey", "").trim();
+    String agentKey = o.optString("agentPlanApiKey", "").trim();
+    String arkKey = o.optString("arkApiKey", "").trim();
+    String speechKey = o.optString("speechApiKey", "").trim();
+    boolean hasActiveKey = ApiMode.isAgentPlan(apiMode)
+        ? !agentKey.isEmpty()
+        : (!arkKey.isEmpty() && !speechKey.isEmpty());
     JSONObject out = new JSONObject().put("updated",o.optLong("updated")).put("version",o.getLong("version")).put("model",o.optString("model"))
-        .put("apiMode",apiMode).put("hasApiKey", !key.isEmpty())
+        .put("apiMode",apiMode)
+        .put("hasApiKey", hasActiveKey)
+        .put("hasAgentPlanApiKey", !agentKey.isEmpty())
+        .put("hasArkApiKey", !arkKey.isEmpty())
+        .put("hasSpeechApiKey", !speechKey.isEmpty())
         .put("channels",o.getJSONArray("channels")).put("activeChannelId",o.getString("activeChannelId"));
-    if (includeKey) out.put("apiKey", key);
+    if (includeKey) {
+      out.put("agentPlanApiKey", agentKey);
+      out.put("arkApiKey", arkKey);
+      out.put("speechApiKey", speechKey);
+    }
     return out;
   }
   static String field(JSONObject o,String key,int max,boolean empty)throws Exception{
@@ -105,12 +147,24 @@ final class CompanionConfig {
     if(!ids.contains(active))throw new JSONException("active");
     String apiMode = field(data, "apiMode", 32, false);
     if (!ApiMode.isValid(apiMode)) throw new JSONException("apiMode");
-    String key = data.has("apiKey") ? field(data, "apiKey", 512, true) : "";
-    if (!key.isEmpty()) o.put("apiKey", key);
-    else {
-      if (!apiMode.equals(o.getString("apiMode"))) throw new JSONException("apiKey");
-      field(o, "apiKey", 512, false);
+    String legacyKey = data.has("apiKey") ? field(data, "apiKey", 512, true) : "";
+    String inAgent = data.has("agentPlanApiKey") ? field(data, "agentPlanApiKey", 512, true) : "";
+    String inArk = data.has("arkApiKey") ? field(data, "arkApiKey", 512, true) : "";
+    String inSpeech = data.has("speechApiKey") ? field(data, "speechApiKey", 512, true) : "";
+    if (!inAgent.isEmpty()) o.put("agentPlanApiKey", inAgent);
+    else if (ApiMode.isAgentPlan(apiMode) && !legacyKey.isEmpty()) o.put("agentPlanApiKey", legacyKey);
+    if (!inArk.isEmpty()) o.put("arkApiKey", inArk);
+    else if (ApiMode.PAYG.equals(apiMode) && !legacyKey.isEmpty() && inSpeech.isEmpty()) o.put("arkApiKey", legacyKey);
+    if (!inSpeech.isEmpty()) o.put("speechApiKey", inSpeech);
+    else if (ApiMode.PAYG.equals(apiMode) && !legacyKey.isEmpty() && inArk.isEmpty()) o.put("speechApiKey", legacyKey);
+
+    if (ApiMode.isAgentPlan(apiMode)) {
+      if (o.optString("agentPlanApiKey", "").trim().isEmpty()) throw new JSONException("agentPlanApiKey");
+    } else {
+      if (o.optString("arkApiKey", "").trim().isEmpty()) throw new JSONException("arkApiKey");
+      if (o.optString("speechApiKey", "").trim().isEmpty()) throw new JSONException("speechApiKey");
     }
+    o.remove("apiKey");
     o.put("apiMode", apiMode);
     o.put("model",model).put("channels",channels);
     write(c, o, active);
