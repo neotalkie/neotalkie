@@ -14,7 +14,7 @@ import android.widget.FrameLayout;
 import com.neotalkie.device.StatusStrip;
 import com.neotalkie.device.VolumeStripOverlay;
 
-/** Unified 160x128 NeoTalkie Canvas UI for Bluetooth headset mode (A2DP sink + HFP PTT mic). */
+/** Unified 160x128 NeoTalkie Canvas UI for pure Bluetooth speaker mode (A2DP sink only, no mic). */
 public final class AudioLinkActivity extends Activity {
   private static final int DISCOVERABLE = 1;
   private static final long NOTICE_MS = 3500L;
@@ -22,7 +22,7 @@ public final class AudioLinkActivity extends Activity {
   private static final int C_BG = 0xff121316;
   private static final int C_PAGE_TITLE = 0xfff3f2ed;
   private static final int C_INK = 0xffe6e7e9;
-  private static final int C_PTT = 0xff42b49a;
+  private static final int C_READY = 0xff42b49a;
   private static final int C_ACCENT = 0xffff6b3d;
   private static final int C_MUTED = 0xff9eb0aa;
   private static final int C_WAIT_BG = 0xff222222;
@@ -32,8 +32,8 @@ public final class AudioLinkActivity extends Activity {
   private Panel panel;
   private StatusStrip statusStrip;
   private VolumeStripOverlay volume;
-  private PttService ptt;
-  private boolean bound, resumed;
+  private PttService speaker;
+  private boolean bound;
   private String notice = "";
   private final Runnable clearNotice = () -> {
     notice = "";
@@ -42,29 +42,16 @@ public final class AudioLinkActivity extends Activity {
 
   private final ServiceConnection connection = new ServiceConnection() {
     public void onServiceConnected(ComponentName name, IBinder binder) {
-      ptt = ((PttService.LocalBinder) binder).service();
-      ptt.changed = AudioLinkActivity.this::render;
+      speaker = ((PttService.LocalBinder) binder).service();
+      speaker.changed = AudioLinkActivity.this::render;
       render();
     }
 
     public void onServiceDisconnected(ComponentName name) {
-      ptt = null;
+      speaker = null;
       render();
     }
   };
-
-  private final BroadcastReceiver physical = new BroadcastReceiver() {
-    public void onReceive(Context context, Intent intent) {
-      if (canTalk()) {
-        if ("com.zello.ptt.down".equals(intent.getAction())) ptt.press();
-        else ptt.release();
-      }
-    }
-  };
-
-  private boolean canTalk() {
-    return resumed && hasWindowFocus() && ptt != null && ptt.ready;
-  }
 
   @Override public void onCreate(Bundle saved) {
     super.onCreate(saved);
@@ -91,11 +78,11 @@ public final class AudioLinkActivity extends Activity {
   }
 
   private void activate() {
-    if (ptt == null) return;
-    if (ptt.failed) {
+    if (speaker == null) return;
+    if (speaker.failed) {
       showNotice("");
-      ptt.retryOpen();
-    } else if (ptt.ready) {
+      speaker.retryOpen();
+    } else if (speaker.ready) {
       BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
       if (adapter == null || !adapter.isEnabled()) {
         showNotice("蓝牙尚未开启");
@@ -134,23 +121,16 @@ public final class AudioLinkActivity extends Activity {
   }
 
   @Override public boolean dispatchKeyEvent(KeyEvent event) {
-    if (volume.handleKey(event, ptt == null ? AudioManager.STREAM_MUSIC : ptt.playbackStream()))
+    if (volume.handleKey(event, speaker == null ? AudioManager.STREAM_MUSIC : speaker.playbackStream()))
       return true;
     int key = event.getKeyCode();
-    if (key == KeyEvent.KEYCODE_F1) {
-      if (canTalk()) {
-        if (event.getAction() == KeyEvent.ACTION_UP) ptt.release();
-        else if (event.getRepeatCount() == 0) ptt.press();
-      }
-      return true;
-    }
     boolean ok = key == KeyEvent.KEYCODE_MENU || key == KeyEvent.KEYCODE_ENTER
         || key == KeyEvent.KEYCODE_DPAD_CENTER;
     if (ok) {
       if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) activate();
       return true;
     }
-    if (key == KeyEvent.KEYCODE_F7 || key == KeyEvent.KEYCODE_F8
+    if (key == KeyEvent.KEYCODE_F1 || key == KeyEvent.KEYCODE_F7 || key == KeyEvent.KEYCODE_F8
         || key == KeyEvent.KEYCODE_DPAD_UP || key == KeyEvent.KEYCODE_DPAD_DOWN
         || key == KeyEvent.KEYCODE_DPAD_LEFT || key == KeyEvent.KEYCODE_DPAD_RIGHT) {
       return true;
@@ -165,34 +145,22 @@ public final class AudioLinkActivity extends Activity {
 
   @Override protected void onResume() {
     super.onResume();
-    resumed = true;
     statusStrip.start();
-    IntentFilter filter = new IntentFilter("com.zello.ptt.down");
-    filter.addAction("com.zello.ptt.up");
-    registerReceiver(physical, filter);
     render();
   }
 
-  @Override public void onWindowFocusChanged(boolean focus) {
-    super.onWindowFocusChanged(focus);
-    if (!focus && ptt != null) ptt.release();
-  }
-
   @Override protected void onPause() {
-    resumed = false;
     statusStrip.stop();
     volume.hide();
-    unregisterReceiver(physical);
-    if (ptt != null) ptt.release();
     super.onPause();
   }
 
   @Override protected void onStop() {
     main.removeCallbacks(clearNotice);
-    if (ptt != null) ptt.changed = null;
+    if (speaker != null) speaker.changed = null;
     if (bound) unbindService(connection);
     bound = false;
-    ptt = null;
+    speaker = null;
     super.onStop();
   }
 
@@ -225,22 +193,13 @@ public final class AudioLinkActivity extends Activity {
       c.drawColor(C_BG);
       statusStrip.draw(c);
 
-      text(c, "蓝牙耳机模式", 8, 46, 18, C_PAGE_TITLE, 144);
+      text(c, "蓝牙音箱模式", 8, 46, 18, C_PAGE_TITLE, 144);
 
-      boolean failed = ptt != null && ptt.failed;
-      boolean ready = ptt != null && ptt.ready;
-      String statusText = ptt == null ? "正在启用蓝牙耳麦…" : ptt.message;
-      boolean talking = ready && "正在传音".equals(statusText);
-      boolean waitingHost = ready && "等待电脑收音".equals(statusText);
-
-      int statusColor = (ready && !waitingHost) ? C_PTT : C_ACCENT;
-      if (talking) {
-        paint.setColor(C_PTT);
-        c.drawRect(8, 56, 14, 62, paint);
-        text(c, statusText, 18, 65, 14, statusColor, 134);
-      } else {
-        text(c, statusText, 8, 65, 14, statusColor, 144);
-      }
+      boolean failed = speaker != null && speaker.failed;
+      boolean ready = speaker != null && speaker.ready;
+      String statusText = speaker == null ? "正在启用蓝牙音箱…" : speaker.message;
+      int statusColor = ready ? C_READY : C_ACCENT;
+      text(c, statusText, 8, 65, 14, statusColor, 144);
 
       BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
       String btName = adapter == null ? null : adapter.getName();
@@ -256,16 +215,10 @@ public final class AudioLinkActivity extends Activity {
         hintText = "按 MENU 重新启用";
         hintColor = C_MUTED;
       } else if (!ready) {
-        hintText = "正在切换蓝牙音频角色";
-        hintColor = C_MUTED;
-      } else if (talking) {
-        hintText = "松开 PTT 结束传音";
-        hintColor = C_MUTED;
-      } else if (waitingHost) {
-        hintText = "请在电脑选择手台麦克风";
+        hintText = "正在切换蓝牙音箱角色";
         hintColor = C_MUTED;
       } else {
-        hintText = "按住 PTT 传音 · 松开静音";
+        hintText = "连接手机或电脑播放音乐";
         hintColor = C_MUTED;
       }
       text(c, hintText, 8, 99, 12, hintColor, 144);

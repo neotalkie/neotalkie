@@ -9,11 +9,9 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 
+/** Pure A2DP Sink Bluetooth speaker role switcher for mx_b5 (explicitly disables HFP mic). */
 final class MxB5AudioRole {
-  // Android 5.1 HFP Client uses this hidden AudioManager stream for speaker gain.
-  static final int STREAM_BLUETOOTH_SCO = 6;
   private static final String HFP = "persist.service.bt.hfp.client";
-
   private static final String A2DP = "persist.service.bt.a2dp.sink";
 
   private static String readRole(String property) throws IOException, InterruptedException {
@@ -68,19 +66,18 @@ final class MxB5AudioRole {
     if (!prefs.contains("originalA2dp")) {
       int initial = adapter.getState();
       boolean wasEnabled = initial == BluetoothAdapter.STATE_ON || initial == BluetoothAdapter.STATE_TURNING_ON;
-      // Older APKs owned HFP only and restored it to false.
       if (!prefs.edit().putBoolean("wasEnabled", prefs.getBoolean("wasEnabled", legacySession || wasEnabled))
-          .putString("originalHfp", legacySession ? "false" : hfp)
+          .putString("originalHfp", hfp)
           .putString("originalA2dp", a2dp).remove("applied").commit())
         throw new IOException("无法保存原蓝牙状态");
     }
     boolean powerOn = open || prefs.getBoolean("wasEnabled", true);
-    String hfpTarget = open ? "true" : prefs.getString("originalHfp", "false");
+    // Speaker-only mode: enable A2DP sink for media playback, keep HFP client disabled (no mic).
+    String hfpTarget = open ? "false" : prefs.getString("originalHfp", "false");
     String a2dpTarget = open ? "true" : prefs.getString("originalA2dp", "");
     boolean change = !hfp.equals(hfpTarget) || !a2dp.equals(a2dpTarget);
     boolean restart = change || !Boolean.toString(open).equals(prefs.getString("applied", ""));
     if (change) {
-      // Invalidate before either write so a partial switch is retried even after process death.
       if (!prefs.edit().remove("applied").commit()) throw new IOException("无法记录切换状态");
       writeRole(HFP, hfp, hfpTarget);
       writeRole(A2DP, a2dp, a2dpTarget);

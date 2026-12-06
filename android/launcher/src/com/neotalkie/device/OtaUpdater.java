@@ -299,6 +299,8 @@ final class OtaUpdater {
               + ")";
       cb.onProgress(pct, stage, UiContract.T_OTA_SILENT_INSTALLING, true);
       if (isSelf) {
+        // Remove or disable obsolete packages before self-update kills our process.
+        cleanupRemovedPackages(plan.release.removedPackages);
         // Persist marker synchronously before Android kills our process to replace launcher.
         prefs(appContext)
             .edit()
@@ -320,10 +322,44 @@ final class OtaUpdater {
           true);
     }
 
+    cleanupRemovedPackages(plan.release.removedPackages);
     installing = false;
     prefs(appContext).edit().putString(KEY_LAST_UPDATED_TAG, plan.release.version).apply();
     cleanup(appContext);
     cb.onCompleted(plan.release);
+  }
+
+  private void cleanupRemovedPackages(List<String> removedPackages) {
+    if (removedPackages == null || removedPackages.isEmpty()) return;
+    PackageManager pm = appContext.getPackageManager();
+    PackageInstaller installer = pm.getPackageInstaller();
+    for (String pkg : removedPackages) {
+      if (pkg == null || pkg.isEmpty() || pkg.equals(appContext.getPackageName())) continue;
+      try {
+        PackageInfo info = pm.getPackageInfo(pkg, 0);
+        boolean isSystem =
+            info.applicationInfo != null
+                && (info.applicationInfo.flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0;
+        if (isSystem) {
+          pm.setApplicationEnabledSetting(
+              pkg, PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER, 0);
+          Log.i(TAG, "Disabled obsolete system package: " + pkg);
+        } else {
+          int reqId = NEXT_REQ.incrementAndGet();
+          PendingIntent pending =
+              PendingIntent.getBroadcast(
+                  appContext,
+                  reqId,
+                  new Intent(ACTION_INSTALL_RESULT + ".rm." + reqId),
+                  PendingIntent.FLAG_UPDATE_CURRENT);
+          installer.uninstall(pkg, pending.getIntentSender());
+          Log.i(TAG, "Requested silent uninstall of obsolete package: " + pkg);
+        }
+      } catch (PackageManager.NameNotFoundException ignored) {
+      } catch (Exception e) {
+        Log.w(TAG, "Unable to remove obsolete package " + pkg, e);
+      }
+    }
   }
 
   private long downloadAndVerify(
