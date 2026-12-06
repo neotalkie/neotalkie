@@ -232,7 +232,7 @@
     "home_desc_device": "网络状态与软件更新",
     "home_desc_android": "操作系统原生设置",
     "home_desc_ble": "用‘喂喂有回音’小程序管理本机",
-    "home_desc_audio": "把本机作为蓝牙耳麦",
+    "home_desc_audio": "把本机作为蓝牙音箱",
     "home_desc_lan": "局域网按键与语音桥接",
     "home_desc_app": "打开已安装的第三方应用",
     "usb_debug": "USB 调试",
