@@ -151,9 +151,20 @@ final class SpeechEngine {
       }
       mark("playbackSilenced");
       stopInput();
-      if (call != null) call.cancel();
-      if (asr != null) asr.close();
-      if (tts != null) tts.close();
+      final Call activeCall = call;
+      final VoiceSocket activeAsr = asr;
+      final VoiceSocket activeTts = tts;
+      if (activeCall != null || activeAsr != null || activeTts != null) {
+        runNetworkCleanup(
+            "neotalkie-turn-cancel",
+            new Runnable() {
+              public void run() {
+                if (activeCall != null) activeCall.cancel();
+                if (activeAsr != null) activeAsr.close();
+                if (activeTts != null) activeTts.close();
+              }
+            });
+      }
     }
 
     void interruptForPtt() {
@@ -978,11 +989,34 @@ final class SpeechEngine {
     return p;
   }
 
+  static void runNetworkCleanup(String name, final Runnable task) {
+    Thread thread =
+        new Thread(
+            new Runnable() {
+              public void run() {
+                try {
+                  task.run();
+                } catch (Throwable ignored) {
+                }
+              }
+            },
+            name);
+    thread.setDaemon(true);
+    thread.start();
+  }
+
   void close() {
     captureTimer.shutdownNow();
     worker.shutdownNow();
     streams.shutdownNow();
-    client.dispatcher().cancelAll();
-    client.connectionPool().evictAll();
+    runNetworkCleanup(
+        "neotalkie-client-close",
+        new Runnable() {
+          public void run() {
+            client.dispatcher().cancelAll();
+            client.connectionPool().evictAll();
+            client.dispatcher().executorService().shutdown();
+          }
+        });
   }
 }

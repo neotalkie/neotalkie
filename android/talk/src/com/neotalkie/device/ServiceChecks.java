@@ -271,14 +271,20 @@ final class ServiceChecks implements java.io.Closeable {
 
   public void close() {
     cancelled = true;
-    Call current = call;
-    if (current != null) current.cancel();
-    WebSocket ws = socket;
-    if (ws != null) ws.cancel();
+    final Call current = call;
+    final WebSocket ws = socket;
     CountDownLatch latch = waiting;
     if (latch != null) latch.countDown();
-    client.dispatcher().cancelAll();
-    client.connectionPool().evictAll();
-    client.dispatcher().executorService().shutdown();
+    SpeechEngine.runNetworkCleanup(
+        "neotalkie-checks-close",
+        new Runnable() {
+          public void run() {
+            if (current != null) current.cancel();
+            if (ws != null) ws.cancel();
+            client.dispatcher().cancelAll();
+            client.connectionPool().evictAll();
+            client.dispatcher().executorService().shutdown();
+          }
+        });
   }
 }
