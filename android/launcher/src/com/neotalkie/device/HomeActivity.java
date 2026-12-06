@@ -84,6 +84,7 @@ public final class HomeActivity extends Activity {
                 "com.quectel.otatest",
                 "com.youdo.inputmethod",
                 "com.youdotech.ble",
+                "com.neotalkie.hfpmic",
                 "com.android.mms"));
     List<ResolveInfo> apps =
         pm.queryIntentActivities(
@@ -95,7 +96,7 @@ public final class HomeActivity extends Activity {
     for (ResolveInfo app : apps) {
       String pkg = app.activityInfo.packageName;
       if (!hidden.add(pkg)) continue;
-      boolean audioLink = "com.neotalkie.hfpmic".equals(pkg);
+      boolean audioLink = "com.neotalkie.btspeaker".equals(pkg);
       boolean lanLink = "com.neotalkie.lanlink".equals(pkg);
       Entry entry =
           new Entry(

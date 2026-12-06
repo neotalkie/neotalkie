@@ -14,6 +14,8 @@
     <uses-permission android:name="android.permission.WRITE_SETTINGS" />
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
     <uses-permission android:name="android.permission.INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.DELETE_PACKAGES" />
+    <uses-permission android:name="android.permission.CHANGE_COMPONENT_ENABLED_STATE" />
     <uses-permission android:name="com.neotalkie.launcher.permission.CONTROL" />
     <permission android:name="com.neotalkie.launcher.permission.CONTROL" android:protectionLevel="signature" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />

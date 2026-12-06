@@ -78,6 +78,7 @@ def main():
         'publishedAt': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
         'notes': args.notes,
         'packages': packages,
+        'removedPackages': ['com.neotalkie.hfpmic'],
     }
     out_path = Path(args.output)
     out_path.parent.mkdir(parents=True, exist_ok=True)

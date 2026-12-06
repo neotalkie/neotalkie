@@ -63,6 +63,7 @@ final class OtaManifest {
     final String publishedAt;
     final String notes;
     final List<PackageItem> packages;
+    final List<String> removedPackages;
 
     Release(
         String releaseTag,
@@ -70,11 +71,24 @@ final class OtaManifest {
         String publishedAt,
         String notes,
         List<PackageItem> packages) {
+      this(releaseTag, version, publishedAt, notes, packages, Collections.emptyList());
+    }
+
+    Release(
+        String releaseTag,
+        String version,
+        String publishedAt,
+        String notes,
+        List<PackageItem> packages,
+        List<String> removedPackages) {
       this.releaseTag = releaseTag;
       this.version = version;
       this.publishedAt = publishedAt;
       this.notes = notes;
       this.packages = Collections.unmodifiableList(packages);
+      this.removedPackages =
+          Collections.unmodifiableList(
+              removedPackages == null ? Collections.emptyList() : removedPackages);
     }
   }
 
@@ -129,7 +143,19 @@ final class OtaManifest {
       boolean self = optBoolean(obj, "self", false);
       items.add(new PackageItem(id, name, packageName, versionCode, versionName, apk, url, sha256, size, self));
     }
-    return new Release(tag, version, publishedAt, notes, items);
+    ArrayList<String> removed = new ArrayList<>();
+    Object rawRemoved = root.get("removedPackages");
+    if (rawRemoved instanceof List) {
+      for (Object r : (List<?>) rawRemoved) {
+        if (r instanceof String) {
+          String pkg = ((String) r).trim();
+          if (!pkg.isEmpty() && !seen.contains(pkg) && !removed.contains(pkg)) {
+            removed.add(pkg);
+          }
+        }
+      }
+    }
+    return new Release(tag, version, publishedAt, notes, items, removed);
   }
 
   /**
