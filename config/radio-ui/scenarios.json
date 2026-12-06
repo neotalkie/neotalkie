@@ -1346,9 +1346,9 @@
   },
   {
     "id": "launcher-settings",
-    "name": "桌面：设备设置",
+    "name": "桌面：设备管理",
     "group": "桌面",
-    "note": "独立桌面的网络状态与系统信息",
+    "note": "独立桌面的网络状态、语音服务诊断与本机信息",
     "view": "menu",
     "owner": "launcher"
   },
@@ -1362,38 +1362,20 @@
   },
   {
     "id": "launcher-system",
-    "name": "桌面：系统状态",
+    "name": "桌面：本机信息",
     "group": "桌面",
-    "note": "设备状态不依赖语音配置",
+    "note": "本机信息不依赖语音配置",
     "view": "device",
     "owner": "launcher"
   },
   {
     "id": "launcher-settings-update",
-    "name": "桌面：设备设置 · 软件更新",
+    "name": "桌面：设备管理 · 软件更新",
     "group": "桌面",
-    "note": "设备状态检测到新版本时显示软件更新入口",
+    "note": "设备管理检测到新版本时显示软件更新入口",
     "view": "menu",
     "owner": "launcher",
     "selected": 3
-  },
-  {
-    "id": "launcher-usb-debug-off",
-    "name": "桌面：USB 调试（已关闭）",
-    "group": "桌面",
-    "note": "零售默认关闭系统 USB 调试，按 MENU 可开启",
-    "view": "usbDebug",
-    "owner": "launcher",
-    "usbDebugEnabled": false
-  },
-  {
-    "id": "launcher-usb-debug-on",
-    "name": "桌面：USB 调试（已开启）",
-    "group": "桌面",
-    "note": "系统 USB 调试已开启，可连接电脑 ADB",
-    "view": "usbDebug",
-    "owner": "launcher",
-    "usbDebugEnabled": true
   },
   {
     "id": "ota-checking",
@@ -1766,11 +1748,11 @@
     "view": "home",
     "owner": "launcher",
     "homeLabels": [
-      "网络及应用配置",
+      "配置本机",
       "喂喂有回音",
       "蓝牙耳机模式",
       "Voice over Lan",
-      "设备状态",
+      "设备管理",
       "Android Settings"
     ],
     "selected": 3

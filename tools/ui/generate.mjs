@@ -83,10 +83,17 @@ for (const [name, value] of Object.entries({
   NATIVE_STATES: c.nativeStates.map(string),
   VIEWS: c.views,
   MENU: c.menu.map((f) => ({ ...f, title: string(f.title) })),
-  DEVICE_MENU: c.deviceMenu.map((title, i) => ({
+  DEVICE_MENU: c.deviceMenu.map((title) => ({
     id:
-      c.menu[i]?.id ??
-      (title === "ota_update" ? "update" : title === "usb_debug" ? "usbDebug" : title),
+      title === "network_status"
+        ? "network"
+        : title === "network_test"
+          ? "diagnostics"
+          : title === "system_status"
+            ? "system"
+            : title === "ota_update"
+              ? "update"
+              : title,
     title: string(title),
   })),
   SERVICES: c.services.map(string),
@@ -119,7 +126,9 @@ c.menu.forEach((f, i) => {
   java += `  static final int MENU_${f.id.toUpperCase()}=${i};\n`;
 });
 c.deviceMenu.forEach((k, i) => {
-  if (k === "usb_debug") java += `  static final int MENU_USB_DEBUG=${i};\n`;
+  if (k === "network_status") java += `  static final int DEVICE_MENU_NETWORK=${i};\n`;
+  if (k === "network_test") java += `  static final int DEVICE_MENU_DIAGNOSTICS=${i};\n`;
+  if (k === "system_status") java += `  static final int DEVICE_MENU_INFO=${i};\n`;
   if (k === "ota_update") java += `  static final int MENU_UPDATE=${i};\n`;
 });
 java += `  static int menuSelection(int index,int direction) { return menuSelection(index,direction,MENU.length); }\n`;

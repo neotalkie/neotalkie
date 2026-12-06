@@ -2,10 +2,11 @@ cases:
   - name: Launcher · desktop and next item
     steps:
       - radio.open: launcher
-      - recordToReport: 桌面初始页
+      - recordToReport: 桌面初始页（配置本机）
+      - aiAssert: 这是手台桌面页，主标题显示“配置本机”，副标题显示“用小程序配网与设置”，画面底部同时可见 MENU 进入 和 切换 提示。
       - radio.key: { app: launcher, key: DPAD_DOWN }
-      - recordToReport: 下键切换桌面项目
-      - aiAssert: 这是手台桌面应用切换页。画面底部同时可见 MENU 进入 和 切换 提示。
+      - recordToReport: 下键切换至喂喂有回音
+      - aiAssert: 这是手台桌面页，主标题显示“喂喂有回音”，副标题显示“AI智能语音对话”。
   - name: Talk · home and volume overlay
     steps:
       - radio.open: talk
@@ -13,11 +14,11 @@ cases:
       - radio.key: { app: talk, key: VOLUME_DOWN }
       - recordToReport: 按音量键后的界面
       - aiAssert: 画面底部可见“音量”文字和一条由多段组成的音量条。
-  - name: Bluetooth · home and volume overlay
+  - name: Bluetooth Speaker · home and volume overlay
     steps:
-      - radio.open: hfpmic
-      - recordToReport: 蓝牙耳机模式初始页
-      - radio.key: { app: hfpmic, key: VOLUME_DOWN }
+      - radio.open: btspeaker
+      - recordToReport: 蓝牙音箱模式初始页
+      - radio.key: { app: btspeaker, key: VOLUME_DOWN }
       - recordToReport: 按音量键后的界面
       - radio.footerOnly: {}
       - aiAssert: 可见“音量”文字和由多段组成的音量条。
@@ -33,4 +34,4 @@ cases:
     steps:
       - radio.open: launcher
       - recordToReport: 用桌面画面验证视觉断言能拒绝错误页面
-      - aiAssert: 屏幕主标题逐字显示“蓝牙耳机模式”，下方明确显示“正在开启蓝牙耳麦”。
+      - aiAssert: 屏幕主标题逐字显示“蓝牙音箱模式”，下方明确显示“正在启用蓝牙音箱”。

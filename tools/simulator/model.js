@@ -492,11 +492,9 @@ export function act(state, action, now = 0, maxOffset = 0) {
       const picked = items[s.selected] || items[0];
       if (picked.id === "update")
         return { ...s, view: "ota", otaStatus: "checking", otaProgress: 0, otaInstalling: false };
-      if (picked.id === "usbDebug")
-        return { ...s, view: "usbDebug", usbDebugPermError: false };
       if (picked.id === "system")
         return { ...s, view: "device", page: 0 };
-      if (s.owner === "launcher") return { ...s, view: "network", page: 0 };
+      if (picked.id === "network" && s.owner === "launcher") return { ...s, view: "network", page: 0 };
       return {
         ...s,
         view: "diagnostics",
@@ -515,8 +513,6 @@ export function act(state, action, now = 0, maxOffset = 0) {
         return { ...s, otaStatus: "checking", otaProgress: 0, otaInstalling: false };
       return s;
     }
-    if (s.view === "usbDebug")
-      return { ...s, usbDebugEnabled: !s.usbDebugEnabled, usbDebugPermError: false };
     if (s.view === "checks") return s;
     if (s.view === "home") {
       const active = (Array.isArray(s.homeApps) && s.homeApps[s.selected]) || {};

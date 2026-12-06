@@ -4,11 +4,13 @@
   "type": "module",
   "scripts": {
     "smoke": "midscene-test cases/smoke.yaml --reporter verbose",
-    "talk": "midscene-test cases/talk.yaml --reporter verbose"
+    "launcher": "midscene-test cases/launcher.yaml --reporter verbose",
+    "talk": "midscene-test cases/talk.yaml --reporter verbose",
+    "all": "midscene-test cases --reporter verbose"
   },
   "devDependencies": {
-    "@midscene/android": "1.18.3",
-    "@midscene/test": "1.18.3",
+    "@midscene/android": "^1.19.0",
+    "@midscene/test": "^1.19.0",
     "sharp": "0.35.6"
   }
 }

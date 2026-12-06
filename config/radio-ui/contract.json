@@ -89,7 +89,7 @@
     "text_097": "移动网",
     "text_098": "移动网络已连接",
     "text_099": "移动网络未连接",
-    "system_status": "系统状态",
+    "system_status": "本机信息",
     "text_102": "Android Settings",
     "followup": "继续追问",
     "text_104": "网关 ",
@@ -148,16 +148,17 @@
     "status_select_keys": "↑↓选择",
     "status_exit_key": "EXIT 返回",
     "switch_feature": "切换",
-    "network_test": "网络测试",
+    "network_test": "语音服务诊断",
+    "service_retest_key": "MENU 重测",
     "start_feature": "点击PTT开始",
     "view_feature": "点击PTT查看",
     "default_channel": "默认频道",
     "channel_switch_failed": "频道切换失败",
     "menu_title": "功能菜单",
     "menu_enter": "MENU 进入",
-    "device_settings": "设备状态",
+    "device_settings": "设备管理",
     "ble_title": "手机配置",
-    "ble_entry": "网络及应用配置",
+    "ble_entry": "配置本机",
     "ble_starting": "正在开启蓝牙",
     "ble_ready": "等待手机连接",
     "ble_scan": "使用小程序‘喂喂有回音’连接",
@@ -229,19 +230,12 @@
     "ota_update_key": "MENU 安装",
     "ota_recheck_key": "MENU 重检",
     "home_desc_talk": "AI智能语音对话",
-    "home_desc_device": "网络状态与软件更新",
+    "home_desc_device": "网络、诊断与本机信息",
     "home_desc_android": "操作系统原生设置",
-    "home_desc_ble": "用‘喂喂有回音’小程序管理本机",
+    "home_desc_ble": "用小程序配网与设置",
     "home_desc_audio": "把本机作为蓝牙音箱",
     "home_desc_lan": "局域网按键与语音桥接",
-    "home_desc_app": "打开已安装的第三方应用",
-    "usb_debug": "USB 调试",
-    "usb_debug_on": "已开启",
-    "usb_debug_off": "已关闭",
-    "usb_debug_on_hint": "可连接电脑 ADB 调试",
-    "usb_debug_off_hint": "已禁用电脑 ADB 连接",
-    "usb_debug_no_perm": "需系统特权或 ADB 授权",
-    "usb_debug_toggle_key": "MENU 切换"
+    "home_desc_app": "打开已安装的第三方应用"
   },
   "states": {
     "idle": {
@@ -337,7 +331,7 @@
   },
   "views": {
     "main": "对话",
-    "device": "设备状态",
+    "device": "本机信息",
     "network": "网络状态",
     "checks": "连通检测中",
     "results": "检测结果",
@@ -345,13 +339,12 @@
     "home": "NeoTalkie 桌面",
     "external": "系统应用边界",
     "sleep": "息屏",
-    "diagnostics": "网络测试分页",
+    "diagnostics": "语音服务诊断",
     "menu": "功能菜单",
     "ble": "蓝牙连通验证",
     "audioLink": "蓝牙耳机模式",
     "lanVoice": "Voice over Lan",
-    "ota": "软件更新",
-    "usbDebug": "USB 调试"
+    "ota": "软件更新"
   },
   "services": [
     "text_118",
@@ -658,8 +651,8 @@
   ],
   "deviceMenu": [
     "network_status",
+    "network_test",
     "system_status",
-    "usb_debug",
     "ota_update"
   ]
 }

@@ -13,13 +13,25 @@ import { createMidsceneNodes } from '@midscene/test/midscene';
 const components = {
   launcher: 'com.neotalkie.launcher/com.neotalkie.device.HomeActivity',
   talk: 'com.neotalkie.talk/com.neotalkie.device.MainActivity',
-  hfpmic: 'com.neotalkie.hfpmic/com.neotalkie.audiolink.AudioLinkActivity',
+  btspeaker: 'com.neotalkie.btspeaker/com.neotalkie.audiolink.AudioLinkActivity',
   lanlink: 'com.neotalkie.lanlink/.LanVoiceActivity',
+  settings: 'com.android.settings/.Settings',
 };
 const run = promisify(execFile);
 const talkPackage = components.talk.split('/')[0];
 const contract = JSON.parse(readFileSync(new URL('../../config/radio-ui/contract.json', import.meta.url)));
-const deviceKeys = ['DPAD_UP', 'DPAD_DOWN', 'BACK', 'F1', 'F7', 'F8', 'VOLUME_DOWN'];
+const deviceKeys = [
+  'DPAD_UP',
+  'DPAD_DOWN',
+  'DPAD_CENTER',
+  'ENTER',
+  'MENU',
+  'BACK',
+  'F1',
+  'F7',
+  'F8',
+  'VOLUME_DOWN',
+];
 const fileSetup = defineFileSetup({
   name: 'mx_b5',
   async setup({ env, onTeardown }) {
@@ -50,13 +62,16 @@ const fileSetup = defineFileSetup({
   },
 });
 
-async function capture(context, app) {
+async function capture(context, app, expectActivity) {
   const component = components[app];
   const packageName = component.split('/')[0];
   const { stdout: activities } = await context.adb('shell', 'dumpsys', 'activity', 'activities');
   const resumed = activities.toString().split('\n').find(line => /mResumedActivity|topResumedActivity/.test(line));
   if (!resumed?.includes(packageName + '/')) {
     throw new Error(`Expected ${packageName} in foreground. Observed ${resumed?.trim() ?? 'no resumed Activity'}`);
+  }
+  if (expectActivity && !resumed.includes(expectActivity)) {
+    throw new Error(`Expected Activity ${expectActivity} in foreground. Observed ${resumed.trim()}`);
   }
   const { stdout } = await context.adb('exec-out', 'screencap', '-p');
   const screenshot = sharp(stdout);
@@ -68,12 +83,16 @@ async function capture(context, app) {
 const openApp = defineNode({
   name: 'radio.open',
   stringInputKey: 'app',
-  inputSchema: z.strictObject({ app: z.enum(Object.keys(components)) }),
+  inputSchema: z.strictObject({
+    app: z.enum(Object.keys(components)),
+    waitMs: z.number().int().min(0).max(5000).optional(),
+  }),
   async execute({ context, input }) {
     context.frame = undefined;
     await context.adb('shell', 'input', 'keyevent', '224');
     const { stdout } = await context.adb('shell', 'am', 'start', '-W', '-n', components[input.app]);
     if (!stdout.toString().includes('Status: ok')) throw new Error(stdout.toString());
+    await delay(input.waitMs ?? 400);
     await capture(context, input.app);
   },
 });
@@ -83,10 +102,14 @@ const pressKey = defineNode({
   inputSchema: z.strictObject({
     app: z.enum(Object.keys(components)),
     key: z.enum(deviceKeys),
+    expectApp: z.enum(Object.keys(components)).optional(),
+    expectActivity: z.string().optional(),
+    waitMs: z.number().int().min(0).max(5000).optional(),
   }),
   async execute({ context, input }) {
     await context.adb('shell', 'input', 'keyevent', 'KEYCODE_' + input.key);
-    await capture(context, input.app);
+    await delay(input.waitMs ?? 450);
+    await capture(context, input.expectApp ?? input.app, input.expectActivity);
   },
 });
 

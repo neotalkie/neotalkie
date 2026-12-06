@@ -19,8 +19,11 @@ final class DeviceRoutes {
     return new Intent().setComponent(new ComponentName(app, "com.neotalkie.device." + screen));
   }
   static void open(Activity activity, String app, String screen, String page) {
-    try { activity.startActivity(intent(app, screen).putExtra("page", page)); }
-    catch (ActivityNotFoundException | SecurityException e) {
+    try {
+      Intent target = intent(app, screen);
+      if (page != null && !page.isEmpty()) target.putExtra("page", page);
+      activity.startActivity(target);
+    } catch (ActivityNotFoundException | SecurityException e) {
       Toast.makeText(activity, UiContract.T_TEXT_038, Toast.LENGTH_SHORT).show();
     }
   }

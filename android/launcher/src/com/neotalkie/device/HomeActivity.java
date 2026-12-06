@@ -317,18 +317,24 @@ public final class HomeActivity extends Activity {
         rect(c, x + 28, y + 10, 2, 1, UiContract.C_WHITE);
         rect(c, x + 28, y + 15, 2, 1, UiContract.C_WHITE);
       } else if ("audio".equals(kind)) {
-        drawPixelCircle(c, x + 22, y + 22, 19, 0xff4f46e5);
-        rect(c, x + 14, y + 10, 16, 3, 0xfff8fafc);
-        rect(c, x + 11, y + 13, 3, 4, 0xfff8fafc);
-        rect(c, x + 30, y + 13, 3, 4, 0xfff8fafc);
-        rect(c, x + 10, y + 17, 3, 9, 0xfff8fafc);
-        rect(c, x + 31, y + 17, 3, 9, 0xfff8fafc);
-        rect(c, x + 9, y + 21, 6, 10, 0xffe2e8f0);
-        rect(c, x + 29, y + 21, 6, 10, 0xffe2e8f0);
-        rect(c, x + 13, y + 22, 2, 8, 0xff38bdf8);
-        rect(c, x + 29, y + 22, 2, 8, 0xff38bdf8);
-        rect(c, x + 22, y + 31, 9, 2, 0xffcbd5e1);
-        rect(c, x + 18, y + 30, 5, 4, 0xfffb7185);
+        // Bluetooth Speaker: vivid indigo hi-fi speaker cabinet + cyan woofer + acoustic waves
+        drawRoundedBox(c, x + 4, y + 4, 26, 36, 0xff4f46e5, 0xff818cf8);
+        rect(c, x + 7, y + 7, 20, 30, 0xff1e1b4b);
+        drawPixelCircle(c, x + 17, y + 13, 4, 0xff818cf8);
+        drawPixelCircle(c, x + 17, y + 13, 2, 0xff0f172a);
+        rect(c, x + 16, y + 12, 2, 2, 0xfff8fafc);
+        drawPixelCircle(c, x + 17, y + 27, 8, 0xff38bdf8);
+        drawPixelCircle(c, x + 17, y + 27, 6, 0xff0f172a);
+        drawPixelCircle(c, x + 17, y + 27, 3, 0xfff8fafc);
+        rect(c, x + 16, y + 26, 2, 2, 0xffbae6fd);
+        rect(c, x + 33, y + 15, 2, 2, 0xff38bdf8);
+        rect(c, x + 35, y + 17, 2, 10, 0xff38bdf8);
+        rect(c, x + 33, y + 27, 2, 2, 0xff38bdf8);
+        rect(c, x + 37, y + 11, 2, 2, 0xffa5b4fc);
+        rect(c, x + 39, y + 13, 2, 4, 0xffa5b4fc);
+        rect(c, x + 40, y + 17, 2, 10, 0xffa5b4fc);
+        rect(c, x + 39, y + 27, 2, 4, 0xffa5b4fc);
+        rect(c, x + 37, y + 31, 2, 2, 0xffa5b4fc);
       } else if ("lan".equals(kind)) {
         drawRoundedBox(c, x + 2, y + 2, 40, 40, 0xff0d2b38, 0xff0284c7);
         rect(c, x + 14, y + 8, 16, 3, 0xff38bdf8);
