@@ -162,6 +162,8 @@
     "ble_starting": "正在开启蓝牙",
     "ble_ready": "等待手机连接",
     "ble_scan": "使用小程序‘喂喂有回音’连接",
+    "ble_last_sync": "上次同步 ",
+    "ble_never_synced": "--",
     "ble_connected": "手机已连接",
     "ble_send_test": "请在手机继续",
     "ble_passed": "验证通过",

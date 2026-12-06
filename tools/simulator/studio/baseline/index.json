@@ -581,7 +581,7 @@
   },
   "ble-ready": {
     "input": "940ed0bfaa84b73ea2008ce8c2f5fd84eb3b75378fe2db52d002f721fd545471",
-    "revision": "2f1c9e2ddb6443c3afb834ec7dbe7db90bfb812be75a7dd349ee19fc1c37d495"
+    "revision": "41225e673e96af214c32aba899025ac987121e8708acc9d29e94cba5bd02389d"
   },
   "ble-connected": {
     "input": "ae4eef9d96cd3751bf0adb11f5731333bcceabcee6c415c88e584bcfc308fe15",
@@ -605,7 +605,7 @@
   },
   "manager-enabled": {
     "input": "a3766999b1f91f00aa16303d76554c4c1e571838dc874d20468eaa11c3aa4b35",
-    "revision": "c750642682a2b05b082f23ac90842451973b33d2d14a126221c66150b1d1c93f"
+    "revision": "41011b68860ba8a66b439e21c505bf2d6f20e91aeb7c71b72b882ee29d2888c6"
   },
   "manager-enable": {
     "input": "803eed74ba56987df118f8c0c9df61d2efd61113c3d289fb03c162070d57f5f9",

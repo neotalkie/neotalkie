@@ -3,8 +3,10 @@ package com.neotalkie.device;
 import android.app.Activity;
 import android.bluetooth.*;
 import android.bluetooth.le.*;
+import android.content.SharedPreferences;
 import android.graphics.*;
 import android.os.*;
+import android.text.format.DateFormat;
 import android.text.format.Formatter;
 import android.util.Log;
 import android.view.*;
@@ -19,6 +21,8 @@ import org.json.JSONObject;
  */
 public final class BleSetupActivity extends Activity {
   private static final String TAG = "NeoTalkieBLE";
+  private static final String SYNC_PREFS = "neotalkie_ble_sync";
+  private static final String KEY_LAST_SYNC_AT = "last_sync_at";
 
   private final Handler main = new Handler();
   private final Object lock = new Object();
@@ -43,6 +47,8 @@ public final class BleSetupActivity extends Activity {
   private String wifiIp = "";
   private String wifiSsid = "";
   private int wifiDiag = 0;
+  private long lastSyncAt;
+  private boolean syncedThisSession;
 
   private Panel panel;
   private StatusStrip strip;
@@ -68,6 +74,7 @@ public final class BleSetupActivity extends Activity {
     volume = new VolumeStrip(this, panel);
     setContentView(panel);
     broadcastName = ManagementService.deviceName(this);
+    lastSyncAt = getSharedPreferences(SYNC_PREFS, MODE_PRIVATE).getLong(KEY_LAST_SYNC_AT, 0L);
     syncHandler = new BleSyncHandler(this, new BleSyncHandler.Host() {
       public String broadcastName() { return broadcastName; }
       public boolean isClosed() { return closed; }
@@ -126,7 +133,26 @@ public final class BleSetupActivity extends Activity {
         });
       }
       public void onConfigSynced() {
-        show(generation, UiContract.T_BLE_PASSED, broadcastName);
+        final long now = System.currentTimeMillis();
+        final int run;
+        synchronized (lock) {
+          run = generation;
+          lastSyncAt = now;
+          syncedThisSession = true;
+        }
+        SharedPreferences prefs = getSharedPreferences(SYNC_PREFS, MODE_PRIVATE);
+        prefs.edit().putLong(KEY_LAST_SYNC_AT, now).apply();
+        SyncBeep.play();
+        main.post(new Runnable() {
+          public void run() {
+            if (closed || run != generation) return;
+            if (!"connecting".equals(wifiState)) {
+              status = UiContract.T_BLE_READY;
+              detail = UiContract.T_BLE_SCAN;
+            }
+            panel.invalidate();
+          }
+        });
       }
       public JSONObject readWifiStatus() throws Exception {
         synchronized (lock) {
@@ -193,6 +219,8 @@ public final class BleSetupActivity extends Activity {
     wifiIp = "";
     wifiSsid = "";
     wifiDiag = 0;
+    syncedThisSession = false;
+    lastSyncAt = getSharedPreferences(SYNC_PREFS, MODE_PRIVATE).getLong(KEY_LAST_SYNC_AT, 0L);
     ScreenPower.busy(this, true);
 
     BluetoothManager manager = (BluetoothManager) getSystemService(BLUETOOTH_SERVICE);
@@ -272,7 +300,6 @@ public final class BleSetupActivity extends Activity {
                 syncSession = new BleSyncSession();
                 Log.i(TAG, "connected");
                 main.post(new Runnable() { public void run() { resetTimeout(); } });
-                show(run, UiContract.T_BLE_CONNECTED, UiContract.T_BLE_SEND_TEST);
               } else if (state == BluetoothProfile.STATE_DISCONNECTED && device.equals(peer)) {
                 peer = null;
                 txQueue.clear();
@@ -512,6 +539,11 @@ public final class BleSetupActivity extends Activity {
     return super.dispatchKeyEvent(e);
   }
 
+  private static String formatSyncTime(long ts) {
+    if (ts <= 0L) return UiContract.T_BLE_NEVER_SYNCED;
+    return DateFormat.format("MM-dd HH:mm", ts).toString();
+  }
+
   final class Panel extends View {
     final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     Panel() { super(BleSetupActivity.this); setFocusable(true); }
@@ -532,23 +564,35 @@ public final class BleSetupActivity extends Activity {
       c.drawColor(UiContract.C_BG);
       strip.draw(c);
 
+      boolean isReady = status.equals(UiContract.T_BLE_READY);
       boolean isSuccess = status.equals(UiContract.T_WIFI_SUCCESS) || status.equals(UiContract.T_BLE_PASSED);
       boolean isWifiFlow = status.equals(UiContract.T_WIFI_CONNECTING)
           || status.equals(UiContract.T_WIFI_AUTH) || status.equals(UiContract.T_WIFI_TIMEOUT)
           || status.equals(UiContract.T_WIFI_CANCELLED) || status.equals(UiContract.T_WIFI_FAILED);
       int ip = BleSyncHandler.wifiAddress(BleSetupActivity.this);
+      String headline;
       String subline;
       int subColor;
       String note;
-      if (status.equals(UiContract.T_WIFI_SUCCESS)) {
+      int noteColor = 0xff9eb0aa;
+      if (isReady) {
+        headline = broadcastName;
+        subline = UiContract.T_BLE_SCAN;
+        subColor = UiContract.C_INK;
+        note = UiContract.T_BLE_LAST_SYNC + formatSyncTime(lastSyncAt);
+        noteColor = syncedThisSession ? UiContract.C_PTT : 0xff9eb0aa;
+      } else if (status.equals(UiContract.T_WIFI_SUCCESS)) {
+        headline = status;
         subline = ip != 0 ? "IP " + Formatter.formatIpAddress(ip) : UiContract.T_WIFI_LOCAL;
         subColor = UiContract.C_PTT;
         note = ip != 0 ? detail : broadcastName;
       } else if (isWifiFlow) {
+        headline = status;
         subline = detail;
         subColor = UiContract.C_INK;
         note = broadcastName;
       } else {
+        headline = status;
         subline = broadcastName;
         subColor = isSuccess ? UiContract.C_PTT : UiContract.C_ACCENT;
         note = status.equals(UiContract.T_BLE_EXPIRED) ? UiContract.T_BLE_EXPIRED_HINT
@@ -556,15 +600,29 @@ public final class BleSetupActivity extends Activity {
             : detail;
       }
 
-      text(c, status, UiContract.STATUS_TITLE_X, 47, 18, UiContract.C_PAGE_TITLE, 144);
-      text(c, subline, UiContract.STATUS_TITLE_X, 71, 14, subColor, 144);
+      int headSize = 18;
+      paint.setTextSize(headSize);
+      while (headSize > 14 && paint.measureText(headline) > 144) {
+        headSize -= 1;
+        paint.setTextSize(headSize);
+      }
+      text(c, headline, UiContract.STATUS_TITLE_X, 47, headSize, UiContract.C_PAGE_TITLE, 144);
+
+      int subSize = isReady ? 13 : 14;
+      paint.setTextSize(subSize);
+      while (subSize > 10 && paint.measureText(subline) > 146) {
+        subSize -= 1;
+        paint.setTextSize(subSize);
+      }
+      text(c, subline, UiContract.STATUS_TITLE_X, 71, subSize, subColor, 146);
+
       int noteSize = 13;
       paint.setTextSize(noteSize);
       while (noteSize > 10 && paint.measureText(note) > 146) {
         noteSize -= 1;
         paint.setTextSize(noteSize);
       }
-      text(c, note, UiContract.STATUS_TITLE_X, 93, noteSize, 0xff9eb0aa, 146);
+      text(c, note, UiContract.STATUS_TITLE_X, 93, noteSize, noteColor, 146);
 
       paint.setColor(UiContract.C_WAIT_BG);
       c.drawRect(0, UiContract.STATUS_FOOTER_TOP, UiContract.WIDTH, UiContract.HEIGHT, paint);
