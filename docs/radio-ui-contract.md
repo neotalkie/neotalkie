@@ -4,7 +4,7 @@
 
 **色彩约束**：手台屏幕主背景与中性暗面统一采用**炭黑 / 中性深灰阶**（`BG` / `HOME_BG: #121316`，底栏 `#222222`，分割线与未选中态 `#2c2e33` / `#36383e`），搭配信号橙 `#f04e1a` 与 PTT 青 `#42b49a` 作为功能语义色。**禁止再使用早期深墨绿背景（如 `#0c1b18`、`#142e28`、`#183c35`）及荧光绿（`#b9f88a`）配色**；桌面图标与 APK 图标底色也不再使用深绿色方块。
 
-工作台的单页目录覆盖全部四个手台应用（桌面、对讲、蓝牙耳机模式、Voice over Lan）。在独立的 `neo-talkie-design-studio/` 目录运行 `npm start`，首页显示设计基准与相同场景的 Android 实图，`/lab` 打开原模拟器。实图可在浏览器中按场景导入，命令行导入目录默认为工作台的 `data/captures/`。两种图片分别记录来源；像素回归图册由浏览器产生。
+工作台的单页目录覆盖全部四个手台应用（桌面、对讲、蓝牙音箱模式、Voice over Lan）。独立仓库检出本仓时可直接运行 `node tools/simulator/server.mjs` 打开内置发行副本（首页显示设计基准与相同场景的 Android 实图，`/lab` 打开交互模拟器）；若在配套的独立工作台仓库 `neo-talkie-design-studio/` 中开发，则运行 `npm start`。实图可在浏览器中按场景导入，命令行导入目录默认为 `data/captures/`。两种图片分别记录来源；像素回归图册由浏览器产生。
 
 修改固件契约后先生成 Java 和浏览器模块，再从独立工作台运行 `node scripts/firmware-release.mjs contract ../neo-talkie`。更新和复核设计基准、运行工作台测试后，使用 `export ../neo-talkie` 发布固定副本。`make ui-check` 校验发行摘要及每个场景的输入指纹。Android 源码复核覆盖 `launcher`、`talk`、`common`、`audio-link` 与 `lan-link`。
 

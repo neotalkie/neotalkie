@@ -1,12 +1,12 @@
 # OTA 静默更新与发布流水线
 
-NeoTalkie 在桌面的 **「设备状态」** 菜单进入时自动后台检查更新：检测到新版本时动态追加可点击的 **「软件更新」** 菜单项，提供整机全量应用下载、SHA-256 校验与静默安装能力；无更新或未检测到更新时仅展示当前版本号（不可点击）。
+NeoTalkie 在桌面的 **「设备管理」** 菜单进入时自动后台检查更新：检测到新版本时动态追加可点击的 **「软件更新」** 菜单项，提供整机全量应用下载、SHA-256 校验与静默安装能力；无更新或未检测到更新时仅展示当前版本号（不可点击）。
 
 ## 整体机制
 
 1. **统一发布清单（`ota-manifest.json`）**
    - `main` 分支每次推送后，由 [`.github/workflows/release.yml`](../.github/workflows/release.yml) 自动构建所有应用 APK，并由 [`android/scripts/release_manifest.py`](../android/scripts/release_manifest.py) 生成 `ota-manifest.json`（`schema: "neotalkie-ota/v1"`）同步发布至 **Cloudflare Pages（绑定自有域名 `ota.neotalkie.com`）** 与 **GitHub Releases**（`latest`）。
-   - 清单包含全部应用的 `packageName`、`versionCode`、`versionName`、`url`、`sha256`、`size` 和 `self` 标记。未来在 `android/scripts/build.py` 的 `APPS` 列表中新增应用时，流水线会自动打包并纳入清单，手台侧也会自动识别并安装新应用。
+   - 清单包含全部应用的 `packageName`、`versionCode`、`versionName`、`url`、`sha256`、`size`、`self` 标记以及可选的 `removedPackages`（用于静默卸载或禁用已废弃的旧包，例如旧蓝牙模块 `com.neotalkie.hfpmic`）。未来在 `android/scripts/build.py` 的 `APPS` 列表中新增应用时，流水线会自动打包并纳入清单，手台侧也会自动识别并安装新应用。
    - 手台按以下两层容灾顺序自动检查更新（主地址超时、DNS 失败或 404 时自动回退到兜底地址）：
      1. Cloudflare 自有域名主地址：`https://ota.neotalkie.com/latest/ota-manifest.json`（免费不限出口流量）
      2. GitHub Releases 兜底：`https://github.com/neotalkie/neotalkie/releases/latest/download/ota-manifest.json`
@@ -24,7 +24,7 @@ NeoTalkie 在桌面的 **「设备状态」** 菜单进入时自动后台检查�
        adb -s YOUR_SERIAL shell dpm set-device-owner com.neotalkie.launcher/com.neotalkie.device.OtaAdminReceiver
        ```
        即可通过 Device Owner 获得免弹窗静默安装能力。
-   - **安装顺序**：总是先安装其余应用（喂喂有回音、蓝牙耳机模式、Voice over Lan 及未来新应用），最后安装桌面（`com.neotalkie.launcher`）自身；桌面替换重启后由 `ManagementService$Restore` 清理临时文件并显示「更新完成」。
+   - **安装顺序**：总是先安装其余应用（喂喂有回音、蓝牙音箱模式、Voice over Lan 及未来新应用）并清理 `removedPackages` 中的旧包，最后安装桌面（`com.neotalkie.launcher`）自身；桌面替换重启后由 `ManagementService$Restore` 清理临时文件并显示「更新完成」。
 
 4. **本地调试版与线上 OTA 版区分规则**
    - **本地调试版**（`make android-build`，未传 `--build-number` / `--release`）：保留 `AndroidManifest.xml` 原 `versionCode`（`1 ~ 9999`）与 `android:debuggable="true"`，`versionName` 自动带 `-dev` 后缀（如 `0.2.3-dev`）。

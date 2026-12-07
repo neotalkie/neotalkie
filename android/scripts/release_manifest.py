@@ -32,7 +32,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--tag', required=True, help='GitHub release tag, e.g. v0.2.3-build.42')
     p.add_argument('--version', default='', help='Display version (defaults to launcher versionName)')
-    p.add_argument('--repo', default='neo-talkie/neo-talkie', help='GitHub owner/repo')
+    p.add_argument('--repo', default='neotalkie/neotalkie', help='GitHub owner/repo')
     p.add_argument('--url-base', default='', help='Override download base URL (ends without trailing slash)')
     p.add_argument('--notes', default='', help='Short release notes')
     p.add_argument('--apps', nargs='*', default=list(APPS), help='App directory names to include')

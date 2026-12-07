@@ -1,8 +1,8 @@
 # 开发工具
 
-在工作区的 `neo-talkie-design-studio/` 目录运行 `npm start` 打开手台设计工作台。首页按应用展示设计稿和 Android 实图，右上角可进入交互模拟器。固件使用固定发行副本执行离线校验。
+本仓库自带离线手台设计工作台与交互模拟器的固定发行副本，在仓库根目录运行 `node tools/simulator/server.mjs` 即可打开（首页按应用展示设计稿和 Android 实图，`/lab` 进入交互模拟器；工作台源码位于独立维护的外部仓库 `neo-talkie-design-studio`，不在本开源仓库内）。
 
-`simulator/` 提供离线手台 UI；`ui/` 生成共享契约、检查 Java/JS 行为并输出截图对照；`scripts/` 检查开源内容。
+`simulator/` 提供离线手台 UI 与设计工作台发行副本；`ui/` 生成共享契约、检查 Java/JS 行为并输出截图对照；`midscene/` 提供显式触发的 mx_b5 真机视觉冒烟测试（见 [`midscene/README.md`](midscene/README.md)）；`scripts/` 检查开源内容。
 
 本目录的 `package.json` 与锁文件只管理这些电脑端工具的依赖，安装到本目录 `node_modules/`。它不管理 Android 的运行依赖。
 
