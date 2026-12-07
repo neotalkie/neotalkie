@@ -6,15 +6,15 @@
 
 | 目录 | 职责 |
 | --- | --- |
-| `android/launcher/` | 独立桌面 APK（`com.neotalkie.launcher`，显示名「NeoTalkie桌面」）：HOME 桌面、设备/网络状态页、Android 系统设置入口、前台 BLE 校验与物理授权加密 Wi-Fi 配网、亮屏 BLE 地址广播与已绑定手机局域网管理（`ManagementService`）、签名保护的 PTT 交接 Provider，以及基于 Device Owner 的 OTA 检查、校验与静默安装。 |
-| `android/talk/` | 独立对讲 APK（`com.neotalkie.talk`，显示名「喂喂有回音」）：PTT 采音、ASR/AI/TTS 对话链路、短期上下文与 `<topic>` 追问主题、下侧键（F8）轮换已配置频道、EXIT 从回答返回讲话页、按频道限制播报时长、本地最近 100 条文字记录与用量统计、语音服务诊断、签名保护的 Companion Provider。 |
-| `android/audio-link/` | 可选 mx_b5 蓝牙音频 APK（`com.neotalkie.hfpmic`，显示名「蓝牙耳机模式」，原 NeoTalkie Audio Link）：前台可见时启用 A2DP 媒体播放与 HFP 免提耳麦角色，复用共享底部音量条控制媒体与通话音量，拥有 HFP PTT 控麦门控；配对按钮触发 120 秒可发现窗口并由系统完成绑定。 |
+| `android/launcher/` | 独立桌面 APK（`com.neotalkie.launcher`，显示名「NeoTalkie桌面」）：HOME 桌面、设备管理页（网络状态、语音服务诊断入口、本机信息、软件更新）、Android 系统设置入口、前台 BLE 加密配网与配置同步（`BleSetupActivity` / `BleSyncSession`）、已绑定手机亮屏局域网管理（`ManagementService`）、签名保护的 PTT 交接 Provider，以及基于 Device Owner 的 OTA 检查、校验与静默安装。 |
+| `android/talk/` | 独立对讲 APK（`com.neotalkie.talk`，显示名「喂喂有回音」）：PTT 采音、ASR/AI/TTS 对话链路、短期上下文与 `<topic>` 追问主题、下侧键（F8）轮换已配置频道、EXIT 从回答返回讲话页、按频道限制播报时长、本地最近 500 条文字记录与用量统计、语音服务诊断、签名保护的 Companion Provider。 |
+| `android/audio-link/` | 可选 mx_b5 蓝牙音箱 APK（`com.neotalkie.btspeaker`，显示名「蓝牙音箱模式」，原 NeoTalkie Audio Link）：前台可见时仅启用 A2DP Sink 媒体播放（已移除 HFP 麦克风），复用共享底部音量条控制媒体音量；配对按钮触发 120 秒可发现窗口并由系统完成绑定。 |
 | `android/lan-link/` | 独立局域网语音按键桥接 APK（`com.neotalkie.lanlink`，显示名「Voice over Lan」）：仅亮屏且前台运行时通过 mDNS 广播 `_neotalkie._tcp.`，提供内置 HTTP 状态页与 6 位确认码保护的 RFC 6455 WebSocket，无论网络状态按住 PTT 即本地缓冲采音、松开即刻停录并在 Wi-Fi/客户端重连后完整补发，实时上报 PTT/F7/F8 按键事件与 16 kHz PCM 语音，并播报 PC 下发的 PCM 语音。 |
 | `packages/voice-over-lan-sdk/` | `Voice over Lan` 对应的 Node.js JS/TS 客户端子包（`@neotalkie/voice-over-lan`，基于 `ws` + `bonjour-service`），封装 mDNS 设备发现（`_neotalkie._tcp.`，支持一次性扫描与持续监听）、`/status` 查询、6 位确认码认证、实体按键订阅、上行 PTT PCM/WAV 接收、下行 PCM 播报与 PTT 打断以及心跳保活。 |
 | `android/common/` | 编译期共享的原生 Java 源码（UI 渲染、电源/亮屏控制、共享底部音量条、单列导航与 PTT 契约）；不包含模型调用或共享密钥。 |
 | `android/scripts/` | 纯 Python 构建、离线单测、依赖下载校验、OTA 清单生成（`release_manifest.py`）与显式 ADB 工具（`device.py` 支持 `doctor`/`install`/`home`/`status`/`device-owner`）。 |
 | `config/` | `config/radio-ui/` 为 UI 文案、布局、计时与回归场景的单一事实源；另含打包进对讲 APK 的默认提示词 `config/prompts/default.txt` 与公开示例配置 `config/device.example.json`。 |
-| `tools/simulator/` | 独立 Design Studio 导出的固定发行副本，覆盖全部 4 个手台应用的单页设计目录、Android 实图比对与旧版交互模拟器（`/lab`）。修改渲染逻辑请在独立仓库 `neo-talkie-design-studio` 中编辑并重新导出。 |
+| `tools/simulator/` | 独立 Design Studio 导出的固定发行副本，覆盖全部 4 个手台应用的单页设计目录、Android 实图比对与旧版交互模拟器（`/lab`）。该工作台源码位于独立维护的外部仓库 `neo-talkie-design-studio`（不在本开源仓库内），本仓库仅保留导出的固定发行副本。 |
 | `tools/ui/` | UI 契约代码生成、Java/JS 一致性检查、视觉截图回归与漂移门禁；Node 依赖归属 `tools/package.json`。 |
 | `tools/midscene/` | 显式启动的 mx_b5 真机视觉验收。用 Midscene Test 驱动物理按键路径、回归静音离线对讲并生成本地 HTML 报告，独立于离线测试。 |
 | `tools/scripts/` | 开源发布前敏感信息与公开源检查（`check-public.py`），不访问设备或外部服务。 |
@@ -47,6 +47,6 @@
 - [离线手台模拟器](docs/radio-simulator.md) / [命名场景目录](docs/radio-simulator-states.md)
 - [项目 Backlog](docs/backlog.md)
 
-接入模式 `apiMode` 必填，支持 `agent_plan`（默认）与 `payg`。首次配置或切换模式时填写 `apiKey`，同模式留空沿用手台已存密钥。接口只返回 `hasApiKey`。密钥用于模型、语音识别和合成；按量模式需同时授权方舟和豆包语音。
+接入模式 `apiMode` 必填，支持 `agent_plan`（默认）与 `payg`。密钥已按模式拆分为 `agentPlanApiKey`（`agent_plan` 模式）以及 `arkApiKey` + `speechApiKey`（`payg` 按量模式，兼容旧单字段 `apiKey` 输入），同模式留空沿用手台已存密钥。普通读取返回 `hasApiKey`、`hasAgentPlanApiKey`、`hasArkApiKey`、`hasSpeechApiKey`，BLE 加密同步时通过 `includeKey=true` 回传已存密钥供管理端回显。
 
 小程序首次配置和新建频道时预填可编辑的提示词示例。保存后可清空。频道指令可覆盖默认角色、语言和表达方式，手台按频道时长组合内置提示、频道指令和输出格式。

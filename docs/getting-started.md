@@ -28,9 +28,9 @@ python3 android/scripts/device.py --serial YOUR_SERIAL install
 python3 android/scripts/device.py --serial YOUR_SERIAL home
 ```
 
-四个包名为 `com.neotalkie.launcher`、`com.neotalkie.talk`、`com.neotalkie.hfpmic` 和 `com.neotalkie.lanlink`（`install` 会一并安装并按系统版本检查 Device Owner 状态）。安装不会卸载其他应用。按 HOME，在系统选择器将 NeoTalkie 桌面设为“始终”；若已设其他默认桌面，先在系统设置清除其默认值。先确认新桌面能稳定启动，再考虑人工处理厂商桌面；部分固件的厂商桌面硬编码依赖原配应用。
+四个包名为 `com.neotalkie.launcher`、`com.neotalkie.talk`、`com.neotalkie.btspeaker` 和 `com.neotalkie.lanlink`（`install` 会一并安装并按系统版本检查 Device Owner 状态）。安装不会卸载其他应用。按 HOME，在系统选择器将 NeoTalkie 桌面设为“始终”；若已设其他默认桌面，先在系统设置清除其默认值。先确认新桌面能稳定启动，再考虑人工处理厂商桌面；部分固件的厂商桌面硬编码依赖原配应用。
 
-桌面入口依次为 `网络及应用配置`（进入「手机配置」）、`喂喂有回音`、`蓝牙耳机模式`、`Voice over Lan`、`设备状态`（含网络状态、系统状态及有新版本时的「软件更新」）、其余第三方应用与 `Android Settings`；上下移动，MENU 确认。`Android Settings` 打开系统设置首页，可继续访问 Wi-Fi、蓝牙及其他 ROM 设置。推荐使用「手机配置」由微信小程序连接当前 Wi-Fi 或加密下发新的 Wi-Fi 配置，然后填写模型、密钥和频道，具体步骤见 [BLE 配网](ble-provisioning.md)。系统设置在 160×128 上的可操作性需针对新固件实测。
+桌面入口依次为 `配置本机`（进入「手机配置」）、`喂喂有回音`、`蓝牙音箱模式`、`Voice over Lan`、`设备管理`（含网络状态、语音服务诊断、本机信息及有新版本时的「软件更新」）、其余第三方应用与 `Android Settings`；上下移动，MENU 确认。`Android Settings` 打开系统设置首页，可继续访问 Wi-Fi、蓝牙及其他 ROM 设置。推荐使用「配置本机」由微信小程序通过 BLE 加密同步下发 Wi-Fi 配置并填写模型、密钥和频道，具体步骤见 [BLE 配网](ble-provisioning.md)。系统设置在 160×128 上的可操作性需针对新固件实测。
 
 ## 配置语音
 
@@ -44,7 +44,7 @@ chmod 600 data/private/device.json
 python3 android/scripts/provision.py --serial YOUR_SERIAL --config data/private/device.json
 ```
 
-脚本安装对讲并通过标准输入传入配置，核对传输结果后设置私有文件权限，不打印密钥。打开对讲不自动发起模型请求；用户按住 PTT 才开始真实语音交互，菜单中的语音服务检查也只在主动选择后发起请求。
+脚本安装对讲并通过标准输入传入配置，核对传输结果后设置私有文件权限，不打印密钥。打开对讲不自动发起模型请求；用户按住 PTT 才开始真实语音交互，桌面「设备管理 → 语音服务诊断」也只在主动选择后发起请求。
 
 ## 先做本地验收
 
