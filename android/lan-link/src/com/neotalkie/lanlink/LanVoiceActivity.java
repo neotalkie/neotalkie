@@ -25,6 +25,8 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import com.neotalkie.device.DeviceKeys;
+import com.neotalkie.device.LogicalAction;
 import com.neotalkie.device.ScreenPower;
 import com.neotalkie.device.VolumeStripOverlay;
 import java.io.ByteArrayOutputStream;
@@ -308,18 +310,20 @@ public final class LanVoiceActivity extends Activity implements LanVoiceServer.L
 
   @Override public boolean dispatchKeyEvent(KeyEvent event) {
     if (volume.handleKey(event, AudioManager.STREAM_MUSIC)) return true;
-    int key = event.getKeyCode();
     int action = event.getAction();
     if (action == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
       ScreenPower.touch(this, false);
     }
-    if (key == KeyEvent.KEYCODE_F1) {
+    LogicalAction logical = DeviceKeys.resolve(event);
+    if (DeviceKeys.handleHome(this, event, logical, false, true)) return true;
+    if (logical == LogicalAction.SWALLOW) return true;
+    if (logical == LogicalAction.PTT) {
       if (action == KeyEvent.ACTION_UP) onPttUp();
       else if (event.getRepeatCount() == 0) onPttDown();
       return true;
     }
-    boolean up = key == KeyEvent.KEYCODE_F7 || key == KeyEvent.KEYCODE_DPAD_UP;
-    boolean down = key == KeyEvent.KEYCODE_F8 || key == KeyEvent.KEYCODE_DPAD_DOWN;
+    boolean up = logical == LogicalAction.NAV_UP;
+    boolean down = logical == LogicalAction.NAV_DOWN;
     if (up || down) {
       boolean isDown = action == KeyEvent.ACTION_DOWN;
       if (isDown && event.getRepeatCount() == 0) {
@@ -346,13 +350,11 @@ public final class LanVoiceActivity extends Activity implements LanVoiceServer.L
       }
       return true;
     }
-    boolean ok = key == KeyEvent.KEYCODE_MENU || key == KeyEvent.KEYCODE_ENTER
-        || key == KeyEvent.KEYCODE_DPAD_CENTER;
-    if (ok) {
+    if (logical == LogicalAction.ENTER) {
       if (action == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) activate();
       return true;
     }
-    if (key == KeyEvent.KEYCODE_DPAD_LEFT || key == KeyEvent.KEYCODE_DPAD_RIGHT) return true;
+    if (logical == LogicalAction.NAV_LEFT || logical == LogicalAction.NAV_RIGHT) return true;
     return super.dispatchKeyEvent(event);
   }
 

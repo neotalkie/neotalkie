@@ -5,7 +5,7 @@ from build import APP, JAVA, OUT, ROOT, run
 
 dest = OUT / 'test-classes'
 dest.mkdir(parents=True, exist_ok=True)
-names = ['RotaryVolume', 'ApiMode', 'ReplyTextStream', 'PttHandoff', 'PttLease', 'UiContract', 'Protocol', 'Sse', 'ConversationMemory', 'ServiceCheckResult', 'RecordingFeedback', 'TurnText', 'PlaybackVolume']
+names = ['RotaryVolume', 'LogicalAction', 'DeviceProfile', 'DeviceKeyMapper', 'VolumeStripLayout', 'ApiMode', 'ReplyTextStream', 'PttHandoff', 'PttLease', 'UiContract', 'Protocol', 'Sse', 'ConversationMemory', 'ServiceCheckResult', 'RecordingFeedback', 'TurnText', 'PlaybackVolume']
 sources = []
 for name in names:
     candidates = list((ROOT / 'android/common/src').rglob(name + '.java')) + list((APP / 'src').rglob(name + '.java'))
@@ -23,6 +23,8 @@ for name in ['LanAuth', 'WebSocketCodec', 'LanUplinkBuffer']:
 sources += list((ROOT / 'android/lan-link/tests').rglob('*.java'))
 run(JAVA / 'bin/javac', '-encoding', 'UTF-8', '-d', dest, *sources)
 run(JAVA / 'bin/java', '-cp', dest, 'com.neotalkie.device.RotaryVolumeTest')
+run(JAVA / 'bin/java', '-cp', dest, 'com.neotalkie.device.DeviceKeyMapperTest')
+run(JAVA / 'bin/java', '-cp', dest, 'com.neotalkie.device.VolumeStripLayoutTest')
 run(JAVA / 'bin/java', '-cp', dest, 'com.neotalkie.device.ApiModeTest')
 run(JAVA / 'bin/java', '-cp', dest, 'com.neotalkie.device.ReplyTextStreamTest')
 run(JAVA / 'bin/java', '-cp', dest, 'com.neotalkie.device.ProtocolTest')

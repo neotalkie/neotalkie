@@ -171,19 +171,17 @@ public final class HomeActivity extends Activity {
   public boolean dispatchKeyEvent(KeyEvent e) {
     if (PttNavigation.key(this, e)) return true;
     if (volumeStrip.handleKey(e, false)) return true;
-    int k = e.getKeyCode();
+    LogicalAction action = DeviceKeys.resolve(e);
+    if (DeviceKeys.handleHome(this, e, action, true, false)) return true;
+    if (action == LogicalAction.SWALLOW) return true;
     boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
-    if (k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER) {
+    if (action == LogicalAction.ENTER) {
       if (!down) open(selected);
       return true;
     }
     int direction = 0;
-    if (k == KeyEvent.KEYCODE_DPAD_LEFT
-        || k == KeyEvent.KEYCODE_DPAD_UP
-        || k == KeyEvent.KEYCODE_F7) direction = -1;
-    if (k == KeyEvent.KEYCODE_DPAD_RIGHT
-        || k == KeyEvent.KEYCODE_DPAD_DOWN
-        || k == KeyEvent.KEYCODE_F8) direction = 1;
+    if (action == LogicalAction.NAV_LEFT || action == LogicalAction.NAV_UP) direction = -1;
+    if (action == LogicalAction.NAV_RIGHT || action == LogicalAction.NAV_DOWN) direction = 1;
     if (direction != 0) {
       if (down
           && e.getRepeatCount() == 0
@@ -195,7 +193,7 @@ public final class HomeActivity extends Activity {
       }
       return true;
     }
-    if (k == KeyEvent.KEYCODE_BACK) return true;
+    if (action == LogicalAction.ESCAPE) return true;
     return super.dispatchKeyEvent(e);
   }
 

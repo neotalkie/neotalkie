@@ -130,6 +130,7 @@ final class BleSyncHandler {
     return new JSONObject()
         .put("name", host.broadcastName())
         .put("battery", level < 0 || scale <= 0 ? -1 : level * 100 / scale)
+        .put("deviceProfile", DeviceKeys.profile().codeName())
         .put("deviceModel", Build.MODEL)
         .put("serial", Build.UNKNOWN.equals(Build.SERIAL) ? "" : Build.SERIAL)
         .put("firmware", context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionName);

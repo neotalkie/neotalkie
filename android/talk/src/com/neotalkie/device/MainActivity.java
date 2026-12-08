@@ -503,19 +503,18 @@ public final class MainActivity extends Activity implements SpeechEngine.Listene
               + " repeat="
               + e.getRepeatCount());
     if (PttNavigation.key(this, e)) return true;
-    // The front MENU key is DPAD_CENTER on this ROM; Talk has no in-app menu.
-    if (k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER || k == KeyEvent.KEYCODE_MENU) {
+    if (volumeStrip.handleKey(e, false)) {
+      if (down && offlineScenario == null) engine.updatePlaybackVolume(active);
       return true;
     }
-    if (k == KeyEvent.KEYCODE_F7 || k == KeyEvent.KEYCODE_DPAD_LEFT) {
-      if (down && e.getRepeatCount() == 0) newConversation();
+    LogicalAction action = DeviceKeys.resolve(e);
+    if (DeviceKeys.handleHome(this, e, action, false, true)) return true;
+    if (action == LogicalAction.SWALLOW) return true;
+    // Talk has no in-app menu; consume ENTER/MENU so ROM fallbacks never trigger.
+    if (action == LogicalAction.ENTER) {
       return true;
     }
-    if (k == KeyEvent.KEYCODE_F8) {
-      if (down && e.getRepeatCount() == 0) nextChannel();
-      return true;
-    }
-    if (k == KeyEvent.KEYCODE_DPAD_UP || k == KeyEvent.KEYCODE_DPAD_DOWN) {
+    if (action == LogicalAction.NAV_UP || action == LogicalAction.NAV_DOWN) {
       // Consume the matching key-up even if the idle timer expired while held.
       if (!down && textKeyHeld) {
         textKeyHeld = false;
@@ -528,7 +527,8 @@ public final class MainActivity extends Activity implements SpeechEngine.Listene
             textKeyHeld = true;
             browsingText = true;
             textOffset =
-                panel.textDocument.clamp(textOffset + (k == KeyEvent.KEYCODE_DPAD_UP ? -1 : 1));
+                panel.textDocument.clamp(
+                    textOffset + (action == LogicalAction.NAV_UP ? -1 : 1));
             panel.refreshTextWindow();
             volumeStrip.hide();
             main.removeCallbacks(returnToReady);
@@ -538,13 +538,20 @@ public final class MainActivity extends Activity implements SpeechEngine.Listene
           return true;
         }
       }
+      if (down && e.getRepeatCount() == 0) {
+        if (action == LogicalAction.NAV_UP) newConversation();
+        else nextChannel();
+      }
       return true;
     }
-    if (volumeStrip.handleKey(e, false)) {
-      if (down && offlineScenario == null) engine.updatePlaybackVolume(active);
+    if (action == LogicalAction.NAV_LEFT) {
+      if (down && e.getRepeatCount() == 0) newConversation();
       return true;
     }
-    if (k == KeyEvent.KEYCODE_BACK) {
+    if (action == LogicalAction.NAV_RIGHT) {
+      return true;
+    }
+    if (action == LogicalAction.ESCAPE) {
       if (down && e.getRepeatCount() == 0) onBackPressed();
       return true;
     }

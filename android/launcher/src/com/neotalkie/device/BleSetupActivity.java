@@ -482,7 +482,12 @@ public final class BleSetupActivity extends Activity {
       advertiser.startAdvertising(
           new AdvertiseSettings.Builder().setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY).setConnectable(true).build(),
           new AdvertiseData.Builder().addServiceUuid(new ParcelUuid(UUID.fromString(BleSyncSession.SERVICE))).build(),
-          new AdvertiseData.Builder().setIncludeDeviceName(true).build(),
+          new AdvertiseData.Builder()
+              .setIncludeDeviceName(true)
+              .addManufacturerData(
+                  DeviceProfile.BLE_MANUFACTURER_ID,
+                  DeviceKeys.profile().bleManufacturerPayload())
+              .build(),
           advertising);
     } catch (RuntimeException e) {
       show(run, UiContract.T_BLE_UNAVAILABLE, UiContract.T_BLE_UNAVAILABLE_HINT);
@@ -524,16 +529,22 @@ public final class BleSetupActivity extends Activity {
   public boolean dispatchKeyEvent(KeyEvent e) {
     if (PttNavigation.key(this, e)) return true;
     if (volume.handleKey(e, false)) return true;
-    int key = e.getKeyCode();
-    if (key == KeyEvent.KEYCODE_BACK) {
+    LogicalAction action = DeviceKeys.resolve(e);
+    if (DeviceKeys.handleHome(this, e, action, false, true)) return true;
+    if (action == LogicalAction.SWALLOW) return true;
+    if (action == LogicalAction.ESCAPE) {
       if (e.getAction() == KeyEvent.ACTION_UP) finish();
       return true;
     }
-    if (key == KeyEvent.KEYCODE_DPAD_CENTER || key == KeyEvent.KEYCODE_ENTER || key == KeyEvent.KEYCODE_MENU) {
+    if (action == LogicalAction.ENTER) {
       if (e.getAction() == KeyEvent.ACTION_UP && (closed || status.equals(UiContract.T_BLE_EXPIRED)
           || status.equals(UiContract.T_BLE_UNAVAILABLE) || status.equals(UiContract.T_BLE_FAILED))) {
         begin();
       }
+      return true;
+    }
+    if (action == LogicalAction.NAV_UP || action == LogicalAction.NAV_DOWN
+        || action == LogicalAction.NAV_LEFT || action == LogicalAction.NAV_RIGHT) {
       return true;
     }
     return super.dispatchKeyEvent(e);
