@@ -11,6 +11,8 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.view.*;
 import android.widget.FrameLayout;
+import com.neotalkie.device.DeviceKeys;
+import com.neotalkie.device.LogicalAction;
 import com.neotalkie.device.StatusStrip;
 import com.neotalkie.device.VolumeStripOverlay;
 
@@ -123,16 +125,16 @@ public final class AudioLinkActivity extends Activity {
   @Override public boolean dispatchKeyEvent(KeyEvent event) {
     if (volume.handleKey(event, speaker == null ? AudioManager.STREAM_MUSIC : speaker.playbackStream()))
       return true;
-    int key = event.getKeyCode();
-    boolean ok = key == KeyEvent.KEYCODE_MENU || key == KeyEvent.KEYCODE_ENTER
-        || key == KeyEvent.KEYCODE_DPAD_CENTER;
-    if (ok) {
+    LogicalAction logical = DeviceKeys.resolve(event);
+    if (DeviceKeys.handleHome(this, event, logical, false, true)) return true;
+    if (logical == LogicalAction.SWALLOW) return true;
+    if (logical == LogicalAction.ENTER) {
       if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) activate();
       return true;
     }
-    if (key == KeyEvent.KEYCODE_F1 || key == KeyEvent.KEYCODE_F7 || key == KeyEvent.KEYCODE_F8
-        || key == KeyEvent.KEYCODE_DPAD_UP || key == KeyEvent.KEYCODE_DPAD_DOWN
-        || key == KeyEvent.KEYCODE_DPAD_LEFT || key == KeyEvent.KEYCODE_DPAD_RIGHT) {
+    if (logical == LogicalAction.PTT || logical == LogicalAction.NAV_UP
+        || logical == LogicalAction.NAV_DOWN || logical == LogicalAction.NAV_LEFT
+        || logical == LogicalAction.NAV_RIGHT) {
       return true;
     }
     return super.dispatchKeyEvent(event);

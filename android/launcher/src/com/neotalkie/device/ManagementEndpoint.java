@@ -157,6 +157,7 @@ final class ManagementEndpoint implements Closeable {
     int scale=battery==null?0:battery.getIntExtra(BatteryManager.EXTRA_SCALE,0);
     result.put("battery",level<0||scale<=0?-1:level*100/scale);
     result.put("deviceName",ManagementService.deviceName(context));
+    result.put("deviceProfile",DeviceKeys.profile().codeName());
     result.put("deviceModel",Build.MODEL);
     result.put("serial",Build.UNKNOWN.equals(Build.SERIAL)?"":Build.SERIAL);
     result.put("firmware",context.getPackageManager().getPackageInfo(context.getPackageName(),0).versionName);

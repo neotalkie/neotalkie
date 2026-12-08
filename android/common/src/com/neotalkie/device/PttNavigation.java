@@ -91,7 +91,10 @@ final class PttNavigation {
   static synchronized boolean key(Activity activity, KeyEvent event) {
     if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0)
       ScreenPower.touch(activity, false);
-    if (event.getKeyCode() != KeyEvent.KEYCODE_F1) return false;
+    int keyCode = event.getKeyCode();
+    LogicalAction action = DeviceKeys.profile().mapKey(keyCode);
+    if (keyCode == DeviceProfile.KEYCODE_CHAT && action == LogicalAction.SWALLOW) return true;
+    if (action != LogicalAction.PTT) return false;
     if (event.getAction() == KeyEvent.ACTION_UP) up(foreground.get());
     else if (event.getRepeatCount() == 0) down(activity);
     return true;

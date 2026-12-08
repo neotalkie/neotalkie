@@ -59,10 +59,11 @@ final class VolumeStrip {
     if (!up && !down) return false;
     if (event.getAction() == KeyEvent.ACTION_DOWN) {
       ScreenPower.touch(context, true);
-      // Reverse this radio's physical encoder, preserving front-panel and headset keys.
+      // Check device profile: rotary devices trigger mute recovery; direction inversion is separate.
       InputDevice device = event.getDevice();
-      boolean rotary = device != null && "walktalk_encode_volum".equals(device.getName());
-      boolean raise = rotary ? down : up;
+      DeviceProfile profile = DeviceKeys.profile();
+      boolean rotary = device != null && profile.isRotaryDevice(device.getName());
+      boolean raise = (rotary && profile.invertRotaryDirection()) ? down : up;
       if (!rotary || !RotaryVolume.recover(audio, stream)) {
         audio.adjustStreamVolume(stream, raise ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER, 0);
       }
@@ -109,16 +110,22 @@ final class VolumeStrip {
     paint.setColor(UiContract.C_WHITE);
     paint.setTextSize(UiContract.FOOTER_FONT);
     canvas.drawText(UiContract.T_VOLUME, UiContract.LEFT, UiContract.FOOTER_LABEL_Y, paint);
-    if (maximum > 0) {
-      // Target radio reports five steps. Keep other devices bounded and truthful too.
-      int segments = Math.min(maximum, 15);
-      float step = 114f / segments;
-      for (int i = 0; i < segments; i++) {
-        paint.setColor((i + 1) * maximum <= current * segments ? UiContract.C_WAIT_BAR : UiContract.C_WAIT_EDGE);
+    int valueWidth = value != null ? value.getWidth() : 0;
+    VolumeStripLayout layout = VolumeStripLayout.compute(maximum, valueWidth);
+    if (layout.segments > 0) {
+      for (int i = 0; i < layout.segments; i++) {
+        paint.setColor(
+            (i + 1) * maximum <= current * layout.segments
+                ? UiContract.C_WAIT_BAR
+                : UiContract.C_WAIT_EDGE);
         canvas.drawRect(
-            Math.round(6 + i * step), UiContract.BAR_Y, Math.round(6 + (i + 1) * step) - 3, UiContract.BAR_Y + UiContract.BAR_HEIGHT, paint);
+            layout.segmentLefts[i],
+            UiContract.BAR_Y,
+            layout.segmentRights[i],
+            UiContract.BAR_Y + UiContract.BAR_HEIGHT,
+            paint);
       }
     }
-    if (value != null) canvas.drawBitmap(value, 154 - value.getWidth(), 112, null);
+    if (value != null) canvas.drawBitmap(value, layout.valueLeft, 112, null);
   }
 }

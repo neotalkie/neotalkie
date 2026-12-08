@@ -20,6 +20,7 @@
 - **Service UUID**：`641f2000-cf44-4c44-9121-b0219fd08011`
 - **RX Characteristic（手机 → 手台）**：`641f2010-cf44-4c44-9121-b0219fd08011`（`WRITE` / `WRITE_NO_RESPONSE`）
 - **TX Characteristic（手台 → 手机）**：`641f2011-cf44-4c44-9121-b0219fd08011`（`NOTIFY`，CCCD `00002902-0000-1000-8000-00805f9b34fb`）
+- **ScanResponse 机型广播（Manufacturer Data）**：蓝牙名保持 `NeoTalkie-XXXX`，ScanResponse 附加厂商数据 `companyId = 0xFFFF`（小端 `[0xFF, 0xFF]`），载荷为 `['N', 'T', 0x01, ...ASCII deviceProfile]`（如 `M1`、`S1`），供小程序在未连接前的扫描阶段直接识别机型。
 
 ### 分帧格式
 
@@ -49,7 +50,7 @@
 
 | `op` | 说明 |
 | --- | --- |
-| `pull_config` | 返回 `device`（`name`、`battery`、`deviceModel`、`serial`、`firmware`）、`wifi`（`ssid`、`connected`、`ip`）、`lanKey`（64 位小写十六进制）及 `talk`（调用 `CompanionProvider` 的 `info`，带 `includeKey: true`，若未安装则 `available: false`）。 |
+| `pull_config` | 返回 `device`（`name`、`battery`、`deviceProfile`、`deviceModel`、`serial`、`firmware`）、`wifi`（`ssid`、`connected`、`ip`）、`lanKey`（64 位小写十六进制）及 `talk`（调用 `CompanionProvider` 的 `info`，带 `includeKey: true`，若未安装则 `available: false`）。 |
 | `push_config` | 可选携带 `talk`（跳过乐观锁 `version: -1`，静默保存并返回最新配置）与 `wifi`（`ssid`、`password`、`open`、`hidden`），触发后台连接 Wi-Fi 并返回 `lanKey` 与 `wifiStarted`。 |
 | `wifi_status` | 返回当前 Wi-Fi 配网状态机状态、已连接 SSID 与 IPv4 地址。 |
 | `pull_records` | 支持 `afterId`、`beforeId`、`limit`（1–50，默认 50），分页读取 `RecentTurns`（本地最多保留最近 500 条）。 |

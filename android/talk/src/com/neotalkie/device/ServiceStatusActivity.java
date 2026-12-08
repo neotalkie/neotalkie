@@ -209,27 +209,23 @@ public final class ServiceStatusActivity extends Activity {
   public boolean dispatchKeyEvent(KeyEvent event) {
     if (PttNavigation.key(this, event)) return true;
     if (volume.handleKey(event, false)) return true;
-    int key = event.getKeyCode();
+    LogicalAction action = DeviceKeys.resolve(event);
+    if (DeviceKeys.handleHome(this, event, action, false, true)) return true;
+    if (action == LogicalAction.SWALLOW) return true;
     boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
-    if (key == KeyEvent.KEYCODE_BACK) {
+    if (action == LogicalAction.ESCAPE) {
       if (down && event.getRepeatCount() == 0) onBackPressed();
       return true;
     }
     if (SystemClock.elapsedRealtime() < acceptKeysAfter) return true;
-    if (key == KeyEvent.KEYCODE_DPAD_CENTER
-        || key == KeyEvent.KEYCODE_ENTER
-        || key == KeyEvent.KEYCODE_MENU) {
+    if (action == LogicalAction.ENTER) {
       if (down && event.getRepeatCount() == 0) activate();
       return true;
     }
     int delta =
-        key == KeyEvent.KEYCODE_DPAD_UP
-                || key == KeyEvent.KEYCODE_DPAD_LEFT
-                || key == KeyEvent.KEYCODE_F7
+        action == LogicalAction.NAV_UP || action == LogicalAction.NAV_LEFT
             ? -1
-            : key == KeyEvent.KEYCODE_DPAD_DOWN
-                    || key == KeyEvent.KEYCODE_DPAD_RIGHT
-                    || key == KeyEvent.KEYCODE_F8
+            : action == LogicalAction.NAV_DOWN || action == LogicalAction.NAV_RIGHT
                 ? 1
                 : 0;
     if (delta != 0) {
