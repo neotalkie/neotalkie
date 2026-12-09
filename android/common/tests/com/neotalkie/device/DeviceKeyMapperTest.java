@@ -53,6 +53,10 @@ public final class DeviceKeyMapperTest {
     check(b5.isPttUpAction(DeviceProfile.ACTION_ZELLO_PTT_UP), "B5 8.1 retains zello PTT up");
 
     DeviceKeyMapper b5Mapper = new DeviceKeyMapper(b5);
+    check(b5.mapKey(DeviceProfile.KEYCODE_F6) == LogicalAction.NAV_DOWN,
+        "B5 8.1 physical F6 -> NAV_DOWN");
+    check(DeviceProfile.M1.mapKey(DeviceProfile.KEYCODE_F6) == LogicalAction.NONE,
+        "F6 mapping applies only to B5 8.1");
     check(
         b5Mapper.resolve(DeviceProfile.KEYCODE_F3, DeviceKeyMapper.ACTION_DOWN, 2, 100)
             == LogicalAction.ENTER,

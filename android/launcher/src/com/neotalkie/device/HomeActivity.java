@@ -10,6 +10,7 @@ import android.provider.Settings;
 import android.view.*;
 import android.widget.Toast;
 import java.util.*;
+import java.io.File;
 
 /** Optional small-screen home: the vendor home crashes when Zello is absent. */
 public final class HomeActivity extends Activity {
@@ -38,6 +39,7 @@ public final class HomeActivity extends Activity {
 
   public void onCreate(Bundle saved) {
     super.onCreate(saved);
+    configureDeveloperPowerDefaults();
     getWindow()
         .setFlags(
             WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
@@ -46,6 +48,21 @@ public final class HomeActivity extends Activity {
     volumeStrip = new VolumeStrip(this, panel);
     setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
     RadioContent.set(this, panel);
+  }
+
+  private void configureDeveloperPowerDefaults() {
+    if (!new File("/system/etc/neotalkie-developer.conf").isFile()) return;
+    SharedPreferences defaults = getSharedPreferences("firmware_defaults", MODE_PRIVATE);
+    if (defaults.getBoolean("stay_on_while_plugged_in", false)) return;
+    try {
+      int plugged = BatteryManager.BATTERY_PLUGGED_AC | BatteryManager.BATTERY_PLUGGED_USB;
+      if (Settings.Global.putInt(
+          getContentResolver(), Settings.Global.STAY_ON_WHILE_PLUGGED_IN, plugged)) {
+        defaults.edit().putBoolean("stay_on_while_plugged_in", true).apply();
+      }
+    } catch (SecurityException e) {
+      android.util.Log.w("NeoTalkiePower", "Developer power default requires WRITE_SECURE_SETTINGS");
+    }
   }
 
   protected void onResume() {

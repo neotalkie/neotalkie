@@ -1,6 +1,6 @@
 {
   "schema": "neotalkie-radio-ui-review/v1",
-  "reason": "Apply B5 Android 8.1 fullscreen decor attachment workaround (RadioContent.set)",
+  "reason": "B5 8.1 developer stay-on default and F6 side-down keymap, no visual UI change",
   "hashes": {
     "android/audio-link/AndroidManifest.xml": "f36b0a9974710443c920c195487bbdc777aa51484f425c52e4cc178025d99970",
     "android/audio-link/mx-b5-api/android/bluetooth/BluetoothHeadsetClient.java": "7e8a9ce53c9d7eb3ecf06ceb9d61bda267f16fbcab3a2c986bbdae779a4e69fe",
@@ -13,7 +13,7 @@
     "android/audio-link/src/com/neotalkie/audiolink/PttService.java": "4670cb43b7fa8bf110f6526a8de3295a2a17aabc2098d98d98abdd5b1e30723a",
     "android/common/src/com/neotalkie/device/DeviceKeyMapper.java": "ae1d22010ad4b3b89c73fc6dc1ad15b25428319dee001b6b6096254abbc1e04a",
     "android/common/src/com/neotalkie/device/DeviceKeys.java": "83eee28d9cc0d45b7b12af373511ef4e753a68206b3d1d58375ff3bfe61f2f55",
-    "android/common/src/com/neotalkie/device/DeviceProfile.java": "723a65d24dd3e5ea0eb23c39c301c1e2bc4f1e2bb2d852e4ff1f613c9256b753",
+    "android/common/src/com/neotalkie/device/DeviceProfile.java": "d230a8ba52ed15197b614b0802e01ed7e6cb9ea8872a0a1b72b21980fcf1ab95",
     "android/common/src/com/neotalkie/device/DeviceRoutes.java": "f310ca7b456b08e1eb048b6d75ab1fe24072de0d2bb2d0f329f8213fd351e0d3",
     "android/common/src/com/neotalkie/device/KeyHintBar.java": "d97d64207fb44e75d70a18295cd70361b5c4b5576366da748574685e2eeff2f5",
     "android/common/src/com/neotalkie/device/LogicalAction.java": "297aba57362f147813a6b70d0419c884d57f1fcc9e0b13442ddaef68db0d3a19",
@@ -50,7 +50,7 @@
     "android/launcher/src/com/neotalkie/device/BleSetupActivity.java": "9a44fb84a85997a44c3b65a6eb5fd759d47a9d5fb1a6f861dc5537a013fb38b2",
     "android/launcher/src/com/neotalkie/device/BleSyncHandler.java": "ef28cf0847ebd7ec265c0700b5c85b5424aa5fef07ce79273f2a132368c0ae03",
     "android/launcher/src/com/neotalkie/device/BleSyncSession.java": "2f9c45fdc030d693db53fa1f1ee5b0b795601fd4ed1fc69dc84a00d9aeb74429",
-    "android/launcher/src/com/neotalkie/device/HomeActivity.java": "3f3b4d3846beb0a5a73519decb8d478ef5a4947764a62770d3fd253ea04f3dcf",
+    "android/launcher/src/com/neotalkie/device/HomeActivity.java": "bcb81e428686c8fe9101c952c936341a9cee50db5db21e93ee156705dee15f05",
     "android/launcher/src/com/neotalkie/device/LanHandshake.java": "e487a83ba7992811f60aa0166bd288900608fee4830ed96ecea3402f6ac305ea",
     "android/launcher/src/com/neotalkie/device/ManagedApp.java": "ebe4b74ecbeab563aa986d8bb0966799987ff602c84fcc838c716c0c4cb553f8",
     "android/launcher/src/com/neotalkie/device/ManagementEndpoint.java": "72b74583b72f94b06b085a7645878ec155f20f8a64ae673730db3b894d111e42",
