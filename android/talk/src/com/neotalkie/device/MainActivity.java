@@ -116,7 +116,7 @@ public final class MainActivity extends Activity implements SpeechEngine.Listene
     panel = new Panel();
     statusStrip = new StatusStrip(this, panel);
     volumeStrip = new VolumeStrip(this, panel);
-    setContentView(panel);
+    RadioContent.set(this, panel);
   }
 
   protected void onNewIntent(Intent intent) {

@@ -45,7 +45,7 @@ public final class ServiceStatusActivity extends Activity {
     panel = new Panel();
     strip = new StatusStrip(this, panel);
     volume = new VolumeStrip(this, panel);
-    setContentView(panel);
+    RadioContent.set(this, panel);
     startChecks();
   }
 

@@ -14,6 +14,7 @@ import android.widget.FrameLayout;
 import com.neotalkie.device.DeviceKeys;
 import com.neotalkie.device.KeyHintBar;
 import com.neotalkie.device.LogicalAction;
+import com.neotalkie.device.RadioContent;
 import com.neotalkie.device.StatusStrip;
 import com.neotalkie.device.VolumeStripOverlay;
 
@@ -65,7 +66,7 @@ public final class AudioLinkActivity extends Activity {
     FrameLayout screen = new FrameLayout(this);
     screen.addView(panel, new FrameLayout.LayoutParams(-1, -1));
     screen.addView(volume, new FrameLayout.LayoutParams(-1, -1));
-    setContentView(screen);
+    RadioContent.set(this, screen);
     render();
   }
 

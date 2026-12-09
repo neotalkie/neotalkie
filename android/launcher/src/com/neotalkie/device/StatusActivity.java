@@ -76,7 +76,7 @@ public final class StatusActivity extends Activity {
     strip = new StatusStrip(this, panel);
     volume = new VolumeStrip(this, panel);
     updater = new OtaUpdater(this);
-    setContentView(panel);
+    RadioContent.set(this, panel);
     handleIntent(getIntent());
   }
 

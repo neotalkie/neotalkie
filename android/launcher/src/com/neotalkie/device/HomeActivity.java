@@ -45,7 +45,7 @@ public final class HomeActivity extends Activity {
     statusStrip = new StatusStrip(this, panel, StatusStrip.Mode.COMPACT);
     volumeStrip = new VolumeStrip(this, panel);
     setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
-    setContentView(panel);
+    RadioContent.set(this, panel);
   }
 
   protected void onResume() {

@@ -72,7 +72,7 @@ public final class BleSetupActivity extends Activity {
     panel = new Panel();
     strip = new StatusStrip(this, panel);
     volume = new VolumeStrip(this, panel);
-    setContentView(panel);
+    RadioContent.set(this, panel);
     broadcastName = ManagementService.deviceName(this);
     lastSyncAt = getSharedPreferences(SYNC_PREFS, MODE_PRIVATE).getLong(KEY_LAST_SYNC_AT, 0L);
     syncHandler = new BleSyncHandler(this, new BleSyncHandler.Host() {
