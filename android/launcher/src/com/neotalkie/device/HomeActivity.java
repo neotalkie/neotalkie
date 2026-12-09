@@ -72,6 +72,7 @@ public final class HomeActivity extends Activity {
                 DeviceRoutes.TALK,
                 "com.android.settings",
                 "com.youdo.simple.launcher",
+                "com.youdo.launcher_177",
                 "com.innopath.activecare",
                 "com.qualcomm.qct.dlt",
                 "com.android.dialer",

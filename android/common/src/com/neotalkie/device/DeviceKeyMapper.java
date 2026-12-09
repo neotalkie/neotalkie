@@ -8,9 +8,11 @@ public final class DeviceKeyMapper {
   public static final int ACTION_DOWN = 0;
   public static final int ACTION_UP = 1;
   public static final int VIRTUAL_DEVICE_ID = -1;
+  public static final long BROADCAST_NAV_DEDUPE_MS = 150L;
 
   private final DeviceProfile profile;
   private long lastSideKeyUpMs = Long.MIN_VALUE;
+  private long lastPhysicalNavMs = Long.MIN_VALUE;
 
   public DeviceKeyMapper(DeviceProfile profile) {
     this.profile = profile;
@@ -36,6 +38,32 @@ public final class DeviceKeyMapper {
         }
       }
     }
-    return profile.mapKey(keyCode);
+    LogicalAction mapped = profile.mapKey(keyCode);
+    if (deviceId != VIRTUAL_DEVICE_ID
+        && (mapped == LogicalAction.NAV_UP || mapped == LogicalAction.NAV_DOWN)) {
+      lastPhysicalNavMs = nowMs;
+    }
+    return mapped;
+  }
+
+  /**
+   * Resolve a vendor navigation broadcast (e.g. B5 8.1 side keys), suppressing it if a physical
+   * navigation KeyEvent was just processed within {@link #BROADCAST_NAV_DEDUPE_MS}.
+   */
+  public synchronized LogicalAction resolveNavBroadcast(String action, long nowMs) {
+    LogicalAction candidate = LogicalAction.NONE;
+    if (profile.isNavUpBroadcastAction(action)) {
+      candidate = LogicalAction.NAV_UP;
+    } else if (profile.isNavDownBroadcastAction(action)) {
+      candidate = LogicalAction.NAV_DOWN;
+    }
+    if (candidate == LogicalAction.NONE) return LogicalAction.NONE;
+    if (lastPhysicalNavMs != Long.MIN_VALUE) {
+      long elapsed = nowMs - lastPhysicalNavMs;
+      if (elapsed >= 0L && elapsed <= BROADCAST_NAV_DEDUPE_MS) {
+        return LogicalAction.SWALLOW;
+      }
+    }
+    return candidate;
   }
 }

@@ -28,10 +28,19 @@ public final class DeviceProfile {
   public static final int KEYCODE_MENU = 82;
   public static final int KEYCODE_F1 = 131;
   public static final int KEYCODE_F2 = 132;
+  /** B5 Android 8.1 green key reported from matrix keypad (KEY_F3). */
+  public static final int KEYCODE_F3 = 133;
   public static final int KEYCODE_F7 = 137;
   public static final int KEYCODE_F8 = 138;
   /** Non-standard Android 8.1 ROM keycode for S1 hardware PTT (KEY_CHAT, scan 216). */
   public static final int KEYCODE_CHAT = 285;
+
+  public static final String ACTION_ZELLO_PTT_DOWN = "com.zello.ptt.down";
+  public static final String ACTION_ZELLO_PTT_UP = "com.zello.ptt.up";
+  public static final String ACTION_UNIPRO_PTT_DOWN = "unipro.hotkey.ptt.down";
+  public static final String ACTION_UNIPRO_PTT_UP = "unipro.hotkey.ptt.up";
+  public static final String ACTION_UNIPRO_P3_DOWN = "unipro.hotkey.p3.down";
+  public static final String ACTION_SIMWARE_CHANNEL_RIGHT = "com.simware.action.CHANNEL_RIGHT";
 
   /** BLE ScanResponse manufacturer data header: companyId 0xFFFF + 'N','T' + version 0x01 + ASCII codeName. */
   public static final int BLE_MANUFACTURER_ID = 0xFFFF;
@@ -56,6 +65,38 @@ public final class DeviceProfile {
           .sideNavKeys(KEYCODE_F7, KEYCODE_F8)
           .rotaryDevices("walktalk_encode_volum")
           .invertRotaryDirection(true)
+          .btSpeakerSupported(true)
+          .usesCallKeyHints(false)
+          .build();
+
+  /**
+   * NeoTalkie M1 hardware running the Android 8.1 (API 27) B5 firmware
+   * ({@code ro.product.model=B5}, {@code ro.product.device=UdoSmart}).
+   * Preserves the physical {@code M1} codeName while matching 8.1 rotary and vendor broadcasts.
+   */
+  public static final DeviceProfile M1_81 =
+      new Builder("M1")
+          .models("b5")
+          .devices("udosmart")
+          .map(KEYCODE_F1, LogicalAction.PTT)
+          .map(KEYCODE_F7, LogicalAction.NAV_UP)
+          .map(KEYCODE_DPAD_UP, LogicalAction.NAV_UP)
+          .map(KEYCODE_F8, LogicalAction.NAV_DOWN)
+          .map(KEYCODE_DPAD_DOWN, LogicalAction.NAV_DOWN)
+          .map(KEYCODE_DPAD_LEFT, LogicalAction.NAV_LEFT)
+          .map(KEYCODE_DPAD_RIGHT, LogicalAction.NAV_RIGHT)
+          .map(KEYCODE_DPAD_CENTER, LogicalAction.ENTER)
+          .map(KEYCODE_ENTER, LogicalAction.ENTER)
+          .map(KEYCODE_MENU, LogicalAction.ENTER)
+          .map(KEYCODE_F3, LogicalAction.ENTER)
+          .map(KEYCODE_BACK, LogicalAction.ESCAPE)
+          .sideNavKeys(KEYCODE_F7, KEYCODE_F8)
+          .rotaryDevices("soc:rotary@0", "soc:rotary")
+          .invertRotaryDirection(false)
+          .pttDownActions(ACTION_ZELLO_PTT_DOWN, ACTION_UNIPRO_PTT_DOWN)
+          .pttUpActions(ACTION_ZELLO_PTT_UP, ACTION_UNIPRO_PTT_UP)
+          .navUpBroadcastActions(ACTION_UNIPRO_P3_DOWN)
+          .navDownBroadcastActions(ACTION_SIMWARE_CHANNEL_RIGHT)
           .btSpeakerSupported(true)
           .usesCallKeyHints(false)
           .build();
@@ -106,29 +147,41 @@ public final class DeviceProfile {
           .btSpeakerSupported(false)
           .build();
 
-  private static final DeviceProfile[] PROFILES = new DeviceProfile[] {M1, S1};
+  private static final DeviceProfile[] PROFILES = new DeviceProfile[] {M1, M1_81, S1};
   private static volatile DeviceProfile cachedCurrent;
 
   private final String codeName;
   private final Set<String> models;
+  private final Set<String> devices;
   private final Map<Integer, LogicalAction> keyMap;
   private final Set<Integer> sideNavKeys;
   private final boolean ignoreVirtualDpad;
   private final long sideKeyDpadSuppressMs;
   private final Set<String> rotaryDevices;
   private final boolean invertRotaryDirection;
+  private final Set<String> pttDownActions;
+  private final Set<String> pttUpActions;
+  private final Set<String> navUpBroadcastActions;
+  private final Set<String> navDownBroadcastActions;
   private final boolean btSpeakerSupported;
   private final boolean usesCallKeyHints;
 
   private DeviceProfile(Builder b) {
     this.codeName = b.codeName;
     this.models = Collections.unmodifiableSet(new HashSet<String>(b.models));
+    this.devices = Collections.unmodifiableSet(new HashSet<String>(b.devices));
     this.keyMap = Collections.unmodifiableMap(new HashMap<Integer, LogicalAction>(b.keyMap));
     this.sideNavKeys = Collections.unmodifiableSet(new HashSet<Integer>(b.sideNavKeys));
     this.ignoreVirtualDpad = b.ignoreVirtualDpad;
     this.sideKeyDpadSuppressMs = b.sideKeyDpadSuppressMs;
     this.rotaryDevices = Collections.unmodifiableSet(new HashSet<String>(b.rotaryDevices));
     this.invertRotaryDirection = b.invertRotaryDirection;
+    this.pttDownActions = Collections.unmodifiableSet(new HashSet<String>(b.pttDownActions));
+    this.pttUpActions = Collections.unmodifiableSet(new HashSet<String>(b.pttUpActions));
+    this.navUpBroadcastActions =
+        Collections.unmodifiableSet(new HashSet<String>(b.navUpBroadcastActions));
+    this.navDownBroadcastActions =
+        Collections.unmodifiableSet(new HashSet<String>(b.navDownBroadcastActions));
     this.btSpeakerSupported = b.btSpeakerSupported;
     this.usesCallKeyHints = b.usesCallKeyHints;
   }
@@ -136,16 +189,26 @@ public final class DeviceProfile {
   public static DeviceProfile current() {
     DeviceProfile existing = cachedCurrent;
     if (existing != null) return existing;
-    DeviceProfile resolved = forModel(Build.MODEL);
+    DeviceProfile resolved = forDevice(Build.MODEL, Build.DEVICE);
     cachedCurrent = resolved;
     return resolved;
   }
 
   public static DeviceProfile forModel(String model) {
+    return forDevice(model, null);
+  }
+
+  public static DeviceProfile forDevice(String model, String device) {
     if (model != null) {
       String normalized = model.trim().toLowerCase(Locale.US);
       for (DeviceProfile profile : PROFILES) {
         if (profile.models.contains(normalized)) return profile;
+      }
+    }
+    if (device != null) {
+      String normalized = device.trim().toLowerCase(Locale.US);
+      for (DeviceProfile profile : PROFILES) {
+        if (profile.devices.contains(normalized)) return profile;
       }
     }
     return GENERIC;
@@ -178,6 +241,38 @@ public final class DeviceProfile {
 
   public boolean invertRotaryDirection() {
     return invertRotaryDirection;
+  }
+
+  public Set<String> pttDownActions() {
+    return pttDownActions;
+  }
+
+  public Set<String> pttUpActions() {
+    return pttUpActions;
+  }
+
+  public boolean isPttDownAction(String action) {
+    return action != null && pttDownActions.contains(action);
+  }
+
+  public boolean isPttUpAction(String action) {
+    return action != null && pttUpActions.contains(action);
+  }
+
+  public Set<String> navUpBroadcastActions() {
+    return navUpBroadcastActions;
+  }
+
+  public Set<String> navDownBroadcastActions() {
+    return navDownBroadcastActions;
+  }
+
+  public boolean isNavUpBroadcastAction(String action) {
+    return action != null && navUpBroadcastActions.contains(action);
+  }
+
+  public boolean isNavDownBroadcastAction(String action) {
+    return action != null && navDownBroadcastActions.contains(action);
   }
 
   public boolean btSpeakerSupported() {
@@ -233,9 +328,14 @@ public final class DeviceProfile {
   private static final class Builder {
     final String codeName;
     final Set<String> models = new HashSet<String>();
+    final Set<String> devices = new HashSet<String>();
     final Map<Integer, LogicalAction> keyMap = new HashMap<Integer, LogicalAction>();
     final Set<Integer> sideNavKeys = new HashSet<Integer>();
     final Set<String> rotaryDevices = new HashSet<String>();
+    final Set<String> pttDownActions = new HashSet<String>(Arrays.asList(ACTION_ZELLO_PTT_DOWN));
+    final Set<String> pttUpActions = new HashSet<String>(Arrays.asList(ACTION_ZELLO_PTT_UP));
+    final Set<String> navUpBroadcastActions = new HashSet<String>();
+    final Set<String> navDownBroadcastActions = new HashSet<String>();
     boolean ignoreVirtualDpad;
     long sideKeyDpadSuppressMs;
     boolean invertRotaryDirection;
@@ -248,6 +348,11 @@ public final class DeviceProfile {
 
     Builder models(String... names) {
       for (String name : names) models.add(name.trim().toLowerCase(Locale.US));
+      return this;
+    }
+
+    Builder devices(String... names) {
+      for (String name : names) devices.add(name.trim().toLowerCase(Locale.US));
       return this;
     }
 
@@ -278,6 +383,30 @@ public final class DeviceProfile {
 
     Builder invertRotaryDirection(boolean value) {
       this.invertRotaryDirection = value;
+      return this;
+    }
+
+    Builder pttDownActions(String... actions) {
+      pttDownActions.clear();
+      pttDownActions.addAll(Arrays.asList(actions));
+      return this;
+    }
+
+    Builder pttUpActions(String... actions) {
+      pttUpActions.clear();
+      pttUpActions.addAll(Arrays.asList(actions));
+      return this;
+    }
+
+    Builder navUpBroadcastActions(String... actions) {
+      navUpBroadcastActions.clear();
+      navUpBroadcastActions.addAll(Arrays.asList(actions));
+      return this;
+    }
+
+    Builder navDownBroadcastActions(String... actions) {
+      navDownBroadcastActions.clear();
+      navDownBroadcastActions.addAll(Arrays.asList(actions));
       return this;
     }
 

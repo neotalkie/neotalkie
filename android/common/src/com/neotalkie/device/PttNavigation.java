@@ -28,9 +28,12 @@ final class PttNavigation {
   }
   static synchronized void resume(Activity activity) {
     if (!registered) {
+      final DeviceProfile profile = DeviceKeys.profile();
       IntentFilter filter = new IntentFilter();
-      filter.addAction("com.zello.ptt.down");
-      filter.addAction("com.zello.ptt.up");
+      for (String pttAction : profile.pttDownActions()) filter.addAction(pttAction);
+      for (String pttAction : profile.pttUpActions()) filter.addAction(pttAction);
+      for (String navAction : profile.navUpBroadcastActions()) filter.addAction(navAction);
+      for (String navAction : profile.navDownBroadcastActions()) filter.addAction(navAction);
       filter.addAction(Intent.ACTION_SCREEN_ON);
       filter.addAction(VOLUME_CHANGED);
       activity.getApplicationContext().registerReceiver(new BroadcastReceiver() {
@@ -49,10 +52,26 @@ final class PttNavigation {
             return;
           }
           Activity current = foreground.get();
-          if ("com.zello.ptt.up".equals(action)) up(current);
-          else {
+          if (profile.isPttUpAction(action)) {
+            up(current);
+            return;
+          }
+          if (profile.isPttDownAction(action)) {
             if (current == null) current = sleeping.get();
             if (current != null && !current.isFinishing()) down(current);
+            return;
+          }
+          LogicalAction nav = DeviceKeys.resolveNavBroadcast(action);
+          if ((nav == LogicalAction.NAV_UP || nav == LogicalAction.NAV_DOWN)
+              && current != null
+              && !current.isFinishing()) {
+            int keyCode =
+                nav == LogicalAction.NAV_UP
+                    ? KeyEvent.KEYCODE_DPAD_UP
+                    : KeyEvent.KEYCODE_DPAD_DOWN;
+            ScreenPower.touch(current, false);
+            current.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, keyCode));
+            current.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, keyCode));
           }
         }
       }, filter);

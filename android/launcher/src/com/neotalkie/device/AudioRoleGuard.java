@@ -1,7 +1,6 @@
 package com.neotalkie.device;
 
 import android.bluetooth.BluetoothAdapter;
-import android.os.Build;
 import android.os.SystemClock;
 import android.util.Log;
 import java.io.BufferedReader;
@@ -28,7 +27,7 @@ final class AudioRoleGuard {
    * so Bluedroid drops the speaker/headset profiles. No-op when both are already false.
    */
   static synchronized boolean resetIfStuckSync() {
-    if (Build.VERSION.SDK_INT != 22 || !"mx_b5".equalsIgnoreCase(Build.MODEL)) return false;
+    if (!DeviceKeys.profile().btSpeakerSupported()) return false;
     try {
       boolean hfpOn = "true".equalsIgnoreCase(getProp(HFP));
       boolean a2dpOn = "true".equalsIgnoreCase(getProp(A2DP));

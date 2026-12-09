@@ -23,6 +23,10 @@ public final class DeviceKeys {
         event.getKeyCode(), event.getAction(), event.getDeviceId(), SystemClock.elapsedRealtime());
   }
 
+  public static LogicalAction resolveNavBroadcast(String action) {
+    return MAPPER.resolveNavBroadcast(action, SystemClock.elapsedRealtime());
+  }
+
   /**
    * Consume {@link LogicalAction#HOME} on both DOWN and UP so ROM fallbacks never trigger.
    *
