@@ -30,6 +30,7 @@ public final class DeviceProfile {
   public static final int KEYCODE_F2 = 132;
   /** B5 Android 8.1 green key reported from matrix keypad (KEY_F3). */
   public static final int KEYCODE_F3 = 133;
+  public static final int KEYCODE_F6 = 136;
   public static final int KEYCODE_F7 = 137;
   public static final int KEYCODE_F8 = 138;
   /** Non-standard Android 8.1 ROM keycode for S1 hardware PTT (KEY_CHAT, scan 216). */
@@ -81,6 +82,7 @@ public final class DeviceProfile {
           .map(KEYCODE_F1, LogicalAction.PTT)
           .map(KEYCODE_F7, LogicalAction.NAV_UP)
           .map(KEYCODE_DPAD_UP, LogicalAction.NAV_UP)
+          .map(KEYCODE_F6, LogicalAction.NAV_DOWN)
           .map(KEYCODE_F8, LogicalAction.NAV_DOWN)
           .map(KEYCODE_DPAD_DOWN, LogicalAction.NAV_DOWN)
           .map(KEYCODE_DPAD_LEFT, LogicalAction.NAV_LEFT)
@@ -90,7 +92,7 @@ public final class DeviceProfile {
           .map(KEYCODE_MENU, LogicalAction.ENTER)
           .map(KEYCODE_F3, LogicalAction.ENTER)
           .map(KEYCODE_BACK, LogicalAction.ESCAPE)
-          .sideNavKeys(KEYCODE_F7, KEYCODE_F8)
+          .sideNavKeys(KEYCODE_F7, KEYCODE_F8, KEYCODE_F6)
           .rotaryDevices("soc:rotary@0", "soc:rotary")
           .invertRotaryDirection(false)
           .pttDownActions(ACTION_ZELLO_PTT_DOWN, ACTION_UNIPRO_PTT_DOWN)
