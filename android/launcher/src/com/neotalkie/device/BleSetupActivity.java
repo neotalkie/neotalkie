@@ -606,9 +606,9 @@ public final class BleSetupActivity extends Activity {
         headline = status;
         subline = broadcastName;
         subColor = isSuccess ? UiContract.C_PTT : UiContract.C_ACCENT;
-        note = status.equals(UiContract.T_BLE_EXPIRED) ? UiContract.T_BLE_EXPIRED_HINT
+        note = status.equals(UiContract.T_BLE_EXPIRED) ? KeyHintBar.adaptPrompt(UiContract.T_BLE_EXPIRED_HINT)
             : status.equals(UiContract.T_BLE_UNAVAILABLE) ? UiContract.T_BLE_UNAVAILABLE_HINT
-            : detail;
+            : KeyHintBar.adaptPrompt(detail);
       }
 
       int headSize = 18;
@@ -643,10 +643,9 @@ public final class BleSetupActivity extends Activity {
       boolean retryable = closed || status.equals(UiContract.T_BLE_EXPIRED)
           || status.equals(UiContract.T_BLE_UNAVAILABLE) || status.equals(UiContract.T_BLE_FAILED);
       if (retryable) {
-        text(c, UiContract.T_BLE_RETRY_KEY, UiContract.STATUS_HINT_X, UiContract.STATUS_FOOTER_Y, UiContract.STATUS_HINT_FONT, UiContract.C_INK, UiContract.STATUS_HINT_EXIT_X - UiContract.STATUS_HINT_X);
+        KeyHintBar.drawLeft(c, paint, UiContract.T_BLE_RETRY_KEY, UiContract.STATUS_HINT_X, UiContract.STATUS_FOOTER_Y, UiContract.STATUS_HINT_FONT, UiContract.C_INK, UiContract.STATUS_HINT_EXIT_X - UiContract.STATUS_HINT_X);
       }
-      paint.setTextSize(UiContract.STATUS_HINT_FONT);
-      text(c, UiContract.T_STATUS_EXIT_KEY, UiContract.RIGHT - paint.measureText(UiContract.T_STATUS_EXIT_KEY), UiContract.STATUS_FOOTER_Y, UiContract.STATUS_HINT_FONT, UiContract.C_INK, UiContract.WIDTH - UiContract.STATUS_HINT_EXIT_X);
+      KeyHintBar.drawRight(c, paint, UiContract.T_STATUS_EXIT_KEY, UiContract.RIGHT, UiContract.STATUS_FOOTER_Y, UiContract.STATUS_HINT_FONT, UiContract.C_INK, UiContract.WIDTH - UiContract.STATUS_HINT_EXIT_X);
       volume.draw(c);
       c.restore();
       setContentDescription(broadcastName + " " + status + " " + detail);

@@ -437,8 +437,9 @@ public final class HomeActivity extends Activity {
             UiContract.HEIGHT - UiContract.STATUS_FOOTER_TOP,
             UiContract.C_WAIT_BG);
         rect(canvas, 0, UiContract.STATUS_FOOTER_TOP, UiContract.WIDTH, 1, UiContract.C_WAIT_EDGE);
-        text(
+        KeyHintBar.drawLeft(
             canvas,
+            paint,
             UiContract.T_MENU_ENTER,
             UiContract.STATUS_HINT_X,
             UiContract.STATUS_FOOTER_Y,

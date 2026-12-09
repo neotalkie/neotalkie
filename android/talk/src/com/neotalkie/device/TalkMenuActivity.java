@@ -135,8 +135,7 @@ public final class TalkMenuActivity extends Activity {
     }
 
     float exitLeft() {
-      paint.setTextSize(UiContract.STATUS_HINT_FONT);
-      return UiContract.RIGHT - paint.measureText(NOTICE_EXIT);
+      return KeyHintBar.rightLeft(paint, NOTICE_EXIT, UiContract.RIGHT, UiContract.STATUS_HINT_FONT);
     }
 
     protected void onDraw(Canvas c) {
@@ -176,18 +175,20 @@ public final class TalkMenuActivity extends Activity {
       paint.setColor(UiContract.C_WAIT_EDGE);
       c.drawRect(
           0, UiContract.STATUS_FOOTER_TOP, UiContract.WIDTH, UiContract.STATUS_FOOTER_TOP + 1, paint);
-      text(
+      KeyHintBar.drawLeft(
           c,
+          paint,
           NOTICE_AGREE,
           UiContract.STATUS_HINT_X,
           UiContract.STATUS_FOOTER_Y,
           UiContract.STATUS_HINT_FONT,
           UiContract.C_INK,
           UiContract.STATUS_HINT_EXIT_X - UiContract.STATUS_HINT_X);
-      text(
+      KeyHintBar.drawRight(
           c,
+          paint,
           NOTICE_EXIT,
-          exitLeft(),
+          UiContract.RIGHT,
           UiContract.STATUS_FOOTER_Y,
           UiContract.STATUS_HINT_FONT,
           UiContract.C_INK,

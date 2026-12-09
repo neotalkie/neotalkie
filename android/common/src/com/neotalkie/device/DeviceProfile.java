@@ -57,6 +57,7 @@ public final class DeviceProfile {
           .rotaryDevices("walktalk_encode_volum")
           .invertRotaryDirection(true)
           .btSpeakerSupported(true)
+          .usesCallKeyHints(false)
           .build();
 
   public static final DeviceProfile S1 =
@@ -82,6 +83,7 @@ public final class DeviceProfile {
           .rotaryDevices("soc:rotary")
           .invertRotaryDirection(false)
           .btSpeakerSupported(false)
+          .usesCallKeyHints(true)
           .build();
 
   public static final DeviceProfile GENERIC =
@@ -116,6 +118,7 @@ public final class DeviceProfile {
   private final Set<String> rotaryDevices;
   private final boolean invertRotaryDirection;
   private final boolean btSpeakerSupported;
+  private final boolean usesCallKeyHints;
 
   private DeviceProfile(Builder b) {
     this.codeName = b.codeName;
@@ -127,6 +130,7 @@ public final class DeviceProfile {
     this.rotaryDevices = Collections.unmodifiableSet(new HashSet<String>(b.rotaryDevices));
     this.invertRotaryDirection = b.invertRotaryDirection;
     this.btSpeakerSupported = b.btSpeakerSupported;
+    this.usesCallKeyHints = b.usesCallKeyHints;
   }
 
   public static DeviceProfile current() {
@@ -180,6 +184,30 @@ public final class DeviceProfile {
     return btSpeakerSupported;
   }
 
+  /** True when confirm/back physical keys are green call / red hangup icons instead of MENU / EXIT. */
+  public boolean usesCallKeyHints() {
+    return usesCallKeyHints;
+  }
+
+  /** Adapt inline prompt copy containing MENU/EXIT for hardware with green-call/red-hangup keys. */
+  public String adaptKeyPrompt(String text) {
+    if (text == null || !usesCallKeyHints) return text;
+    String adapted = text;
+    adapted = adapted.replace("按 MENU ", "按绿键");
+    adapted = adapted.replace("MENU ", "绿键");
+    adapted = adapted.replace("MENU", "绿键");
+    adapted = adapted.replace("按 EXIT ", "按红键");
+    adapted = adapted.replace("EXIT ", "红键");
+    adapted = adapted.replace("EXIT", "红键");
+    return adapted;
+  }
+
+  /** Strip a leading key token ("MENU"/"EXIT") from footer hints such as "MENU 进入" -> "进入". */
+  public static String stripHintPrefix(String hint, String prefix) {
+    if (hint == null || prefix == null || !hint.startsWith(prefix)) return hint == null ? "" : hint;
+    return hint.substring(prefix.length()).trim();
+  }
+
   /** Payload placed under {@link #BLE_MANUFACTURER_ID} in BLE ScanResponse. */
   public byte[] bleManufacturerPayload() {
     byte[] ascii = codeName.getBytes(java.nio.charset.StandardCharsets.US_ASCII);
@@ -212,6 +240,7 @@ public final class DeviceProfile {
     long sideKeyDpadSuppressMs;
     boolean invertRotaryDirection;
     boolean btSpeakerSupported;
+    boolean usesCallKeyHints;
 
     Builder(String codeName) {
       this.codeName = codeName;
@@ -254,6 +283,11 @@ public final class DeviceProfile {
 
     Builder btSpeakerSupported(boolean value) {
       this.btSpeakerSupported = value;
+      return this;
+    }
+
+    Builder usesCallKeyHints(boolean value) {
+      this.usesCallKeyHints = value;
       return this;
     }
 
