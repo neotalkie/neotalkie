@@ -106,5 +106,14 @@ public final class DeviceKeyMapperTest {
     check(
         "".equals(DeviceProfile.parseBleManufacturerData(new byte[] {0x4C, 0x00, 'N', 'T', 1, 'S', '1'})),
         "unrelated companyId must be rejected");
+
+    // Key hint styling and inline prompt adaptation for M1 vs S1.
+    check(!m1.usesCallKeyHints(), "M1 keeps MENU/EXIT text hints");
+    check(s1.usesCallKeyHints(), "S1 uses green-call / red-hangup hints");
+    check("按 MENU 重新开启".equals(m1.adaptKeyPrompt("按 MENU 重新开启")), "M1 prompt unchanged");
+    check("按绿键重新开启".equals(s1.adaptKeyPrompt("按 MENU 重新开启")), "S1 MENU prompt adapted");
+    check("红键返回后可重试".equals(s1.adaptKeyPrompt("EXIT 返回后可重试")), "S1 EXIT prompt adapted");
+    check("进入".equals(DeviceProfile.stripHintPrefix("MENU 进入", "MENU")), "strip MENU prefix");
+    check("返回".equals(DeviceProfile.stripHintPrefix("EXIT 返回", "EXIT")), "strip EXIT prefix");
   }
 }

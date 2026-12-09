@@ -12,6 +12,7 @@ import android.os.Looper;
 import android.view.*;
 import android.widget.FrameLayout;
 import com.neotalkie.device.DeviceKeys;
+import com.neotalkie.device.KeyHintBar;
 import com.neotalkie.device.LogicalAction;
 import com.neotalkie.device.StatusStrip;
 import com.neotalkie.device.VolumeStripOverlay;
@@ -185,8 +186,7 @@ public final class AudioLinkActivity extends Activity {
     }
 
     private float rightHintLeft(String label) {
-      paint.setTextSize(14);
-      return 154 - paint.measureText(label);
+      return KeyHintBar.rightLeft(paint, label, 154, 14);
     }
 
     @Override protected void onDraw(Canvas c) {
@@ -214,7 +214,7 @@ public final class AudioLinkActivity extends Activity {
         hintText = notice;
         hintColor = C_ACCENT;
       } else if (failed) {
-        hintText = "按 MENU 重新启用";
+        hintText = KeyHintBar.adaptPrompt("按 MENU 重新启用");
         hintColor = C_MUTED;
       } else if (!ready) {
         hintText = "正在切换蓝牙音箱角色";
@@ -232,10 +232,10 @@ public final class AudioLinkActivity extends Activity {
 
       String leftHint = failed ? "MENU 重试" : (ready ? "MENU 配对" : "");
       if (!leftHint.isEmpty()) {
-        text(c, leftHint, 8, 122, 14, C_INK, 72);
+        KeyHintBar.drawLeft(c, paint, leftHint, 8, 122, 14, C_INK, 72);
       }
       String rightHint = "EXIT 返回";
-      text(c, rightHint, rightHintLeft(rightHint), 122, 14, C_INK, 80);
+      KeyHintBar.drawRight(c, paint, rightHint, 154, 122, 14, C_INK, 80);
 
       c.restore();
     }

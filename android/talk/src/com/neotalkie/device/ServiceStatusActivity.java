@@ -157,7 +157,7 @@ public final class ServiceStatusActivity extends Activity {
                               UiContract.T_TEXT_076,
                               UiContract.T_TEXT_140,
                               UiContract.T_TEXT_126,
-                              UiContract.T_TEXT_018));
+                              KeyHintBar.adaptPrompt(UiContract.T_TEXT_018)));
                       page = 0;
                       panel.invalidate();
                     }
@@ -257,8 +257,8 @@ public final class ServiceStatusActivity extends Activity {
     }
 
     float exitLeft() {
-      paint.setTextSize(UiContract.STATUS_HINT_FONT);
-      return UiContract.RIGHT - paint.measureText(UiContract.T_STATUS_EXIT_KEY);
+      return KeyHintBar.rightLeft(
+          paint, UiContract.T_STATUS_EXIT_KEY, UiContract.RIGHT, UiContract.STATUS_HINT_FONT);
     }
 
     protected void onDraw(Canvas c) {
@@ -299,8 +299,9 @@ public final class ServiceStatusActivity extends Activity {
       c.drawRect(
           0, UiContract.STATUS_FOOTER_TOP, UiContract.WIDTH, UiContract.STATUS_FOOTER_TOP + 1, paint);
       if (!running) {
-        text(
+        KeyHintBar.drawLeft(
             c,
+            paint,
             UiContract.T_SERVICE_RETEST_KEY,
             UiContract.STATUS_HINT_X,
             UiContract.STATUS_FOOTER_Y,
@@ -308,10 +309,11 @@ public final class ServiceStatusActivity extends Activity {
             UiContract.C_INK,
             UiContract.STATUS_HINT_EXIT_X - UiContract.STATUS_HINT_X);
       }
-      text(
+      KeyHintBar.drawRight(
           c,
+          paint,
           UiContract.T_STATUS_EXIT_KEY,
-          exitLeft(),
+          UiContract.RIGHT,
           UiContract.STATUS_FOOTER_Y,
           UiContract.STATUS_HINT_FONT,
           UiContract.C_INK,

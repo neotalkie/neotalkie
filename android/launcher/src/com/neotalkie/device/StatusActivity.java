@@ -618,8 +618,7 @@ public final class StatusActivity extends Activity {
     }
 
     float rightHintLeft(String label) {
-      paint.setTextSize(UiContract.STATUS_HINT_FONT);
-      return UiContract.RIGHT - paint.measureText(label);
+      return KeyHintBar.rightLeft(paint, label, UiContract.RIGHT, UiContract.STATUS_HINT_FONT);
     }
 
     protected void onDraw(Canvas c) {
@@ -756,18 +755,20 @@ public final class StatusActivity extends Activity {
           0, UiContract.STATUS_FOOTER_TOP, UiContract.WIDTH, UiContract.STATUS_FOOTER_TOP + 1, paint);
 
       if (mode == MODE_MENU) {
-        text(
+        KeyHintBar.drawLeft(
             c,
+            paint,
             UiContract.T_MENU_ENTER,
             UiContract.STATUS_HINT_X,
             UiContract.STATUS_FOOTER_Y,
             UiContract.STATUS_HINT_FONT,
             UiContract.C_INK,
             UiContract.STATUS_HINT_EXIT_X - UiContract.STATUS_HINT_X);
-        text(
+        KeyHintBar.drawRight(
             c,
+            paint,
             UiContract.T_STATUS_EXIT_KEY,
-            rightHintLeft(UiContract.T_STATUS_EXIT_KEY),
+            UiContract.RIGHT,
             UiContract.STATUS_FOOTER_Y,
             UiContract.STATUS_HINT_FONT,
             UiContract.C_INK,
@@ -789,8 +790,9 @@ public final class StatusActivity extends Activity {
         else if (otaState == OTA_UP_TO_DATE) leftHint = UiContract.T_OTA_RECHECK_KEY;
         else if (otaState == OTA_ERROR) leftHint = UiContract.T_BLE_RETRY_KEY;
         if (!leftHint.isEmpty()) {
-          text(
+          KeyHintBar.drawLeft(
               c,
+              paint,
               leftHint,
               UiContract.STATUS_HINT_X,
               UiContract.STATUS_FOOTER_Y,
@@ -800,10 +802,11 @@ public final class StatusActivity extends Activity {
         }
         String rightHint =
             (otaState == OTA_UPDATING) ? UiContract.T_BLE_CANCEL_KEY : UiContract.T_STATUS_EXIT_KEY;
-        text(
+        KeyHintBar.drawRight(
             c,
+            paint,
             rightHint,
-            rightHintLeft(rightHint),
+            UiContract.RIGHT,
             UiContract.STATUS_FOOTER_Y,
             UiContract.STATUS_HINT_FONT,
             UiContract.C_INK,
@@ -818,10 +821,11 @@ public final class StatusActivity extends Activity {
             UiContract.STATUS_HINT_FONT,
             UiContract.C_INK,
             UiContract.STATUS_HINT_EXIT_X - UiContract.STATUS_HINT_X);
-        text(
+        KeyHintBar.drawRight(
             c,
+            paint,
             UiContract.T_STATUS_EXIT_KEY,
-            rightHintLeft(UiContract.T_STATUS_EXIT_KEY),
+            UiContract.RIGHT,
             UiContract.STATUS_FOOTER_Y,
             UiContract.STATUS_HINT_FONT,
             UiContract.C_INK,
