@@ -27,6 +27,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import com.neotalkie.device.DeviceKeys;
 import com.neotalkie.device.LogicalAction;
+import com.neotalkie.device.RadioContent;
 import com.neotalkie.device.ScreenPower;
 import com.neotalkie.device.VolumeStripOverlay;
 import java.io.ByteArrayOutputStream;
@@ -132,7 +133,7 @@ public final class LanVoiceActivity extends Activity implements LanVoiceServer.L
     screen.addView(scroll);
     volume = new VolumeStripOverlay(this);
     screen.addView(volume);
-    setContentView(screen);
+    RadioContent.set(this, screen);
     actionButton.requestFocus();
     render();
   }
