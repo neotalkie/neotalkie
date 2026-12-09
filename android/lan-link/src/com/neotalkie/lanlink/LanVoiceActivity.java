@@ -67,8 +67,23 @@ public final class LanVoiceActivity extends Activity implements LanVoiceServer.L
   private final BroadcastReceiver physicalPtt = new BroadcastReceiver() {
     public void onReceive(Context context, Intent intent) {
       if (!resumed || !hasWindowFocus()) return;
-      if ("com.zello.ptt.down".equals(intent.getAction())) onPttDown();
-      else onPttUp();
+      String action = intent.getAction();
+      com.neotalkie.device.DeviceProfile profile = DeviceKeys.profile();
+      if (profile.isPttDownAction(action)) {
+        onPttDown();
+        return;
+      }
+      if (profile.isPttUpAction(action)) {
+        onPttUp();
+        return;
+      }
+      LogicalAction nav = DeviceKeys.resolveNavBroadcast(action);
+      if (nav == LogicalAction.NAV_UP || nav == LogicalAction.NAV_DOWN) {
+        int keyCode =
+            nav == LogicalAction.NAV_UP ? KeyEvent.KEYCODE_DPAD_UP : KeyEvent.KEYCODE_DPAD_DOWN;
+        dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, keyCode));
+        dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, keyCode));
+      }
     }
   };
 
@@ -136,8 +151,12 @@ public final class LanVoiceActivity extends Activity implements LanVoiceServer.L
     super.onResume();
     resumed = true;
     ScreenPower.configure(this);
-    IntentFilter pttFilter = new IntentFilter("com.zello.ptt.down");
-    pttFilter.addAction("com.zello.ptt.up");
+    com.neotalkie.device.DeviceProfile profile = DeviceKeys.profile();
+    IntentFilter pttFilter = new IntentFilter();
+    for (String pttAction : profile.pttDownActions()) pttFilter.addAction(pttAction);
+    for (String pttAction : profile.pttUpActions()) pttFilter.addAction(pttAction);
+    for (String navAction : profile.navUpBroadcastActions()) pttFilter.addAction(navAction);
+    for (String navAction : profile.navDownBroadcastActions()) pttFilter.addAction(navAction);
     registerReceiver(physicalPtt, pttFilter);
 
     IntentFilter netFilter = new IntentFilter(WifiManager.NETWORK_STATE_CHANGED_ACTION);

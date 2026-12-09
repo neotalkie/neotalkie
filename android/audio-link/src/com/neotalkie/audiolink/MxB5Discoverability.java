@@ -4,16 +4,16 @@ import android.Manifest;
 import android.bluetooth.BluetoothAdapter;
 import android.content.Context;
 import android.content.pm.PackageManager;
-import android.os.Build;
 import android.util.Log;
+import com.neotalkie.device.DeviceKeys;
 import java.lang.reflect.Method;
 
-/** The mx_b5 system API is absent from the public Android SDK. */
+/** System discoverability API absent from the public Android SDK (used on M1 priv-app). */
 final class MxB5Discoverability {
   static final int SECONDS = 120;
 
   static boolean request(Context context, BluetoothAdapter adapter) {
-    if (!"mx_b5".equalsIgnoreCase(Build.MODEL) || Build.VERSION.SDK_INT != 22
+    if (!DeviceKeys.profile().btSpeakerSupported()
         || context.checkCallingOrSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS)
             != PackageManager.PERMISSION_GRANTED) return false;
     try {

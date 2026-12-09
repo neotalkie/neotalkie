@@ -3,13 +3,13 @@ package com.neotalkie.audiolink;
 import android.bluetooth.BluetoothAdapter;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.os.Build;
 import android.os.SystemClock;
+import com.neotalkie.device.DeviceKeys;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 
-/** Pure A2DP Sink Bluetooth speaker role switcher for mx_b5 (explicitly disables HFP mic). */
+/** Pure A2DP Sink Bluetooth speaker role switcher for M1 (mx_b5 / B5 8.1; disables HFP mic). */
 final class MxB5AudioRole {
   private static final String HFP = "persist.service.bt.hfp.client";
   private static final String A2DP = "persist.service.bt.a2dp.sink";
@@ -18,8 +18,8 @@ final class MxB5AudioRole {
     Process process = new ProcessBuilder("/system/bin/getprop", property).start();
     try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream(), "UTF-8"))) {
       String value = reader.readLine();
-      if (process.waitFor() != 0 || value == null) throw new IOException("读取蓝牙配置失败");
-      return value.trim();
+      if (process.waitFor() != 0) throw new IOException("读取蓝牙配置失败");
+      return value == null ? "" : value.trim();
     }
   }
 
@@ -57,8 +57,8 @@ final class MxB5AudioRole {
   private static void switchRoles(SharedPreferences prefs, boolean open) throws IOException, InterruptedException {
     boolean legacySession = prefs.contains("wasEnabled") || "true".equals(prefs.getString("applied", ""));
     if (!open && !legacySession) return;
-    if (!"mx_b5".equalsIgnoreCase(Build.MODEL) || Build.VERSION.SDK_INT != 22)
-      throw new IOException("此版本适用于 mx_b5 安卓 5.1 手台");
+    if (!DeviceKeys.profile().btSpeakerSupported())
+      throw new IOException("当前机型暂不支持蓝牙音箱角色切换");
     BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
     if (adapter == null) throw new IOException("设备没有蓝牙适配器");
     String hfp = readRole(HFP);
