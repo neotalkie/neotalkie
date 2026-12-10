@@ -3,7 +3,6 @@ package com.neotalkie.audiolink;
 import android.app.Activity;
 import android.bluetooth.BluetoothAdapter;
 import android.content.*;
-import android.graphics.*;
 import android.media.AudioManager;
 import android.os.Bundle;
 import android.os.Handler;
@@ -14,8 +13,8 @@ import android.widget.FrameLayout;
 import com.neotalkie.device.DeviceKeys;
 import com.neotalkie.device.KeyHintBar;
 import com.neotalkie.device.LogicalAction;
+import com.neotalkie.device.ModeStatusPanel;
 import com.neotalkie.device.RadioContent;
-import com.neotalkie.device.StatusStrip;
 import com.neotalkie.device.VolumeStripOverlay;
 
 /** Unified 160x128 NeoTalkie Canvas UI for pure Bluetooth speaker mode (A2DP sink only, no mic). */
@@ -23,25 +22,15 @@ public final class AudioLinkActivity extends Activity {
   private static final int DISCOVERABLE = 1;
   private static final long NOTICE_MS = 3500L;
 
-  private static final int C_BG = 0xff121316;
-  private static final int C_PAGE_TITLE = 0xfff3f2ed;
-  private static final int C_INK = 0xffe6e7e9;
-  private static final int C_READY = 0xff42b49a;
-  private static final int C_ACCENT = 0xffff6b3d;
-  private static final int C_MUTED = 0xff9eb0aa;
-  private static final int C_WAIT_BG = 0xff222222;
-  private static final int C_WAIT_EDGE = 0xff444444;
-
   private final Handler main = new Handler(Looper.getMainLooper());
-  private Panel panel;
-  private StatusStrip statusStrip;
+  private ModeStatusPanel panel;
   private VolumeStripOverlay volume;
   private PttService speaker;
   private boolean bound;
   private String notice = "";
   private final Runnable clearNotice = () -> {
     notice = "";
-    if (panel != null) panel.invalidate();
+    render();
   };
 
   private final ServiceConnection connection = new ServiceConnection() {
@@ -59,9 +48,11 @@ public final class AudioLinkActivity extends Activity {
 
   @Override public void onCreate(Bundle saved) {
     super.onCreate(saved);
+    getWindow()
+        .setFlags(
+            WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
     getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-    panel = new Panel();
-    statusStrip = new StatusStrip(this, panel);
+    panel = new ModeStatusPanel(this, this::activate, this::onBackPressed);
     volume = new VolumeStripOverlay(this);
     FrameLayout screen = new FrameLayout(this);
     screen.addView(panel, new FrameLayout.LayoutParams(-1, -1));
@@ -71,7 +62,28 @@ public final class AudioLinkActivity extends Activity {
   }
 
   private void render() {
-    if (panel != null) panel.invalidate();
+    if (panel == null) return;
+    boolean failed = speaker != null && speaker.failed;
+    boolean ready = speaker != null && speaker.ready;
+    String statusLabel = speaker == null ? "启动中" : speaker.message;
+    BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
+    String btName = adapter == null ? null : adapter.getName();
+    String primary =
+        failed
+            ? "启用失败"
+            : ((btName == null || btName.trim().isEmpty()) ? "蓝牙未命名" : btName.trim());
+    String meta;
+    if (!notice.isEmpty()) {
+      meta = notice;
+    } else if (failed) {
+      meta = KeyHintBar.adaptPrompt("按 MENU 重新启用");
+    } else if (!ready) {
+      meta = "正在切换蓝牙音箱角色";
+    } else {
+      meta = "连接手机或电脑播放";
+    }
+    String leftHint = failed ? "MENU 重试" : (ready ? "MENU 配对" : "");
+    panel.setState("蓝牙音箱 · " + statusLabel, primary, meta, ready, leftHint, "EXIT 返回");
   }
 
   private void showNotice(String text) {
@@ -149,12 +161,12 @@ public final class AudioLinkActivity extends Activity {
 
   @Override protected void onResume() {
     super.onResume();
-    statusStrip.start();
+    panel.startStatus();
     render();
   }
 
   @Override protected void onPause() {
-    statusStrip.stop();
+    panel.stopStatus();
     volume.hide();
     super.onPause();
   }
@@ -166,98 +178,5 @@ public final class AudioLinkActivity extends Activity {
     bound = false;
     speaker = null;
     super.onStop();
-  }
-
-  final class Panel extends View {
-    final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-    Panel() {
-      super(AudioLinkActivity.this);
-      setFocusable(true);
-    }
-
-    private void text(Canvas c, String s, float x, float y, int size, int color, int width) {
-      paint.setTextSize(size);
-      paint.setColor(color);
-      if (paint.measureText(s) > width) {
-        int end = paint.breakText(s, true, width - paint.measureText("…"), null);
-        s = s.substring(0, end) + "…";
-      }
-      c.drawText(s, x, y, paint);
-    }
-
-    private float rightHintLeft(String label) {
-      return KeyHintBar.rightLeft(paint, label, 154, 14);
-    }
-
-    @Override protected void onDraw(Canvas c) {
-      c.save();
-      c.scale(getWidth() / 160f, getHeight() / 128f);
-      c.drawColor(C_BG);
-      statusStrip.draw(c);
-
-      text(c, "蓝牙音箱模式", 8, 46, 18, C_PAGE_TITLE, 144);
-
-      boolean failed = speaker != null && speaker.failed;
-      boolean ready = speaker != null && speaker.ready;
-      String statusText = speaker == null ? "正在启用蓝牙音箱…" : speaker.message;
-      int statusColor = ready ? C_READY : C_ACCENT;
-      text(c, statusText, 8, 65, 14, statusColor, 144);
-
-      BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
-      String btName = adapter == null ? null : adapter.getName();
-      String deviceLine = (btName == null || btName.trim().isEmpty()) ? "蓝牙未命名" : ("设备 " + btName.trim());
-      text(c, deviceLine, 8, 83, 13, C_INK, 144);
-
-      String hintText;
-      int hintColor;
-      if (!notice.isEmpty()) {
-        hintText = notice;
-        hintColor = C_ACCENT;
-      } else if (failed) {
-        hintText = KeyHintBar.adaptPrompt("按 MENU 重新启用");
-        hintColor = C_MUTED;
-      } else if (!ready) {
-        hintText = "正在切换蓝牙音箱角色";
-        hintColor = C_MUTED;
-      } else {
-        hintText = "连接手机或电脑播放音乐";
-        hintColor = C_MUTED;
-      }
-      text(c, hintText, 8, 99, 12, hintColor, 144);
-
-      paint.setColor(C_WAIT_BG);
-      c.drawRect(0, 104, 160, 128, paint);
-      paint.setColor(C_WAIT_EDGE);
-      c.drawRect(0, 104, 160, 105, paint);
-
-      String leftHint = failed ? "MENU 重试" : (ready ? "MENU 配对" : "");
-      if (!leftHint.isEmpty()) {
-        KeyHintBar.drawLeft(c, paint, leftHint, 8, 122, 14, C_INK, 72);
-      }
-      String rightHint = "EXIT 返回";
-      KeyHintBar.drawRight(c, paint, rightHint, 154, 122, 14, C_INK, 80);
-
-      c.restore();
-    }
-
-    @Override public boolean onTouchEvent(MotionEvent event) {
-      if (event.getAction() == MotionEvent.ACTION_UP) {
-        float x = event.getX() * 160f / getWidth();
-        float y = event.getY() * 128f / getHeight();
-        if (y >= 104) {
-          if (x >= rightHintLeft("EXIT 返回")) onBackPressed();
-          else activate();
-        }
-        performClick();
-        return true;
-      }
-      return true;
-    }
-
-    @Override public boolean performClick() {
-      super.performClick();
-      return true;
-    }
   }
 }
