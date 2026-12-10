@@ -16,7 +16,6 @@ import java.io.File;
 public final class HomeActivity extends Activity {
   private final ArrayList<Entry> entries = new ArrayList<>();
   private int selected;
-  private long lastMove;
   private HomePanel panel;
   private StatusStrip statusStrip;
   private VolumeStrip volumeStrip;
@@ -201,11 +200,7 @@ public final class HomeActivity extends Activity {
     if (action == LogicalAction.NAV_LEFT || action == LogicalAction.NAV_UP) direction = -1;
     if (action == LogicalAction.NAV_RIGHT || action == LogicalAction.NAV_DOWN) direction = 1;
     if (direction != 0) {
-      if (down
-          && e.getRepeatCount() == 0
-          && SystemClock.elapsedRealtime() - lastMove > 250
-          && !entries.isEmpty()) {
-        lastMove = SystemClock.elapsedRealtime();
+      if (down && e.getRepeatCount() == 0 && !entries.isEmpty()) {
         selected = (selected + direction + entries.size()) % entries.size();
         panel.invalidate();
       }
@@ -256,11 +251,11 @@ public final class HomeActivity extends Activity {
       pixelPaint.setColor(color);
       float limit = r * r + r * 0.35f;
       for (int dy = -r; dy <= r; dy++) {
-        for (int dx = -r; dx <= r; dx++) {
-          if (dx * dx + dy * dy <= limit) {
-            c.drawRect(cx + dx, cy + dy, cx + dx + 1, cy + dy + 1, pixelPaint);
-          }
-        }
+        float rem = limit - dy * dy;
+        if (rem < 0f) continue;
+        int half = Math.min(r, (int) Math.floor(Math.sqrt(rem)));
+        while (half > 0 && half * half + dy * dy > limit) half--;
+        c.drawRect(cx - half, cy + dy, cx + half + 1, cy + dy + 1, pixelPaint);
       }
     }
 

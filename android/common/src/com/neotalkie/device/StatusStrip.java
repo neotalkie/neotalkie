@@ -109,41 +109,43 @@ public final class StatusStrip extends BroadcastReceiver {
     if (clock != null) canvas.drawBitmap(clock, 6, 3, null);
     if (network.equals("WiFi")) {
       canvas.drawBitmap(PixelArt.WIFI[Math.max(0, bars)], 103, 4, null);
-    } else {
+    } else if (!network.equals(UiContract.T_TEXT_095)) {
       paint.setColor(Color.WHITE);
       paint.setTextSize(14);
       canvas.drawText(
-          network.equals(UiContract.T_TEXT_097) ? UiContract.T_TEXT_096 : network.equals(UiContract.T_TEXT_036) ? UiContract.T_TEXT_110 : UiContract.T_TEXT_095, 103, 19, paint);
+          network.equals(UiContract.T_TEXT_097) ? UiContract.T_TEXT_096 : UiContract.T_TEXT_110,
+          103,
+          19,
+          paint);
     }
     paint.setColor(Color.WHITE);
     canvas.drawRect(87, 3, 91, 5, paint);
     canvas.drawRect(84, 5, 94, 22, paint);
     paint.setColor(UiContract.C_BG);
     canvas.drawRect(86, 7, 92, 20, paint);
-    paint.setColor(Color.WHITE);
+    paint.setColor(charging ? UiContract.C_CHARGING_FILL : Color.WHITE);
     if (battery > 0) canvas.drawRect(86, 20 - Math.max(1, battery * 13 / 100), 92, 20, paint);
     // The adjacent bolt preserves the battery fill, including at full charge.
     if (charging) {
+      paint.setColor(UiContract.C_CHARGING_BOLT);
       for (int y = 0; y < BOLT.length; y++)
         for (int x = 0; x < 6; x++)
           if ((BOLT[y] & (1 << (5 - x))) != 0) canvas.drawRect(96 + x, 7 + y, 97 + x, 8 + y, paint);
     }
+    paint.setColor(Color.WHITE);
     canvas.drawRect(6, 26, 154, 27, paint);
   }
 
   private void drawCompact(Canvas canvas) {
     if (clock != null) canvas.drawBitmap(clock, 6, 3, null);
     int rightCursor = UiContract.RIGHT;
+    boolean hasNetwork = !network.equals(UiContract.T_TEXT_095);
     if (network.equals("WiFi")) {
       rightCursor -= 13;
       canvas.drawBitmap(PixelArt.WIFI_COMPACT[Math.max(0, bars)], rightCursor, 3, null);
-    } else {
+    } else if (hasNetwork) {
       String label =
-          network.equals(UiContract.T_TEXT_097)
-              ? UiContract.T_TEXT_096
-              : network.equals(UiContract.T_TEXT_036)
-                  ? UiContract.T_TEXT_110
-                  : UiContract.T_TEXT_095;
+          network.equals(UiContract.T_TEXT_097) ? UiContract.T_TEXT_096 : UiContract.T_TEXT_110;
       paint.setColor(Color.WHITE);
       paint.setTextSize(10);
       paint.setTextAlign(Paint.Align.LEFT);
@@ -151,7 +153,7 @@ public final class StatusStrip extends BroadcastReceiver {
       rightCursor -= w;
       canvas.drawText(label, rightCursor, 12, paint);
     }
-    int batX = rightCursor - 21;
+    int batX = hasNetwork ? (rightCursor - 21) : (rightCursor - 16);
     pixelPaint.setColor(Color.WHITE);
     canvas.drawRect(batX, 4, batX + 14, 12, pixelPaint);
     pixelPaint.setColor(UiContract.C_BG);
@@ -160,10 +162,12 @@ public final class StatusStrip extends BroadcastReceiver {
     canvas.drawRect(batX + 14, 6, batX + 16, 10, pixelPaint);
     if (battery > 0) {
       int fill = Math.max(1, battery * 10 / 100);
+      pixelPaint.setColor(charging ? UiContract.C_CHARGING_FILL : Color.WHITE);
       canvas.drawRect(batX + 2, 6, batX + 2 + fill, 10, pixelPaint);
     }
     if (charging) {
       int bx = batX - 6;
+      pixelPaint.setColor(UiContract.C_CHARGING_BOLT);
       canvas.drawRect(bx + 2, 4, bx + 4, 6, pixelPaint);
       canvas.drawRect(bx + 1, 6, bx + 4, 7, pixelPaint);
       canvas.drawRect(bx, 7, bx + 4, 8, pixelPaint);

@@ -53,11 +53,11 @@
   },
   "charging": {
     "input": "282f852e8e5c3bdf1d78ea9d38f7a28b354528145299c197ad70e3effa952e0f",
-    "revision": "099a3f12b6fa27986fb8d7a753f6b8f015841f4ed24df82d3303bea618ebc04f"
+    "revision": "4e3ea0e5c0f460cc7c2c7ffe0d05806f0eec6b0364cf33ed36edb74e139c2389"
   },
   "offline": {
     "input": "4b8860b0511c1a6a0d9ddd4dc0c8ff724a1df8bc8f084d691969f13d29b2e78a",
-    "revision": "b4974bcba0a223680f8f1da6e6e5b5ad33dd00571626d3eeabafbbb10d0485de"
+    "revision": "afdcc5231be229d6ddf8ef08e736755a64e8b0beb86a5acf1e5b7d050791aaac"
   },
   "error": {
     "input": "32bc914684afd6e636106ede08cfd7f958ae44eb26b757904027571d6ca99d58",
@@ -293,7 +293,7 @@
   },
   "battery-full-charging": {
     "input": "53dc1bde088a24db7ff85a35fa6cf1ea37b06212187097c1e2495bd7cf62f3dd",
-    "revision": "132af894c8dfe395a40bca610400883d94127188cffa724eff6dbc310058f2d4"
+    "revision": "5cd34b818e41aad5294ff77bac01ac54dc122d51fbc029d7531793fee4737d28"
   },
   "header-mobile": {
     "input": "5e1ea50f093f329f077319c69aa6b91b23c5114010ea5f9f3271e7280552ca88",
@@ -317,7 +317,7 @@
   },
   "device-charging": {
     "input": "ea53c4fd77f727cf663458a63fd06b045aed4911ae92a0c6b228566c85ee9ef2",
-    "revision": "55bfbc60e85bfb32f56ce93a99a7d15c4620ee335c726a0779e7bf0c9335498a"
+    "revision": "d1ae81dd87b1c285362f498f7dc3775f04b282b7bd837482eb2ca56f575f12e9"
   },
   "device-full": {
     "input": "5017d6af4e37a638e4b6c8738dac96d2cba69668e4a6183515fbbf25a9ba7deb",
@@ -345,7 +345,7 @@
   },
   "network-offline": {
     "input": "5bb18266d7beffe829afaa9d061f1f6613933d281d8c589f8d3e8b78c717a621",
-    "revision": "9d99ffd8c99526f3c2ab7a126cb19912049e2f1db36e3a54830f6870b0e81e47"
+    "revision": "d541512f2b50dec77fb7079ba8ff36cb2af63cf604e4142dbb1133bf656a5454"
   },
   "network-mobile": {
     "input": "eeb3130aa85347bd835609704f4da1fd323c4a424a7cee36e20ac5ff05226da2",
@@ -581,7 +581,7 @@
   },
   "ble-ready": {
     "input": "940ed0bfaa84b73ea2008ce8c2f5fd84eb3b75378fe2db52d002f721fd545471",
-    "revision": "41225e673e96af214c32aba899025ac987121e8708acc9d29e94cba5bd02389d"
+    "revision": "d3b9e0049635bb53f49a09030359db95d5cdb1beac7146b96a7a1fc51342e461"
   },
   "ble-connected": {
     "input": "ae4eef9d96cd3751bf0adb11f5731333bcceabcee6c415c88e584bcfc308fe15",
@@ -605,7 +605,7 @@
   },
   "manager-enabled": {
     "input": "a3766999b1f91f00aa16303d76554c4c1e571838dc874d20468eaa11c3aa4b35",
-    "revision": "41011b68860ba8a66b439e21c505bf2d6f20e91aeb7c71b72b882ee29d2888c6"
+    "revision": "90f4415e6e65f694d3f8d510a3ea386f6e09d961c30fe212f94c58ac9ee8b15d"
   },
   "manager-enable": {
     "input": "803eed74ba56987df118f8c0c9df61d2efd61113c3d289fb03c162070d57f5f9",

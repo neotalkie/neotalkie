@@ -82,13 +82,14 @@ async () => {
   const unplugged=Array.from(context.getImageData(0,0,160,128).data);
   renderScreen(tall,createState({battery:52,charging:true}),0);
   const plugged=Array.from(context.getImageData(0,0,160,128).data);
-  let boltWhite=0, unchanged=true;
+  let boltYellow=0, fillGreen=0, unchanged=true;
   for(let y=0;y<128;y++)for(let x=0;x<160;x++){
     const pos=(y*160+x)*4;
-    if(x>=96&&x<102&&y>=7&&y<19){if(plugged[pos]===255)boltWhite++;}
+    if(x>=96&&x<102&&y>=7&&y<19){if(plugged[pos]===250&&plugged[pos+1]===204&&plugged[pos+2]===21)boltYellow++;}
+    else if(x>=86&&x<92&&y>=7&&y<20){if(plugged[pos]===34&&plugged[pos+1]===197&&plugged[pos+2]===94)fillGreen++;}
     else for(let ch=0;ch<4;ch++)if(plugged[pos+ch]!==unplugged[pos+ch])unchanged=false;
   }
-  check('charging adds a white bolt while preserving battery level and layout',boltWhite>20&&unchanged);
+  check('charging adds a yellow bolt and green battery fill while preserving layout',boltYellow>20&&fillGreen>20&&unchanged);
   sim.select('charging');
   check('charging preset updates editor',sim.state.charging&&document.getElementById('charging').checked);
   document.getElementById('charging').click();

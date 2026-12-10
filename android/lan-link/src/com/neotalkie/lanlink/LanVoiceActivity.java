@@ -6,10 +6,8 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.graphics.Color;
-import android.graphics.Typeface;
-import android.graphics.drawable.ColorDrawable;
-import android.graphics.drawable.StateListDrawable;
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.media.AudioManager;
 import android.net.ConnectivityManager;
 import android.net.wifi.WifiInfo;
@@ -17,18 +15,17 @@ import android.net.wifi.WifiManager;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.util.Log;
-import android.util.TypedValue;
-import android.view.Gravity;
 import android.view.KeyEvent;
-import android.widget.Button;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.WindowManager;
 import android.widget.FrameLayout;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
-import android.widget.TextView;
 import com.neotalkie.device.DeviceKeys;
+import com.neotalkie.device.KeyHintBar;
 import com.neotalkie.device.LogicalAction;
 import com.neotalkie.device.RadioContent;
 import com.neotalkie.device.ScreenPower;
+import com.neotalkie.device.StatusStrip;
 import com.neotalkie.device.VolumeStripOverlay;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -49,8 +46,17 @@ import java.util.Enumeration;
  */
 public final class LanVoiceActivity extends Activity implements LanVoiceServer.Listener {
   private static final String TAG = "VoiceOverLan";
-  private TextView titleView, codeView, statusView;
-  private Button actionButton;
+  private static final int C_BG = 0xff121316;
+  private static final int C_PAGE_TITLE = 0xfff3f2ed;
+  private static final int C_INK = 0xffe6e7e9;
+  private static final int C_READY = 0xff42b49a;
+  private static final int C_ACCENT = 0xffff6b3d;
+  private static final int C_MUTED = 0xff9eb0aa;
+  private static final int C_WAIT_BG = 0xff222222;
+  private static final int C_WAIT_EDGE = 0xff444444;
+
+  private Panel panel;
+  private StatusStrip statusStrip;
   private VolumeStripOverlay volume;
   private LanAuth auth;
   private LanUplinkBuffer uplinkBuffer;
@@ -97,6 +103,9 @@ public final class LanVoiceActivity extends Activity implements LanVoiceServer.L
 
   @Override protected void onCreate(Bundle saved) {
     super.onCreate(saved);
+    getWindow()
+        .setFlags(
+            WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
     setVolumeControlStream(AudioManager.STREAM_MUSIC);
     BluetoothAdapter bt = BluetoothAdapter.getDefaultAdapter();
     if (bt != null && bt.getName() != null && !bt.getName().trim().isEmpty()) {
@@ -107,51 +116,21 @@ public final class LanVoiceActivity extends Activity implements LanVoiceServer.L
     mdns = new LanMdnsAdvertiser(this);
     audioBridge = new LanAudioBridge();
 
-    LinearLayout box = new LinearLayout(this);
-    box.setOrientation(LinearLayout.VERTICAL);
-    box.setBackgroundColor(0xff101417);
-
-    titleView = label(box, 13, 0xff9fb6c0, false);
-    codeView = label(box, 20, Color.WHITE, true);
-    statusView = label(box, 12, 0xff42b49a, false);
-
-    actionButton = new Button(this);
-    actionButton.setSingleLine();
-    actionButton.setFocusableInTouchMode(true);
-    actionButton.setTextColor(Color.WHITE);
-    StateListDrawable bg = new StateListDrawable();
-    bg.addState(new int[]{android.R.attr.state_focused}, new ColorDrawable(0xfff04e1a));
-    bg.addState(new int[]{}, new ColorDrawable(0xff23323a));
-    actionButton.setBackground(bg);
-    actionButton.setOnClickListener(v -> activate());
-    box.addView(actionButton, new LinearLayout.LayoutParams(-1, -2));
-
-    ScrollView scroll = new ScrollView(this);
-    scroll.setFillViewport(true);
-    scroll.addView(box);
-    FrameLayout screen = new FrameLayout(this);
-    screen.addView(scroll);
+    panel = new Panel();
+    statusStrip = new StatusStrip(this, panel);
     volume = new VolumeStripOverlay(this);
-    screen.addView(volume);
+    FrameLayout screen = new FrameLayout(this);
+    screen.addView(panel, new FrameLayout.LayoutParams(-1, -1));
+    screen.addView(volume, new FrameLayout.LayoutParams(-1, -1));
     RadioContent.set(this, screen);
-    actionButton.requestFocus();
     render();
-  }
-
-  private TextView label(LinearLayout box, float sp, int color, boolean mono) {
-    TextView v = new TextView(this);
-    v.setGravity(Gravity.CENTER);
-    v.setTextColor(color);
-    v.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
-    if (mono) v.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-    box.addView(v, new LinearLayout.LayoutParams(-1, -2));
-    return v;
   }
 
   @Override protected void onResume() {
     super.onResume();
     resumed = true;
     ScreenPower.configure(this);
+    statusStrip.start();
     com.neotalkie.device.DeviceProfile profile = DeviceKeys.profile();
     IntentFilter pttFilter = new IntentFilter();
     for (String pttAction : profile.pttDownActions()) pttFilter.addAction(pttAction);
@@ -169,6 +148,7 @@ public final class LanVoiceActivity extends Activity implements LanVoiceServer.L
 
   @Override protected void onPause() {
     resumed = false;
+    statusStrip.stop();
     volume.hide();
     try { unregisterReceiver(physicalPtt); } catch (IllegalArgumentException ignored) {}
     try { unregisterReceiver(networkChanges); } catch (IllegalArgumentException ignored) {}
@@ -258,34 +238,100 @@ public final class LanVoiceActivity extends Activity implements LanVoiceServer.L
   }
 
   private void render() {
-    int buffered = uplinkBuffer == null ? 0 : uplinkBuffer.pendingSegmentCount();
-    if (wifiMissing || server == null) {
-      titleView.setText("Voice over Lan");
-      codeView.setText(pttHeld ? "正在缓冲" : "请连接 Wi-Fi");
-      if (pttHeld) {
-        statusView.setText("离线本地录音中");
-      } else if (buffered > 0) {
-        statusView.setText("已缓冲 " + buffered + " 段 · 待重连");
-      } else {
-        statusView.setText("局域网服务未启动");
+    if (panel != null) panel.invalidate();
+  }
+
+  final class Panel extends View {
+    final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+    Panel() {
+      super(LanVoiceActivity.this);
+      setFocusable(true);
+    }
+
+    private void text(Canvas c, String s, float x, float y, int size, int color, int width) {
+      paint.setTextSize(size);
+      paint.setColor(color);
+      if (paint.measureText(s) > width) {
+        int end = paint.breakText(s, true, width - paint.measureText("…"), null);
+        s = s.substring(0, end) + "…";
       }
-      actionButton.setText("重新启动");
-    } else if (connectedClient != null) {
-      titleView.setText("已连 · " + connectedClient);
-      codeView.setText(pttHeld ? "正在传音" : (receivingAudio ? "正在播报" : "等待 PTT"));
-      statusView.setText(addressLabel);
-      actionButton.setText("断开连接");
-    } else {
-      titleView.setText(addressLabel.isEmpty() ? "Voice over Lan" : addressLabel);
-      codeView.setText(pttHeld ? "正在缓冲" : server.formattedCode());
-      if (pttHeld) {
-        statusView.setText("离线本地录音中");
-      } else if (buffered > 0) {
-        statusView.setText("待连接 · 已缓冲 " + buffered + " 段");
+      c.drawText(s, x, y, paint);
+    }
+
+    private float rightHintLeft(String label) {
+      return KeyHintBar.rightLeft(paint, label, 154, 14);
+    }
+
+    @Override protected void onDraw(Canvas c) {
+      c.save();
+      c.scale(getWidth() / 160f, getHeight() / 128f);
+      c.drawColor(C_BG);
+      statusStrip.draw(c);
+
+      int buffered = uplinkBuffer == null ? 0 : uplinkBuffer.pendingSegmentCount();
+      text(c, "Voice over Lan", 8, 46, 18, C_PAGE_TITLE, 144);
+
+      String statusText;
+      int statusColor;
+      String detailLine;
+      String hintText;
+      String leftHint;
+      if (wifiMissing || server == null) {
+        statusText = pttHeld ? "正在缓冲录音" : "请连接 Wi-Fi";
+        statusColor = C_ACCENT;
+        detailLine = buffered > 0 ? ("已缓冲 " + buffered + " 段 · 待重连") : "局域网服务未启动";
+        hintText = KeyHintBar.adaptPrompt("按 MENU 重新启动");
+        leftHint = "MENU 重试";
+      } else if (connectedClient != null) {
+        statusText = pttHeld ? "正在传音" : (receivingAudio ? "正在播报" : ("已连 · " + connectedClient));
+        statusColor = (pttHeld || receivingAudio) ? C_ACCENT : C_READY;
+        detailLine = addressLabel.isEmpty() ? deviceName : addressLabel;
+        hintText = pttHeld ? "松开 PTT 结束传音" : "按住 PTT 讲话";
+        leftHint = "MENU 断开";
       } else {
-        statusView.setText("等待 PC 输入确认码");
+        statusText = pttHeld ? "正在缓冲录音" : ("确认码 " + server.formattedCode());
+        statusColor = pttHeld ? C_ACCENT : C_READY;
+        detailLine = addressLabel.isEmpty() ? deviceName : addressLabel;
+        hintText =
+            pttHeld
+                ? "离线本地录音中"
+                : (buffered > 0 ? ("待连接 · 已缓冲 " + buffered + " 段") : "等待 PC 输入确认码");
+        leftHint = "MENU 换码";
       }
-      actionButton.setText("刷新确认码");
+
+      text(c, statusText, 8, 65, 14, statusColor, 144);
+      text(c, detailLine, 8, 83, 13, C_INK, 144);
+      text(c, hintText, 8, 99, 12, C_MUTED, 144);
+
+      paint.setColor(C_WAIT_BG);
+      c.drawRect(0, 104, 160, 128, paint);
+      paint.setColor(C_WAIT_EDGE);
+      c.drawRect(0, 104, 160, 105, paint);
+
+      KeyHintBar.drawLeft(c, paint, leftHint, 8, 122, 14, C_INK, 76);
+      KeyHintBar.drawRight(c, paint, "EXIT 返回", 154, 122, 14, C_INK, 80);
+
+      c.restore();
+    }
+
+    @Override public boolean onTouchEvent(MotionEvent event) {
+      if (event.getAction() == MotionEvent.ACTION_UP) {
+        float x = event.getX() * 160f / getWidth();
+        float y = event.getY() * 128f / getHeight();
+        if (y >= 104) {
+          if (x >= rightHintLeft("EXIT 返回")) onBackPressed();
+          else activate();
+        }
+        performClick();
+        return true;
+      }
+      return true;
+    }
+
+    @Override public boolean performClick() {
+      super.performClick();
+      return true;
     }
   }
 
@@ -356,7 +402,6 @@ public final class LanVoiceActivity extends Activity implements LanVoiceServer.L
           if (server != null && server.isClientConnected())
             server.sendKey("down", true, SystemClock.elapsedRealtime());
         }
-        actionButton.requestFocus();
       } else if (action == KeyEvent.ACTION_UP) {
         if (up && upHeld) {
           upHeld = false;
