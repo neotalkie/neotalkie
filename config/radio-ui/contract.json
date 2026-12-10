@@ -451,7 +451,9 @@
     "HEADER_COMPACT_EDGE": "#36383e",
     "HOME_TILE_HIGHLIGHT": "#2c2e33",
     "HOME_DOT_IDLE": "#36383e",
-    "HOME_DESC": "#b0b3b8"
+    "HOME_DESC": "#b0b3b8",
+    "CHARGING_FILL": "#22c55e",
+    "CHARGING_BOLT": "#facc15"
   },
   "timing": {
     "CAPTURE_MS": 30000,

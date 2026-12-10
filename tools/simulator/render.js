@@ -128,38 +128,34 @@ function headerCompact(c, s) {
   // Compact top bar (16px tall, divider at y=15) for icon/content-dense apps
   numbers(c, s.time, 6, 3, 2, COLORS.white);
   const type = networkType(s);
+  const hasNetwork = type !== "offline";
   let rightCursor = L.RIGHT;
   if (type === "wifi") {
     rightCursor -= 13;
     wifiCompact(c, s.wifi, rightCursor, 3);
-  } else {
-    const label =
-      type === "offline"
-        ? T.text_095
-        : type === "mobile"
-          ? T.text_096
-          : T.text_110;
+  } else if (hasNetwork) {
+    const label = type === "mobile" ? T.text_096 : T.text_110;
     font(c, 10);
     const w = Math.ceil(c.measureText(label).width);
     rightCursor -= w;
     text(c, label, rightCursor, 12, 10, COLORS.white);
   }
   // Horizontal battery (14x8 + 2x4 nub) to the left of network indicator
-  const batX = rightCursor - 21;
+  const batX = hasNetwork ? rightCursor - 21 : rightCursor - 16;
   rect(c, batX, 4, 14, 8, COLORS.white);
   rect(c, batX + 1, 5, 12, 6, COLORS.bg);
   rect(c, batX + 14, 6, 2, 4, COLORS.white);
   if (s.battery > 0) {
     const fill = Math.max(1, Math.floor((s.battery * 10) / 100));
-    rect(c, batX + 2, 6, fill, 4, COLORS.white);
+    rect(c, batX + 2, 6, fill, 4, s.charging ? C.CHARGING_FILL : COLORS.white);
   }
   if (s.charging) {
     const bx = batX - 6;
-    rect(c, bx + 2, 4, 2, 2, COLORS.white);
-    rect(c, bx + 1, 6, 3, 1, COLORS.white);
-    rect(c, bx, 7, 4, 1, COLORS.white);
-    rect(c, bx + 2, 8, 2, 2, COLORS.white);
-    rect(c, bx + 1, 10, 2, 2, COLORS.white);
+    rect(c, bx + 2, 4, 2, 2, C.CHARGING_BOLT);
+    rect(c, bx + 1, 6, 3, 1, C.CHARGING_BOLT);
+    rect(c, bx, 7, 4, 1, C.CHARGING_BOLT);
+    rect(c, bx + 2, 8, 2, 2, C.CHARGING_BOLT);
+    rect(c, bx + 1, 10, 2, 2, C.CHARGING_BOLT);
   }
   rect(c, 6, 15, 148, 1, C.HEADER_COMPACT_EDGE);
 }
@@ -174,24 +170,20 @@ function header(c, s, mode = "standard") {
   rect(c, 86, 7, 6, 13, COLORS.bg);
   if (s.battery > 0) {
     const fill = Math.max(1, Math.floor((s.battery * 13) / 100));
-    rect(c, 86, 20 - fill, 6, fill, COLORS.white);
+    rect(c, 86, 20 - fill, 6, fill, s.charging ? C.CHARGING_FILL : COLORS.white);
   }
   if (s.charging) {
     GRAPHICS.bolt.forEach((bits, y) => {
       for (let x = 0; x < 6; x++)
-        if (bits & (1 << (5 - x))) rect(c, 96 + x, 7 + y, 1, 1, COLORS.white);
+        if (bits & (1 << (5 - x))) rect(c, 96 + x, 7 + y, 1, 1, C.CHARGING_BOLT);
     });
   }
   const type = networkType(s);
   if (type === "wifi") wifi(c, s.wifi);
-  else
+  else if (type !== "offline")
     text(
       c,
-      type === "offline"
-        ? T.text_095
-        : type === "mobile"
-          ? T.text_096
-          : T.text_110,
+      type === "mobile" ? T.text_096 : T.text_110,
       103,
       19,
       14,
@@ -728,7 +720,9 @@ export function renderScreen(canvas, s, now = 0, footerOpacity) {
     const note = s.policyAction
       ? T.manager_switch_hint
       : isReady
-        ? T.ble_last_sync + (s.lastSyncText || T.ble_never_synced)
+        ? s.lastSyncText
+          ? T.ble_last_sync + s.lastSyncText
+          : ""
         : isWifiFlow
           ? s.bleName
           : s.bleStatus === "success" && !s.ip

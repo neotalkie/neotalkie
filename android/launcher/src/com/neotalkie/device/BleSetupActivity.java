@@ -590,7 +590,7 @@ public final class BleSetupActivity extends Activity {
         headline = broadcastName;
         subline = UiContract.T_BLE_SCAN;
         subColor = UiContract.C_INK;
-        note = UiContract.T_BLE_LAST_SYNC + formatSyncTime(lastSyncAt);
+        note = lastSyncAt > 0L ? (UiContract.T_BLE_LAST_SYNC + formatSyncTime(lastSyncAt)) : "";
         noteColor = syncedThisSession ? UiContract.C_PTT : 0xff9eb0aa;
       } else if (status.equals(UiContract.T_WIFI_SUCCESS)) {
         headline = status;
