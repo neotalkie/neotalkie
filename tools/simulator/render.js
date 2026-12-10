@@ -404,59 +404,81 @@ function volume(c, s, level = s.volume, maximum = 5) {
   const value = `${level}/${maximum}`;
   numbers(c, value, 132 - (value.length - 3) * 8, 112, 2, COLORS.white);
 }
-function audioLink(c, s) {
+function modeStatus(c, s, { eyebrow, primary, meta, ok, leftHint, rightHint = T.status_exit_key }) {
   rect(c, 0, 0, WIDTH, HEIGHT, COLORS.bg);
   header(c, s, "standard");
-  text(c, "蓝牙耳机模式", L.STATUS_TITLE_X, L.STATUS_TITLE_Y, L.STATUS_TITLE_FONT, C.PAGE_TITLE, 144);
-  const failed = !!s.linkFailed;
-  const statusText = s.linkStatus || "等待 PTT";
-  const starting = !failed && statusText.startsWith("正在启用");
-  const ready = !failed && !starting;
-  const talking = ready && statusText === "正在传音";
-  const waitingHost = ready && statusText === "等待电脑收音";
-  const statusColor = ready && !waitingHost ? COLORS.teal : COLORS.orangeText;
-  if (talking) {
-    rect(c, 8, 56, 6, 6, COLORS.teal);
-    text(c, statusText, 18, 65, 14, statusColor, 134);
-  } else {
-    text(c, statusText, 8, 65, 14, statusColor, 144);
+  const accent = ok ? COLORS.teal : COLORS.orange;
+  rect(c, 8, 36, 3, 56, accent);
+  text(c, eyebrow, 17, 46, 11, accent, 135);
+  let primarySize = 17;
+  font(c, primarySize);
+  while (primarySize > 13 && c.measureText(primary).width > 135) {
+    primarySize -= 1;
+    font(c, primarySize);
   }
-  const deviceLine = s.linkDeviceName ? `设备 ${s.linkDeviceName}` : "蓝牙未命名";
-  text(c, deviceLine, 8, 83, 13, COLORS.ink, 144);
-  let hintText = "按住 PTT 传音 · 松开静音";
-  let hintColor = "#9eb0aa";
-  if (s.linkToast) {
-    hintText = s.linkToast;
-    hintColor = COLORS.orangeText;
-  } else if (failed) {
-    hintText = "按 MENU 重新启用";
-  } else if (starting) {
-    hintText = "正在切换蓝牙音频角色";
-  } else if (talking) {
-    hintText = "松开 PTT 结束传音";
-  } else if (waitingHost) {
-    hintText = "请在电脑选择手台麦克风";
-  }
-  text(c, hintText, 8, 99, 12, hintColor, 144);
+  text(c, primary, 17, 70, primarySize, COLORS.white, 135);
+  text(c, meta, 17, 90, 11, "#9aa0a6", 135);
   rect(c, 0, L.STATUS_FOOTER_TOP, L.WIDTH, L.HEIGHT - L.STATUS_FOOTER_TOP, C.WAIT_BG);
   rect(c, 0, L.STATUS_FOOTER_TOP, L.WIDTH, 1, C.WAIT_EDGE);
-  const leftHint = failed ? "MENU 重试" : ready ? "MENU 配对" : "";
   if (leftHint) {
-    text(c, leftHint, L.STATUS_HINT_X, L.STATUS_FOOTER_Y, L.STATUS_HINT_FONT, COLORS.ink, L.STATUS_HINT_EXIT_X - L.STATUS_HINT_X);
+    text(
+      c,
+      leftHint,
+      L.STATUS_HINT_X,
+      L.STATUS_FOOTER_Y,
+      L.STATUS_HINT_FONT,
+      COLORS.ink,
+      L.STATUS_HINT_EXIT_X - L.STATUS_HINT_X,
+    );
   }
-  const rightHint = T.status_exit_key;
-  font(c, L.STATUS_HINT_FONT);
-  text(c, rightHint, L.RIGHT - c.measureText(rightHint).width, L.STATUS_FOOTER_Y, L.STATUS_HINT_FONT, COLORS.ink, L.WIDTH - L.STATUS_HINT_EXIT_X);
+  if (rightHint) {
+    font(c, L.STATUS_HINT_FONT);
+    text(
+      c,
+      rightHint,
+      L.RIGHT - c.measureText(rightHint).width,
+      L.STATUS_FOOTER_Y,
+      L.STATUS_HINT_FONT,
+      COLORS.ink,
+      L.WIDTH - L.STATUS_HINT_EXIT_X,
+    );
+  }
+}
+function audioLink(c, s) {
+  const failed = !!s.linkFailed;
+  const statusText = s.linkStatus || "可播放";
+  const starting = !failed && statusText.startsWith("正在启用");
+  const ready = !failed && !starting;
+  const primary = failed ? "启用失败" : s.linkDeviceName || "蓝牙未命名";
+  let meta = "连接手机或电脑播放";
+  if (s.linkToast) meta = s.linkToast;
+  else if (failed) meta = "按 MENU 重新启用";
+  else if (starting) meta = "正在切换蓝牙音箱角色";
+  const leftHint = failed ? "MENU 重试" : ready ? "MENU 配对" : "";
+  modeStatus(c, s, {
+    eyebrow: `蓝牙音箱 · ${statusText}`,
+    primary,
+    meta,
+    ok: ready,
+    leftHint,
+  });
 }
 function lanVoice(c, s) {
-  rect(c, 0, 0, WIDTH, HEIGHT, "#101417");
-  c.textAlign = "center";
-  text(c, s.lanAddress, 80, 15, 12, "#9fb6c0", 156);
-  text(c, s.lanCode, 80, 42, 20, "#fff", 156);
-  text(c, s.lanStatus, 80, 62, 12, "#42b49a", 156);
-  rect(c, 0, 74, WIDTH, 36, COLORS.orange);
-  text(c, s.lanAction, 80, 97, 15, "#fff", 156);
-  c.textAlign = "left";
+  const status = s.lanStatus || "待连接";
+  const ok = !status.includes("未启动") && !status.includes("离线");
+  const action = s.lanAction || "刷新确认码";
+  const leftHint = action.includes("断开")
+    ? "MENU 断开"
+    : action.includes("重启")
+      ? "MENU 重试"
+      : "MENU 换码";
+  modeStatus(c, s, {
+    eyebrow: `Voice over Lan · ${status}`,
+    primary: s.lanCode || "请先连接 Wi-Fi",
+    meta: s.lanAddress || "等待 PC 输入确认码",
+    ok,
+    leftHint,
+  });
 }
 export function renderScreen(canvas, s, now = 0, footerOpacity) {
   if (canvas.width !== WIDTH) canvas.width = WIDTH;
