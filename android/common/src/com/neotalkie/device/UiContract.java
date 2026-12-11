@@ -2,7 +2,7 @@
 package com.neotalkie.device;
 
 final class UiContract {
-  static final String HASH="ce70f6354188267f53ad4d89e3f8e202e7b7888611312568cebe9518adec2386";
+  static final String HASH="90b048c04151b8ab063177ad127e87e33c12542c84567f54c3d7af4f4ec85c68";
   static final String T_TEXT_000="";
   static final String T_TEXT_001=" 分钟";
   static final String T_TEXT_003=" 未通过";
@@ -162,7 +162,8 @@ final class UiContract {
   static final String T_BLE_ENTRY="配置本机";
   static final String T_BLE_STARTING="正在开启蓝牙";
   static final String T_BLE_READY="等待手机连接";
-  static final String T_BLE_SCAN="使用小程序‘喂喂有回音’连接";
+  static final String T_BLE_SCAN="打开小程序 喂喂有回音";
+  static final String T_BLE_SEARCH_HINT="在小程序中搜索此设备";
   static final String T_BLE_LAST_SYNC="上次同步 ";
   static final String T_BLE_NEVER_SYNCED="--";
   static final String T_BLE_CONNECTED="手机已连接";
@@ -188,7 +189,7 @@ final class UiContract {
   static final String T_WIFI_CONNECTING="正在连接Wi-Fi";
   static final String T_WIFI_WAIT="请稍候，最长45秒";
   static final String T_WIFI_SUCCESS="Wi-Fi连接成功";
-  static final String T_WIFI_LOCAL="已获取IP，未测外网";
+  static final String T_WIFI_LOCAL="连接成功";
   static final String T_WIFI_AUTH="密码或认证失败";
   static final String T_WIFI_TIMEOUT="连接超时";
   static final String T_WIFI_CANCELLED="配网已取消";

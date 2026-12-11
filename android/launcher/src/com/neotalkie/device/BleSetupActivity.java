@@ -50,8 +50,7 @@ public final class BleSetupActivity extends Activity {
   private long lastSyncAt;
   private boolean syncedThisSession;
 
-  private Panel panel;
-  private StatusStrip strip;
+  private ModeStatusPanel panel;
   private VolumeStrip volume;
   private String status = UiContract.T_BLE_STARTING;
   private String detail = UiContract.T_BLE_SCAN;
@@ -61,7 +60,7 @@ public final class BleSetupActivity extends Activity {
       end();
       status = UiContract.T_BLE_EXPIRED;
       detail = UiContract.T_BLE_EXPIRED_HINT;
-      panel.invalidate();
+      render();
     }
   };
 
@@ -69,9 +68,9 @@ public final class BleSetupActivity extends Activity {
     super.onCreate(state);
     getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
     setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
-    panel = new Panel();
-    strip = new StatusStrip(this, panel);
+    panel = new ModeStatusPanel(this, this::begin, this::finish);
     volume = new VolumeStrip(this, panel);
+    panel.setVolumeStrip(volume);
     RadioContent.set(this, panel);
     broadcastName = ManagementService.deviceName(this);
     lastSyncAt = getSharedPreferences(SYNC_PREFS, MODE_PRIVATE).getLong(KEY_LAST_SYNC_AT, 0L);
@@ -150,7 +149,7 @@ public final class BleSetupActivity extends Activity {
               status = UiContract.T_BLE_READY;
               detail = UiContract.T_BLE_SCAN;
             }
-            panel.invalidate();
+            render();
           }
         });
       }
@@ -171,7 +170,7 @@ public final class BleSetupActivity extends Activity {
 
   protected void onResume() {
     super.onResume();
-    strip.start();
+    panel.startStatus();
     PttNavigation.resume(this);
     begin();
   }
@@ -179,7 +178,7 @@ public final class BleSetupActivity extends Activity {
   protected void onPause() {
     end();
     PttNavigation.pause(this);
-    strip.stop();
+    panel.stopStatus();
     volume.hide();
     super.onPause();
   }
@@ -195,7 +194,7 @@ public final class BleSetupActivity extends Activity {
         if (closed || run != generation) return;
         status = state;
         detail = text;
-        panel.invalidate();
+        render();
       }
     });
   }
@@ -555,100 +554,61 @@ public final class BleSetupActivity extends Activity {
     return DateFormat.format("MM-dd HH:mm", ts).toString();
   }
 
-  final class Panel extends View {
-    final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    Panel() { super(BleSetupActivity.this); setFocusable(true); }
-
-    void text(Canvas c, String value, float x, float y, int size, int color, int width) {
-      paint.setColor(color);
-      paint.setTextSize(size);
-      if (paint.measureText(value) > width) {
-        int end = paint.breakText(value, true, width - paint.measureText("…"), null);
-        value = value.substring(0, end) + "…";
-      }
-      c.drawText(value, x, y, paint);
+  private void render() {
+    if (panel == null) return;
+    boolean isReady = status.equals(UiContract.T_BLE_READY);
+    boolean isSuccess =
+        status.equals(UiContract.T_WIFI_SUCCESS) || status.equals(UiContract.T_BLE_PASSED);
+    boolean isWifiFlow =
+        status.equals(UiContract.T_WIFI_CONNECTING)
+            || status.equals(UiContract.T_WIFI_AUTH)
+            || status.equals(UiContract.T_WIFI_TIMEOUT)
+            || status.equals(UiContract.T_WIFI_CANCELLED)
+            || status.equals(UiContract.T_WIFI_FAILED);
+    int ip = BleSyncHandler.wifiAddress(this);
+    String eyebrow;
+    String primary;
+    String meta;
+    boolean ok;
+    if (isReady) {
+      eyebrow = UiContract.T_BLE_SCAN;
+      primary = broadcastName;
+      meta =
+          lastSyncAt > 0L
+              ? (UiContract.T_BLE_LAST_SYNC + formatSyncTime(lastSyncAt))
+              : UiContract.T_BLE_SEARCH_HINT;
+      ok = true;
+    } else if (status.equals(UiContract.T_WIFI_SUCCESS)) {
+      eyebrow = status;
+      primary = ip != 0 ? Formatter.formatIpAddress(ip) : UiContract.T_WIFI_LOCAL;
+      meta = ip != 0 ? UiContract.T_WIFI_LOCAL : "";
+      ok = true;
+    } else if (isWifiFlow) {
+      eyebrow = status;
+      primary = detail;
+      meta = broadcastName;
+      ok = status.equals(UiContract.T_WIFI_CONNECTING);
+    } else {
+      eyebrow = status;
+      primary = broadcastName;
+      meta =
+          status.equals(UiContract.T_BLE_EXPIRED)
+              ? KeyHintBar.adaptPrompt(UiContract.T_BLE_EXPIRED_HINT)
+              : status.equals(UiContract.T_BLE_UNAVAILABLE)
+                  ? UiContract.T_BLE_UNAVAILABLE_HINT
+                  : KeyHintBar.adaptPrompt(detail);
+      ok =
+          isSuccess
+              || status.equals(UiContract.T_BLE_STARTING)
+              || status.equals(UiContract.T_BLE_CONNECTED);
     }
-
-    protected void onDraw(Canvas c) {
-      c.save();
-      c.scale(getWidth() / 160f, getHeight() / 128f);
-      c.drawColor(UiContract.C_BG);
-      strip.draw(c);
-
-      boolean isReady = status.equals(UiContract.T_BLE_READY);
-      boolean isSuccess = status.equals(UiContract.T_WIFI_SUCCESS) || status.equals(UiContract.T_BLE_PASSED);
-      boolean isWifiFlow = status.equals(UiContract.T_WIFI_CONNECTING)
-          || status.equals(UiContract.T_WIFI_AUTH) || status.equals(UiContract.T_WIFI_TIMEOUT)
-          || status.equals(UiContract.T_WIFI_CANCELLED) || status.equals(UiContract.T_WIFI_FAILED);
-      int ip = BleSyncHandler.wifiAddress(BleSetupActivity.this);
-      String headline;
-      String subline;
-      int subColor;
-      String note;
-      int noteColor = 0xff9eb0aa;
-      if (isReady) {
-        headline = broadcastName;
-        subline = UiContract.T_BLE_SCAN;
-        subColor = UiContract.C_INK;
-        note = lastSyncAt > 0L ? (UiContract.T_BLE_LAST_SYNC + formatSyncTime(lastSyncAt)) : "";
-        noteColor = syncedThisSession ? UiContract.C_PTT : 0xff9eb0aa;
-      } else if (status.equals(UiContract.T_WIFI_SUCCESS)) {
-        headline = status;
-        subline = ip != 0 ? "IP " + Formatter.formatIpAddress(ip) : UiContract.T_WIFI_LOCAL;
-        subColor = UiContract.C_PTT;
-        note = ip != 0 ? detail : broadcastName;
-      } else if (isWifiFlow) {
-        headline = status;
-        subline = detail;
-        subColor = UiContract.C_INK;
-        note = broadcastName;
-      } else {
-        headline = status;
-        subline = broadcastName;
-        subColor = isSuccess ? UiContract.C_PTT : UiContract.C_ACCENT;
-        note = status.equals(UiContract.T_BLE_EXPIRED) ? KeyHintBar.adaptPrompt(UiContract.T_BLE_EXPIRED_HINT)
-            : status.equals(UiContract.T_BLE_UNAVAILABLE) ? UiContract.T_BLE_UNAVAILABLE_HINT
-            : KeyHintBar.adaptPrompt(detail);
-      }
-
-      int headSize = 18;
-      paint.setTextSize(headSize);
-      while (headSize > 14 && paint.measureText(headline) > 144) {
-        headSize -= 1;
-        paint.setTextSize(headSize);
-      }
-      text(c, headline, UiContract.STATUS_TITLE_X, 47, headSize, UiContract.C_PAGE_TITLE, 144);
-
-      int subSize = isReady ? 13 : 14;
-      paint.setTextSize(subSize);
-      while (subSize > 10 && paint.measureText(subline) > 146) {
-        subSize -= 1;
-        paint.setTextSize(subSize);
-      }
-      text(c, subline, UiContract.STATUS_TITLE_X, 71, subSize, subColor, 146);
-
-      int noteSize = 13;
-      paint.setTextSize(noteSize);
-      while (noteSize > 10 && paint.measureText(note) > 146) {
-        noteSize -= 1;
-        paint.setTextSize(noteSize);
-      }
-      text(c, note, UiContract.STATUS_TITLE_X, 93, noteSize, noteColor, 146);
-
-      paint.setColor(UiContract.C_WAIT_BG);
-      c.drawRect(0, UiContract.STATUS_FOOTER_TOP, UiContract.WIDTH, UiContract.HEIGHT, paint);
-      paint.setColor(UiContract.C_WAIT_EDGE);
-      c.drawRect(0, UiContract.STATUS_FOOTER_TOP, UiContract.WIDTH, UiContract.STATUS_FOOTER_TOP + 1, paint);
-
-      boolean retryable = closed || status.equals(UiContract.T_BLE_EXPIRED)
-          || status.equals(UiContract.T_BLE_UNAVAILABLE) || status.equals(UiContract.T_BLE_FAILED);
-      if (retryable) {
-        KeyHintBar.drawLeft(c, paint, UiContract.T_BLE_RETRY_KEY, UiContract.STATUS_HINT_X, UiContract.STATUS_FOOTER_Y, UiContract.STATUS_HINT_FONT, UiContract.C_INK, UiContract.STATUS_HINT_EXIT_X - UiContract.STATUS_HINT_X);
-      }
-      KeyHintBar.drawRight(c, paint, UiContract.T_STATUS_EXIT_KEY, UiContract.RIGHT, UiContract.STATUS_FOOTER_Y, UiContract.STATUS_HINT_FONT, UiContract.C_INK, UiContract.WIDTH - UiContract.STATUS_HINT_EXIT_X);
-      volume.draw(c);
-      c.restore();
-      setContentDescription(broadcastName + " " + status + " " + detail);
-    }
+    boolean retryable =
+        closed
+            || status.equals(UiContract.T_BLE_EXPIRED)
+            || status.equals(UiContract.T_BLE_UNAVAILABLE)
+            || status.equals(UiContract.T_BLE_FAILED);
+    String leftHint = retryable ? UiContract.T_BLE_RETRY_KEY : "";
+    panel.setState(eyebrow, primary, meta, ok, leftHint, UiContract.T_STATUS_EXIT_KEY);
+    panel.setContentDescription(broadcastName + " " + status + " " + detail);
   }
 }
