@@ -73,7 +73,7 @@ public final class StatusActivity extends Activity {
             WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
     setVolumeControlStream(AudioManager.STREAM_MUSIC);
     panel = new Panel();
-    strip = new StatusStrip(this, panel);
+    strip = new StatusStrip(this, panel, StatusStrip.Mode.COMPACT);
     volume = new VolumeStrip(this, panel);
     updater = new OtaUpdater(this);
     RadioContent.set(this, panel);

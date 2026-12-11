@@ -14,8 +14,6 @@ public final class ModeStatusPanel extends View {
   private static final int C_META = 0xff9aa0a6;
   private static final int BAR_X = 8;
   private static final int BAR_W = 3;
-  private static final int BAR_TOP = 36;
-  private static final int BAR_BOTTOM = 92;
   private static final int TEXT_X = 17;
   private static final int TEXT_MAX_W = 135;
 
@@ -24,6 +22,7 @@ public final class ModeStatusPanel extends View {
   private final StatusStrip statusStrip;
   private final Runnable onLeftAction;
   private final Runnable onRightAction;
+  private VolumeStrip volumeStrip;
 
   private String eyebrow = "";
   private String primary = "";
@@ -35,9 +34,13 @@ public final class ModeStatusPanel extends View {
   public ModeStatusPanel(Context context, Runnable onLeftAction, Runnable onRightAction) {
     super(context);
     setFocusable(true);
-    this.statusStrip = new StatusStrip(context, this);
+    this.statusStrip = new StatusStrip(context, this, StatusStrip.Mode.COMPACT);
     this.onLeftAction = onLeftAction;
     this.onRightAction = onRightAction;
+  }
+
+  public void setVolumeStrip(VolumeStrip volumeStrip) {
+    this.volumeStrip = volumeStrip;
   }
 
   public void startStatus() {
@@ -84,10 +87,45 @@ public final class ModeStatusPanel extends View {
     statusStrip.draw(c);
 
     int accent = ok ? UiContract.C_PTT : UiContract.C_SELECTION;
-    pixelPaint.setColor(accent);
-    c.drawRect(BAR_X, BAR_TOP, BAR_X + BAR_W, BAR_BOTTOM, pixelPaint);
+    paint.setTextSize(11);
+    String eyebrow1 = eyebrow;
+    String eyebrow2 = "";
+    if (!eyebrow.isEmpty() && paint.measureText(eyebrow) > TEXT_MAX_W) {
+      int split = paint.breakText(eyebrow, true, TEXT_MAX_W, null);
+      if (split > 0 && split < eyebrow.length()) {
+        eyebrow1 = eyebrow.substring(0, split);
+        eyebrow2 = eyebrow.substring(split).trim();
+      }
+    }
+    boolean twoLineEyebrow = !eyebrow2.isEmpty();
+    boolean hasMeta = meta != null && !meta.isEmpty();
 
-    drawTextEllipsized(c, eyebrow, TEXT_X, 46, 11, accent, TEXT_MAX_W);
+    int barTop;
+    int barBottom;
+    int eyebrowY;
+    int primaryY;
+    int metaY;
+    if (hasMeta) {
+      barTop = twoLineEyebrow ? 24 : 29;
+      barBottom = twoLineEyebrow ? 95 : 90;
+      eyebrowY = twoLineEyebrow ? 35 : 40;
+      primaryY = twoLineEyebrow ? 73 : 65;
+      metaY = twoLineEyebrow ? 92 : 87;
+    } else {
+      barTop = twoLineEyebrow ? 31 : 38;
+      barBottom = twoLineEyebrow ? 88 : 82;
+      eyebrowY = twoLineEyebrow ? 42 : 49;
+      primaryY = twoLineEyebrow ? 82 : 75;
+      metaY = 0;
+    }
+
+    pixelPaint.setColor(accent);
+    c.drawRect(BAR_X, barTop, BAR_X + BAR_W, barBottom, pixelPaint);
+
+    drawTextEllipsized(c, eyebrow1, TEXT_X, eyebrowY, 11, accent, TEXT_MAX_W);
+    if (twoLineEyebrow) {
+      drawTextEllipsized(c, eyebrow2, TEXT_X, eyebrowY + 14, 11, accent, TEXT_MAX_W);
+    }
 
     int primarySize = 17;
     paint.setTextSize(primarySize);
@@ -95,9 +133,11 @@ public final class ModeStatusPanel extends View {
       primarySize -= 1;
       paint.setTextSize(primarySize);
     }
-    drawTextEllipsized(c, primary, TEXT_X, 70, primarySize, UiContract.C_WHITE, TEXT_MAX_W);
+    drawTextEllipsized(c, primary, TEXT_X, primaryY, primarySize, UiContract.C_WHITE, TEXT_MAX_W);
 
-    drawTextEllipsized(c, meta, TEXT_X, 90, 11, C_META, TEXT_MAX_W);
+    if (hasMeta) {
+      drawTextEllipsized(c, meta, TEXT_X, metaY, 11, C_META, TEXT_MAX_W);
+    }
 
     pixelPaint.setColor(UiContract.C_WAIT_BG);
     c.drawRect(0, UiContract.STATUS_FOOTER_TOP, UiContract.WIDTH, UiContract.HEIGHT, pixelPaint);
@@ -130,6 +170,9 @@ public final class ModeStatusPanel extends View {
           UiContract.STATUS_HINT_FONT,
           UiContract.C_INK,
           80);
+    }
+    if (volumeStrip != null) {
+      volumeStrip.draw(c);
     }
 
     c.restore();

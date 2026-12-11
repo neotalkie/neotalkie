@@ -404,20 +404,50 @@ function volume(c, s, level = s.volume, maximum = 5) {
   const value = `${level}/${maximum}`;
   numbers(c, value, 132 - (value.length - 3) * 8, 112, 2, COLORS.white);
 }
-function modeStatus(c, s, { eyebrow, primary, meta, ok, leftHint, rightHint = T.status_exit_key }) {
-  rect(c, 0, 0, WIDTH, HEIGHT, COLORS.bg);
-  header(c, s, "standard");
+function modeStatus(
+  c,
+  s,
+  { eyebrow, primary, meta = "", ok, leftHint = "", rightHint = T.status_exit_key, drawHeader = true },
+) {
+  if (drawHeader) {
+    rect(c, 0, 0, WIDTH, HEIGHT, COLORS.bg);
+    header(c, s, "compact");
+  }
   const accent = ok ? COLORS.teal : COLORS.orange;
-  rect(c, 8, 36, 3, 56, accent);
-  text(c, eyebrow, 17, 46, 11, accent, 135);
+  font(c, 11);
+  let eyebrow1 = eyebrow || "";
+  let eyebrow2 = "";
+  if (eyebrow1 && c.measureText(eyebrow1).width > 135) {
+    let split = eyebrow1.length;
+    while (split > 1 && c.measureText(eyebrow1.slice(0, split)).width > 135) split -= 1;
+    if (split > 0 && split < eyebrow1.length) {
+      eyebrow2 = eyebrow1.slice(split).trim();
+      eyebrow1 = eyebrow1.slice(0, split);
+    }
+  }
+  const twoLineEyebrow = !!eyebrow2;
+  const hasMeta = !!meta;
+  const barTop = hasMeta ? (twoLineEyebrow ? 24 : 29) : twoLineEyebrow ? 31 : 38;
+  const barBottom = hasMeta ? (twoLineEyebrow ? 95 : 90) : twoLineEyebrow ? 88 : 82;
+  const eyebrowY = hasMeta ? (twoLineEyebrow ? 35 : 40) : twoLineEyebrow ? 42 : 49;
+  const primaryY = hasMeta ? (twoLineEyebrow ? 73 : 65) : twoLineEyebrow ? 82 : 75;
+  const metaY = twoLineEyebrow ? 92 : 87;
+
+  rect(c, 8, barTop, 3, barBottom - barTop, accent);
+  text(c, eyebrow1, 17, eyebrowY, 11, accent, 135);
+  if (twoLineEyebrow) {
+    text(c, eyebrow2, 17, eyebrowY + 14, 11, accent, 135);
+  }
   let primarySize = 17;
   font(c, primarySize);
   while (primarySize > 13 && c.measureText(primary).width > 135) {
     primarySize -= 1;
     font(c, primarySize);
   }
-  text(c, primary, 17, 70, primarySize, COLORS.white, 135);
-  text(c, meta, 17, 90, 11, "#9aa0a6", 135);
+  text(c, primary, 17, primaryY, primarySize, COLORS.white, 135);
+  if (hasMeta) {
+    text(c, meta, 17, metaY, 11, "#9aa0a6", 135);
+  }
   rect(c, 0, L.STATUS_FOOTER_TOP, L.WIDTH, L.HEIGHT - L.STATUS_FOOTER_TOP, C.WAIT_BG);
   rect(c, 0, L.STATUS_FOOTER_TOP, L.WIDTH, 1, C.WAIT_EDGE);
   if (leftHint) {
@@ -507,7 +537,12 @@ export function renderScreen(canvas, s, now = 0, footerOpacity) {
     if (s.volumeUntil > now) volume(c, s, s.volume, 5);
     return { lines: [], maxOffset: 0, total: 0, offset: 0 };
   }
-  header(c, s, s.view === "home" ? "compact" : "standard");
+  const compactHeader =
+    s.view === "home" ||
+    s.view === "ble" ||
+    s.view === "ota" ||
+    s.owner === "launcher";
+  header(c, s, compactHeader ? "compact" : "standard");
   let layout = { lines: [], maxOffset: 0, total: 0, offset: 0 };
   if (s.view === "main") {
     const i = getIcons();
@@ -705,11 +740,6 @@ export function renderScreen(canvas, s, now = 0, footerOpacity) {
           ? T.manager_disable
           : T.manager_enable;
     const isReady = !s.policyAction && s.bleStatus === "ready";
-    const headline = s.policyAction
-      ? action
-      : isReady
-        ? s.bleName
-        : states[s.bleStatus] || T["ble_" + s.bleStatus];
     const isCode = !s.policyAction && s.bleStatus === "pair";
     const isSuccess =
       !s.policyAction &&
@@ -719,102 +749,60 @@ export function renderScreen(canvas, s, now = 0, footerOpacity) {
       ["approved", "connecting", "auth", "timeout", "cancelled", "wifiFailed"].includes(
         s.bleStatus,
       );
-    const subline = isReady
-      ? T.ble_scan
-      : isCode
-        ? s.pairingCode
-        : s.bleStatus === "success" && !s.policyAction
-          ? s.ip
-            ? "IP " + s.ip
-            : T.wifi_local
-          : isWifiFlow
-            ? details[s.bleStatus]
-            : s.bleName;
-    const subColor = isReady
-      ? COLORS.ink
-      : isCode
-        ? COLORS.orangeText
-        : isSuccess
-          ? COLORS.teal
-          : isWifiFlow
-            ? COLORS.ink
-            : COLORS.orangeText;
-    const note = s.policyAction
-      ? T.manager_switch_hint
-      : isReady
-        ? s.lastSyncText
-          ? T.ble_last_sync + s.lastSyncText
-          : ""
-        : isWifiFlow
-          ? s.bleName
-          : s.bleStatus === "success" && !s.ip
-            ? s.bleName
-            : details[s.bleStatus];
-
-    let headSize = 18;
-    font(c, headSize);
-    while (headSize > 14 && c.measureText(headline).width > 144) {
-      headSize -= 1;
-      font(c, headSize);
+    let eyebrow;
+    let primary;
+    let meta;
+    let ok;
+    if (s.policyAction) {
+      eyebrow = s.bleName;
+      primary = action;
+      meta = T.manager_switch_hint;
+      ok = false;
+    } else if (isReady) {
+      eyebrow = T.ble_scan;
+      primary = s.bleName;
+      meta = s.lastSyncText ? T.ble_last_sync + s.lastSyncText : T.ble_search_hint;
+      ok = true;
+    } else if (isCode) {
+      eyebrow = T.wifi_pair;
+      primary = s.pairingCode;
+      meta = T.wifi_confirm;
+      ok = true;
+    } else if (s.bleStatus === "success") {
+      eyebrow = T.wifi_success;
+      primary = s.ip || T.wifi_local;
+      meta = s.ip ? T.wifi_local : "";
+      ok = true;
+    } else if (isWifiFlow) {
+      eyebrow = states[s.bleStatus] || T["ble_" + s.bleStatus];
+      primary = details[s.bleStatus];
+      meta = s.bleName;
+      ok = s.bleStatus === "approved" || s.bleStatus === "connecting";
+    } else {
+      eyebrow = states[s.bleStatus] || T["ble_" + s.bleStatus];
+      primary = s.bleName;
+      meta = details[s.bleStatus];
+      ok = isSuccess || s.bleStatus === "starting" || s.bleStatus === "connected";
     }
-    text(c, headline, L.STATUS_TITLE_X, 47, headSize, C.PAGE_TITLE, 144);
-    let subSize = isReady ? 13 : isCode ? 15 : 14;
-    font(c, subSize);
-    while (isReady && subSize > 10 && c.measureText(subline).width > 146) {
-      subSize -= 1;
-      font(c, subSize);
-    }
-    text(c, subline, L.STATUS_TITLE_X, 71, subSize, subColor, isReady ? 146 : 144);
-    let noteSize = 13;
-    font(c, noteSize);
-    while (noteSize > 10 && c.measureText(note).width > 146) {
-      noteSize -= 1;
-      font(c, noteSize);
-    }
-    text(c, note, L.STATUS_TITLE_X, 93, noteSize, "#9eb0aa", 146);
-
-    rect(
-      c,
-      0,
-      L.STATUS_FOOTER_TOP,
-      L.WIDTH,
-      L.HEIGHT - L.STATUS_FOOTER_TOP,
-      C.WAIT_BG,
-    );
-    rect(c, 0, L.STATUS_FOOTER_TOP, L.WIDTH, 1, C.WAIT_EDGE);
 
     const retryable = ["expired", "failed", "unavailable"].includes(s.bleStatus);
-    if (s.policyAction) {
-      text(
-        c,
-        T.ble_confirm_key,
-        L.STATUS_HINT_X,
-        L.STATUS_FOOTER_Y,
-        L.STATUS_HINT_FONT,
-        COLORS.ink,
-        L.STATUS_HINT_EXIT_X - L.STATUS_HINT_X,
-      );
-    } else if (s.bleStatus === "pair") {
-      text(
-        c,
-        T.ble_approve_key,
-        L.STATUS_HINT_X,
-        L.STATUS_FOOTER_Y,
-        L.STATUS_HINT_FONT,
-        COLORS.ink,
-        L.STATUS_HINT_EXIT_X - L.STATUS_HINT_X,
-      );
-    } else if (retryable) {
-      text(
-        c,
-        T.ble_retry_key,
-        L.STATUS_HINT_X,
-        L.STATUS_FOOTER_Y,
-        L.STATUS_HINT_FONT,
-        COLORS.ink,
-        L.STATUS_HINT_EXIT_X - L.STATUS_HINT_X,
-      );
-    } else if (s.hasBinding) {
+    const leftHint = s.policyAction
+      ? T.ble_confirm_key
+      : s.bleStatus === "pair"
+        ? T.ble_approve_key
+        : retryable
+          ? T.ble_retry_key
+          : "";
+    modeStatus(c, s, {
+      eyebrow,
+      primary,
+      meta,
+      ok,
+      leftHint,
+      rightHint: "",
+      drawHeader: false,
+    });
+    if (!leftHint && s.hasBinding) {
       for (const [x, y, w, h] of GRAPHICS.pageArrows)
         rect(c, L.STATUS_HINT_X + x, L.STATUS_ARROW_Y + y, w, h, COLORS.orangeText);
       text(
