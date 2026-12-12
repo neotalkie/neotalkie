@@ -5,7 +5,7 @@ from build import APP, JAVA, OUT, ROOT, run
 
 dest = OUT / 'test-classes'
 dest.mkdir(parents=True, exist_ok=True)
-names = ['RotaryVolume', 'LogicalAction', 'DeviceProfile', 'DeviceKeyMapper', 'VolumeStripLayout', 'ApiMode', 'ReplyTextStream', 'PttHandoff', 'PttLease', 'UiContract', 'Protocol', 'Sse', 'ConversationMemory', 'ServiceCheckResult', 'RecordingFeedback', 'TurnText', 'PlaybackVolume']
+names = ['RotaryVolume', 'LogicalAction', 'DeviceProfile', 'DeviceKeyMapper', 'VolumeStripLayout', 'ApiMode', 'ReplyTextStream', 'PttHandoff', 'PttLease', 'UiContract', 'Protocol', 'Sse', 'ConversationMemory', 'ServiceCheckResult', 'RecordingFeedback', 'TurnText', 'TurnPhase', 'PlaybackVolume']
 sources = []
 for name in names:
     candidates = list((ROOT / 'android/common/src').rglob(name + '.java')) + list((APP / 'src').rglob(name + '.java'))
@@ -32,6 +32,7 @@ run(JAVA / 'bin/java', '-cp', dest, 'com.neotalkie.device.ConversationMemoryTest
 run(JAVA / 'bin/java', '-cp', dest, 'com.neotalkie.device.ServiceCheckResultTest')
 run(JAVA / 'bin/java', '-cp', dest, 'com.neotalkie.device.RecordingFeedbackTest')
 run(JAVA / 'bin/java', '-cp', dest, 'com.neotalkie.device.TurnTextTest')
+run(JAVA / 'bin/java', '-cp', dest, 'com.neotalkie.device.TurnPhaseTest')
 
 run(JAVA / 'bin/java', '-cp', dest, 'com.neotalkie.device.PlaybackVolumeTest')
 

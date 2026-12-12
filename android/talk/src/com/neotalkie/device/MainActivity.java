@@ -564,6 +564,7 @@ public final class MainActivity extends Activity implements SpeechEngine.Listene
         new Runnable() {
           public void run() {
             if (active != t || t.cancelled) return;
+            if (!TurnPhase.canTransition(state, s)) return;
             if (panel.processing() && s.equals(UiContract.T_PHASE_SPEAKING)) resetTextBrowsing();
             state = s;
             detail = d;

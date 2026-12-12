@@ -59,6 +59,7 @@ final class SpeechEngine {
     volatile long lastAudioArrival, maxAudioArrivalGap, maxAudioWriteMs, audioFramesWritten;
     volatile long estimatedBufferEnd, starvedMs, mainThreadMaxLag;
     volatile int starvationEvents;
+    private String uiState = "";
 
     Turn() {
       this(SystemClock.elapsedRealtime());
@@ -80,6 +81,12 @@ final class SpeechEngine {
     synchronized boolean mark(String name) {
       if (timeline.containsKey(name)) return false;
       timeline.put(name, SystemClock.elapsedRealtime() - started);
+      return true;
+    }
+
+    synchronized boolean advanceState(String next) {
+      if (!TurnPhase.canTransition(uiState, next)) return false;
+      uiState = next;
       return true;
     }
 
@@ -263,7 +270,7 @@ final class SpeechEngine {
                 }
                 t.partialText = text;
                 t.userText = text;
-                listener.status(t, UiContract.eventLabel("recognitionDone"), UiContract.T_PLEASE_WAIT);
+                emitStatus(t, UiContract.eventLabel("recognitionDone"), UiContract.T_PLEASE_WAIT);
                 synthesize(t, text);
                 completed = true;
                 Log.i(
@@ -424,7 +431,7 @@ final class SpeechEngine {
       deadline = beginCapture(t);
       if (r.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING)
         throw new IOException("麦克风被占用");
-      listener.status(t, UiContract.eventLabel("pttDown"), UiContract.T_RELEASE_SEND);
+      emitStatus(t, UiContract.eventLabel("pttDown"), UiContract.T_RELEASE_SEND);
       byte[] b = new byte[6400];
       long total = 0;
       long peakSum = 0, rmsSum = 0;
@@ -510,13 +517,18 @@ final class SpeechEngine {
         TimeUnit.MILLISECONDS);
   }
 
+  private void emitStatus(Turn t, String state, String detail) {
+    if (t.advanceState(state)) listener.status(t, state, detail);
+  }
+
   static void limitCapture(Turn t, Listener listener) {
     synchronized (t) {
       if (!t.recording || t.cancelled) return;
       t.captureLimited = true;
       t.mark("captureLimitReached");
       t.stopInput();
-      listener.status(t, UiContract.eventLabel("pttUp"), UiContract.T_CAPTURE_LIMIT);
+      String next = UiContract.eventLabel("pttUp");
+      if (t.advanceState(next)) listener.status(t, next, UiContract.T_CAPTURE_LIMIT);
     }
   }
 
@@ -575,7 +587,7 @@ final class SpeechEngine {
       t.asr.close();
       return "";
     }
-    listener.status(t, UiContract.eventLabel("pttUp"), t.captureLimited ? UiContract.T_CAPTURE_LIMIT : UiContract.T_PLEASE_WAIT);
+    emitStatus(t, UiContract.eventLabel("pttUp"), t.captureLimited ? UiContract.T_CAPTURE_LIMIT : UiContract.T_PLEASE_WAIT);
     if (pending == null) return "";
     t.inputBytes += pending.length;
     t.asr.send(Protocol.asr(pending, true, true));
@@ -699,7 +711,7 @@ final class SpeechEngine {
           if (t.firstAudio == 0) {
             t.firstAudio = SystemClock.elapsedRealtime();
             t.mark("ttsFirstAudio");
-            listener.status(t, UiContract.eventLabel("reply"), t.replyText);
+            emitStatus(t, UiContract.eventLabel("reply"), t.replyText);
           }
           writeAudio(t, f.body, n);
           t.audioBytes += n;
@@ -794,10 +806,10 @@ final class SpeechEngine {
         if (kind.equals("response.web_search_call.in_progress")) {
           t.searchCalls++;
           t.mark("searchStarted");
-          listener.status(t, UiContract.eventLabel("search"), UiContract.T_PLEASE_WAIT);
+          emitStatus(t, UiContract.eventLabel("search"), UiContract.T_PLEASE_WAIT);
         } else if (kind.equals("response.web_search_call.completed")) {
           t.mark("searchFinished");
-          listener.status(t, UiContract.eventLabel("recognitionDone"), UiContract.T_PLEASE_WAIT);
+          emitStatus(t, UiContract.eventLabel("recognitionDone"), UiContract.T_PLEASE_WAIT);
         }
         if (kind.equals("response.output_text.delta")) {
           String delta = reply.accept(e.optString("delta"));
@@ -805,7 +817,7 @@ final class SpeechEngine {
           if (!delta.isEmpty()) {
             boolean first = t.mark("llmFirstText");
             t.replyText += delta;
-            if (first) listener.status(t, UiContract.eventLabel("synthesis"), t.replyText);
+            if (first) emitStatus(t, UiContract.eventLabel("synthesis"), t.replyText);
             put(t, deltas, delta);
           }
         } else if (kind.equals("response.completed") || kind.equals("response.incomplete")) {
