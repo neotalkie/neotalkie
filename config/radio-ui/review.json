@@ -1,6 +1,6 @@
 {
   "schema": "neotalkie-radio-ui-review/v1",
-  "reason": "Review talk phase guard and OTA version code",
+  "reason": "Fix black-screen PTT wake-to-record (no visual UI changes)",
   "hashes": {
     "android/audio-link/AndroidManifest.xml": "f36b0a9974710443c920c195487bbdc777aa51484f425c52e4cc178025d99970",
     "android/audio-link/mx-b5-api/android/bluetooth/BluetoothHeadsetClient.java": "7e8a9ce53c9d7eb3ecf06ceb9d61bda267f16fbcab3a2c986bbdae779a4e69fe",
@@ -13,7 +13,7 @@
     "android/audio-link/src/com/neotalkie/audiolink/PttService.java": "4670cb43b7fa8bf110f6526a8de3295a2a17aabc2098d98d98abdd5b1e30723a",
     "android/common/src/com/neotalkie/device/DeviceKeyMapper.java": "ae1d22010ad4b3b89c73fc6dc1ad15b25428319dee001b6b6096254abbc1e04a",
     "android/common/src/com/neotalkie/device/DeviceKeys.java": "83eee28d9cc0d45b7b12af373511ef4e753a68206b3d1d58375ff3bfe61f2f55",
-    "android/common/src/com/neotalkie/device/DeviceProfile.java": "d230a8ba52ed15197b614b0802e01ed7e6cb9ea8872a0a1b72b21980fcf1ab95",
+    "android/common/src/com/neotalkie/device/DeviceProfile.java": "abe0507b55c1e346aad0a2e3c863cc1a1e204a9af60cd4ce9c2d0b309cdfe33f",
     "android/common/src/com/neotalkie/device/DeviceRoutes.java": "f310ca7b456b08e1eb048b6d75ab1fe24072de0d2bb2d0f329f8213fd351e0d3",
     "android/common/src/com/neotalkie/device/KeyHintBar.java": "d97d64207fb44e75d70a18295cd70361b5c4b5576366da748574685e2eeff2f5",
     "android/common/src/com/neotalkie/device/LogicalAction.java": "297aba57362f147813a6b70d0419c884d57f1fcc9e0b13442ddaef68db0d3a19",
@@ -21,7 +21,7 @@
     "android/common/src/com/neotalkie/device/PixelArt.java": "251b5638de4bdbd6a864a9324fda5e9b59050354fc5c0c0128bf7f2e3c3f131c",
     "android/common/src/com/neotalkie/device/PttHandoff.java": "502483e65fa306b9f8f576c15226141d0fdc225137ab83ecba5b23b85ecbe251",
     "android/common/src/com/neotalkie/device/PttLease.java": "a4d977a7eda27fa5646fb8ef1cc56329dcae725c470a56fe4856e1f26704d6cc",
-    "android/common/src/com/neotalkie/device/PttNavigation.java": "f03bf71c51c8b3300a3dc0c8c248ef32d03f86e3339d5ad9cc62abe6ba9087a0",
+    "android/common/src/com/neotalkie/device/PttNavigation.java": "1ab077b99d7b56ad0f33414eb1b4916951d149e1c91a5fc2d171421dd77016b3",
     "android/common/src/com/neotalkie/device/RadioContent.java": "ee07456ea726b2676863340e7a1a4efd69af84e30309933bcce0505fe59f652e",
     "android/common/src/com/neotalkie/device/RecordingFeedback.java": "76ede48e425a5ceb1086706784d5b01663b1a7fb85a95d4e9b852ef893d5a408",
     "android/common/src/com/neotalkie/device/RotaryVolume.java": "e80f23e4bd22e99f1f4dd23090c35e5b35a8e2dced2e53800cab2b7f8af573cf",

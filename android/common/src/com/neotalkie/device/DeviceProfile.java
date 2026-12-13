@@ -40,6 +40,9 @@ public final class DeviceProfile {
   public static final String ACTION_ZELLO_PTT_UP = "com.zello.ptt.up";
   public static final String ACTION_UNIPRO_PTT_DOWN = "unipro.hotkey.ptt.down";
   public static final String ACTION_UNIPRO_PTT_UP = "unipro.hotkey.ptt.up";
+  /** B5 Android 8.1 PhoneWindowManager.sendPtt() actual broadcast action (logs unipro.hotkey.ptt.*). */
+  public static final String ACTION_QMSTAR_PTT_DOWN = "qmstar.keyflag.ptt.down";
+  public static final String ACTION_QMSTAR_PTT_UP = "qmstar.keyflag.ptt.up";
   public static final String ACTION_UNIPRO_P3_DOWN = "unipro.hotkey.p3.down";
   public static final String ACTION_SIMWARE_CHANNEL_RIGHT = "com.simware.action.CHANNEL_RIGHT";
 
@@ -95,8 +98,8 @@ public final class DeviceProfile {
           .sideNavKeys(KEYCODE_F7, KEYCODE_F8, KEYCODE_F6)
           .rotaryDevices("soc:rotary@0", "soc:rotary")
           .invertRotaryDirection(false)
-          .pttDownActions(ACTION_ZELLO_PTT_DOWN, ACTION_UNIPRO_PTT_DOWN)
-          .pttUpActions(ACTION_ZELLO_PTT_UP, ACTION_UNIPRO_PTT_UP)
+          .pttDownActions(ACTION_ZELLO_PTT_DOWN, ACTION_UNIPRO_PTT_DOWN, ACTION_QMSTAR_PTT_DOWN)
+          .pttUpActions(ACTION_ZELLO_PTT_UP, ACTION_UNIPRO_PTT_UP, ACTION_QMSTAR_PTT_UP)
           .navUpBroadcastActions(ACTION_UNIPRO_P3_DOWN)
           .navDownBroadcastActions(ACTION_SIMWARE_CHANNEL_RIGHT)
           .btSpeakerSupported(true)
