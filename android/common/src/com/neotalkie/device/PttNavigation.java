@@ -18,8 +18,18 @@ final class PttNavigation {
   private static final String EXTRA_PREV_VOLUME = "android.media.EXTRA_PREV_VOLUME_STREAM_VALUE";
   private static final int STREAM_BLUETOOTH_SCO = 6;
   private static final PttHandoff handoff = new PttHandoff();
+  private static final android.os.Handler mainHandler =
+      new android.os.Handler(android.os.Looper.getMainLooper());
   private static WeakReference<Activity> foreground = new WeakReference<Activity>(null);
   private static WeakReference<Activity> sleeping = new WeakReference<Activity>(null);
+  private static final Runnable clearSleeping =
+      new Runnable() {
+        public void run() {
+          synchronized (PttNavigation.class) {
+            sleeping.clear();
+          }
+        }
+      };
   private static int pendingVolumeStream = -1;
   private static long pendingVolumeAt;
   private static boolean registered;
@@ -42,9 +52,8 @@ final class PttNavigation {
           if (Intent.ACTION_SCREEN_ON.equals(action)) {
             // Hardware can wake the panel before delivering its PTT broadcast. Keep a short
             // handoff window, but do not retain a sleeping owner after another app takes over.
-            new android.os.Handler().postDelayed(new Runnable() {
-              public void run() { sleeping.clear(); }
-            }, 2000);
+            mainHandler.removeCallbacks(clearSleeping);
+            mainHandler.postDelayed(clearSleeping, 2000);
             return;
           }
           if (VOLUME_CHANGED.equals(action)) {
@@ -78,6 +87,7 @@ final class PttNavigation {
       registered = true;
     }
     foreground = new WeakReference<Activity>(activity);
+    mainHandler.removeCallbacks(clearSleeping);
     sleeping.clear();
     ScreenPower.configure(activity);
     if (pendingVolumeStream >= 0
@@ -101,6 +111,7 @@ final class PttNavigation {
   }
   static synchronized void pause(Activity activity) {
     if (foreground.get() == activity) {
+      mainHandler.removeCallbacks(clearSleeping);
       if (!ScreenPower.interactive(activity)) sleeping = new WeakReference<Activity>(activity);
       else sleeping.clear();
       foreground.clear();
@@ -142,7 +153,11 @@ final class PttNavigation {
         + " direct=" + ready);
     ScreenPower.touch(activity, true);
     if (ready) ((TalkPage)activity).press();
-    else {
+    else if (activity instanceof TalkPage) {
+      // TalkPage is already the top activity waking from display sleep; waking the display
+      // resumes it directly without a redundant onPause/onNewIntent/onResume cycle.
+      return;
+    } else {
       Intent target = DeviceRoutes.intent(DeviceRoutes.TALK, "MainActivity")
           .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
       if (DeviceRoutes.LAUNCHER.equals(activity.getPackageName())) {

@@ -15,6 +15,7 @@ public final class DeviceKeyMapperTest {
     check(m1.btSpeakerSupported(), "M1 btSpeakerSupported");
     check(m1.isPttDownAction(DeviceProfile.ACTION_ZELLO_PTT_DOWN), "M1 zello PTT down");
     check(!m1.isPttDownAction(DeviceProfile.ACTION_UNIPRO_PTT_DOWN), "M1 5.1 does not match unipro PTT");
+    check(!m1.isPttDownAction(DeviceProfile.ACTION_QMSTAR_PTT_DOWN), "M1 5.1 does not match qmstar PTT");
 
     DeviceKeyMapper m1Mapper = new DeviceKeyMapper(m1);
     check(
@@ -49,6 +50,8 @@ public final class DeviceKeyMapperTest {
     check(!b5.usesCallKeyHints(), "B5 8.1 keeps M1 MENU/EXIT hints");
     check(b5.isPttDownAction(DeviceProfile.ACTION_UNIPRO_PTT_DOWN), "B5 8.1 unipro PTT down");
     check(b5.isPttUpAction(DeviceProfile.ACTION_UNIPRO_PTT_UP), "B5 8.1 unipro PTT up");
+    check(b5.isPttDownAction(DeviceProfile.ACTION_QMSTAR_PTT_DOWN), "B5 8.1 qmstar PTT down");
+    check(b5.isPttUpAction(DeviceProfile.ACTION_QMSTAR_PTT_UP), "B5 8.1 qmstar PTT up");
     check(b5.isPttDownAction(DeviceProfile.ACTION_ZELLO_PTT_DOWN), "B5 8.1 retains zello PTT down");
     check(b5.isPttUpAction(DeviceProfile.ACTION_ZELLO_PTT_UP), "B5 8.1 retains zello PTT up");
 
