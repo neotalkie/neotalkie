@@ -6,7 +6,7 @@
 
 工作台的单页目录覆盖全部四个手台应用（桌面、对讲、蓝牙音箱模式、Voice over Lan）。独立仓库检出本仓时可直接运行 `node tools/simulator/server.mjs` 打开内置发行副本（首页显示设计基准与相同场景的 Android 实图，`/lab` 打开交互模拟器）；若在配套的独立工作台仓库 `neo-talkie-design-studio/` 中开发，则运行 `npm start`。实图可在浏览器中按场景导入，命令行导入目录默认为 `data/captures/`。两种图片分别记录来源；像素回归图册由浏览器产生。
 
-修改固件契约后先生成 Java 和浏览器模块，再从独立工作台运行 `node scripts/firmware-release.mjs contract ../neo-talkie`。更新和复核设计基准、运行工作台测试后，使用 `export ../neo-talkie` 发布固定副本。`make ui-check` 校验发行摘要及每个场景的输入指纹。Android 源码复核覆盖 `launcher`、`talk`、`common`、`audio-link` 与 `lan-link`。
+修改固件契约后先生成 Java 和浏览器模块，再从独立工作台运行 `node scripts/firmware-release.mjs contract ../NeoTalkie`。更新和复核设计基准、运行工作台测试后，使用 `export ../NeoTalkie` 发布固定副本。`make ui-check` 校验发行摘要及每个场景的输入指纹。Android 源码复核覆盖 `launcher`、`talk`、`common`、`audio-link` 与 `lan-link`。
 
 桌面网络页只读本机状态；对讲网络测试页执行由用户触发的服务诊断。模拟器用 owner 区分应用，包含桌面设置、系统状态、网络场景。
 
