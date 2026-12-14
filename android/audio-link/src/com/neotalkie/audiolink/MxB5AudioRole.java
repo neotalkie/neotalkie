@@ -39,13 +39,18 @@ final class MxB5AudioRole {
   }
 
   static void apply(Context context, boolean open) throws IOException, InterruptedException {
+    apply(context, open, null);
+  }
+
+  static void apply(Context context, boolean open, String speakerName)
+      throws IOException, InterruptedException {
     SharedPreferences prefs = context.getSharedPreferences("role", Context.MODE_PRIVATE);
     try {
-      switchRoles(prefs, open);
+      switchRoles(prefs, open, speakerName);
     } catch (IOException | SecurityException e) {
       if (open && prefs.contains("originalA2dp")) {
         try {
-          switchRoles(prefs, false);
+          switchRoles(prefs, false, null);
         } catch (IOException | SecurityException restore) {
           e.addSuppressed(restore);
         }
@@ -54,7 +59,8 @@ final class MxB5AudioRole {
     }
   }
 
-  private static void switchRoles(SharedPreferences prefs, boolean open) throws IOException, InterruptedException {
+  private static void switchRoles(SharedPreferences prefs, boolean open, String speakerName)
+      throws IOException, InterruptedException {
     boolean legacySession = prefs.contains("wasEnabled") || "true".equals(prefs.getString("applied", ""));
     if (!open && !legacySession) return;
     if (!DeviceKeys.profile().btSpeakerSupported())
@@ -66,10 +72,18 @@ final class MxB5AudioRole {
     if (!prefs.contains("originalA2dp")) {
       int initial = adapter.getState();
       boolean wasEnabled = initial == BluetoothAdapter.STATE_ON || initial == BluetoothAdapter.STATE_TURNING_ON;
-      if (!prefs.edit().putBoolean("wasEnabled", prefs.getBoolean("wasEnabled", legacySession || wasEnabled))
-          .putString("originalHfp", hfp)
-          .putString("originalA2dp", a2dp).remove("applied").commit())
-        throw new IOException("无法保存原蓝牙状态");
+      SharedPreferences.Editor initEdit =
+          prefs.edit()
+              .putBoolean("wasEnabled", prefs.getBoolean("wasEnabled", legacySession || wasEnabled))
+              .putString("originalHfp", hfp)
+              .putString("originalA2dp", a2dp)
+              .remove("applied");
+      String currentName = adapter.getName();
+      if (currentName != null && !currentName.trim().isEmpty()
+          && !currentName.trim().startsWith(SpeakerIdentity.PREFIX)) {
+        initEdit.putString("originalName", currentName.trim());
+      }
+      if (!initEdit.commit()) throw new IOException("无法保存原蓝牙状态");
     }
     boolean powerOn = open || prefs.getBoolean("wasEnabled", true);
     // Speaker-only mode: enable A2DP sink for media playback, keep HFP client disabled (no mic).
@@ -86,6 +100,12 @@ final class MxB5AudioRole {
     int state = adapter.getState();
     if (state == BluetoothAdapter.STATE_TURNING_OFF) waitFor(adapter, BluetoothAdapter.STATE_OFF);
     if (state == BluetoothAdapter.STATE_TURNING_ON) waitFor(adapter, BluetoothAdapter.STATE_ON);
+    if (!open && adapter.isEnabled()) {
+      String originalName = prefs.getString("originalName", "");
+      if (!originalName.isEmpty() && !originalName.equals(adapter.getName())) {
+        adapter.setName(originalName);
+      }
+    }
     if ((restart || !powerOn) && adapter.isEnabled()) {
       if (!adapter.disable()) throw new IOException("系统未允许关闭蓝牙");
       waitFor(adapter, BluetoothAdapter.STATE_OFF);
@@ -94,8 +114,23 @@ final class MxB5AudioRole {
       if (!adapter.enable()) throw new IOException("系统未允许开启蓝牙");
       waitFor(adapter, BluetoothAdapter.STATE_ON);
     }
+    if (open && adapter.isEnabled() && speakerName != null && !speakerName.isEmpty()) {
+      String currentName = adapter.getName();
+      if (!prefs.contains("originalName") && currentName != null && !currentName.trim().isEmpty()
+          && !currentName.trim().startsWith(SpeakerIdentity.PREFIX)) {
+        prefs.edit().putString("originalName", currentName.trim()).apply();
+      }
+      if (!speakerName.equals(currentName)) {
+        adapter.setName(speakerName);
+      }
+    } else if (!open && adapter.isEnabled()) {
+      String originalName = prefs.getString("originalName", "");
+      if (!originalName.isEmpty() && !originalName.equals(adapter.getName())) {
+        adapter.setName(originalName);
+      }
+    }
     SharedPreferences.Editor saved = prefs.edit().putString("applied", Boolean.toString(open));
-    if (!open) saved.remove("wasEnabled").remove("originalHfp").remove("originalA2dp");
+    if (!open) saved.remove("wasEnabled").remove("originalHfp").remove("originalA2dp").remove("originalName");
     if (!saved.commit())
       throw new IOException("无法记录已应用的模式");
   }

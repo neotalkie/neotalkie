@@ -18,6 +18,16 @@ final class PixelArt {
   static final Bitmap[] WIFI_COMPACT = {
     wifiCompact(0), wifiCompact(1), wifiCompact(2), wifiCompact(3), wifiCompact(4)
   };
+  static final Bitmap[] CELLULAR = {
+    cellular(0), cellular(1), cellular(2), cellular(3), cellular(4)
+  };
+  static final Bitmap[] CELLULAR_COMPACT = {
+    cellularCompact(0),
+    cellularCompact(1),
+    cellularCompact(2),
+    cellularCompact(3),
+    cellularCompact(4)
+  };
   private static final int[][] DIGITS = UiContract.DIGITS;
   private static final int[] COLON = {0, 1, 0, 1, 0},
       SLASH = {1, 1, 2, 4, 4},
@@ -124,6 +134,36 @@ final class PixelArt {
     canvas.drawRect(8, 7, 9, 8, paint);
     paint.setColor(level >= 1 ? UiContract.C_WHITE : UiContract.C_DIM);
     canvas.drawRect(5, 8, 8, 10, paint);
+    return bitmap;
+  }
+
+  private static Bitmap cellular(int level) {
+    Bitmap bitmap = Bitmap.createBitmap(19, 17, Bitmap.Config.ARGB_8888);
+    bitmap.setDensity(Bitmap.DENSITY_NONE);
+    Canvas canvas = new Canvas(bitmap);
+    Paint paint = new Paint();
+    // Four ascending vertical bars forming a crisp stepped trapezoid signal indicator.
+    int[] heights = {4, 8, 12, 16};
+    for (int i = 0; i < 4; i++) {
+      paint.setColor(level >= i + 1 ? UiContract.C_WHITE : UiContract.C_DIM);
+      int x = 1 + i * 5;
+      canvas.drawRect(x, 17 - heights[i], x + 3, 17, paint);
+    }
+    return bitmap;
+  }
+
+  private static Bitmap cellularCompact(int level) {
+    Bitmap bitmap = Bitmap.createBitmap(13, 10, Bitmap.Config.ARGB_8888);
+    bitmap.setDensity(Bitmap.DENSITY_NONE);
+    Canvas canvas = new Canvas(bitmap);
+    Paint paint = new Paint();
+    // Four ascending bars aligned to the compact horizontal battery (screen y=4..12 when drawn at y=3).
+    int[] heights = {2, 4, 6, 8};
+    for (int i = 0; i < 4; i++) {
+      paint.setColor(level >= i + 1 ? UiContract.C_WHITE : UiContract.C_DIM);
+      int x = 2 + i * 3;
+      canvas.drawRect(x, 9 - heights[i], x + 2, 9, paint);
+    }
     return bitmap;
   }
 

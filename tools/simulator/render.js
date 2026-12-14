@@ -124,6 +124,18 @@ function wifiCompact(c, level, x, y) {
     ),
   );
 }
+function cellular(c, level) {
+  const heights = [4, 8, 12, 16];
+  heights.forEach((h, i) =>
+    rect(c, 103 + 1 + i * 5, 4 + 17 - h, 3, h, level >= i + 1 ? COLORS.white : COLORS.dim),
+  );
+}
+function cellularCompact(c, level, x, y) {
+  const heights = [2, 4, 6, 8];
+  heights.forEach((h, i) =>
+    rect(c, x + 2 + i * 3, y + 9 - h, 2, h, level >= i + 1 ? COLORS.white : COLORS.dim),
+  );
+}
 function headerCompact(c, s) {
   // Compact top bar (16px tall, divider at y=15) for icon/content-dense apps
   numbers(c, s.time, 6, 3, 2, COLORS.white);
@@ -133,8 +145,11 @@ function headerCompact(c, s) {
   if (type === "wifi") {
     rightCursor -= 13;
     wifiCompact(c, s.wifi, rightCursor, 3);
+  } else if (type === "mobile") {
+    rightCursor -= 13;
+    cellularCompact(c, s.network?.bars ?? s.wifi ?? 3, rightCursor, 3);
   } else if (hasNetwork) {
-    const label = type === "mobile" ? T.text_096 : T.text_110;
+    const label = T.text_110;
     font(c, 10);
     const w = Math.ceil(c.measureText(label).width);
     rightCursor -= w;
@@ -150,12 +165,16 @@ function headerCompact(c, s) {
     rect(c, batX + 2, 6, fill, 4, s.charging ? C.CHARGING_FILL : COLORS.white);
   }
   if (s.charging) {
-    const bx = batX - 6;
-    rect(c, bx + 2, 4, 2, 2, C.CHARGING_BOLT);
-    rect(c, bx + 1, 6, 3, 1, C.CHARGING_BOLT);
-    rect(c, bx, 7, 4, 1, C.CHARGING_BOLT);
-    rect(c, bx + 2, 8, 2, 2, C.CHARGING_BOLT);
-    rect(c, bx + 1, 10, 2, 2, C.CHARGING_BOLT);
+    const bx = batX - 9;
+    rect(c, bx + 3, 3, 2, 1, C.CHARGING_BOLT);
+    rect(c, bx + 2, 4, 2, 1, C.CHARGING_BOLT);
+    rect(c, bx + 1, 5, 2, 1, C.CHARGING_BOLT);
+    rect(c, bx, 6, 5, 1, C.CHARGING_BOLT);
+    rect(c, bx + 1, 7, 5, 1, C.CHARGING_BOLT);
+    rect(c, bx + 3, 8, 2, 1, C.CHARGING_BOLT);
+    rect(c, bx + 2, 9, 2, 1, C.CHARGING_BOLT);
+    rect(c, bx + 1, 10, 2, 1, C.CHARGING_BOLT);
+    rect(c, bx + 1, 11, 1, 1, C.CHARGING_BOLT);
   }
   rect(c, 6, 15, 148, 1, C.HEADER_COMPACT_EDGE);
 }
@@ -180,15 +199,9 @@ function header(c, s, mode = "standard") {
   }
   const type = networkType(s);
   if (type === "wifi") wifi(c, s.wifi);
+  else if (type === "mobile") cellular(c, s.network?.bars ?? s.wifi ?? 3);
   else if (type !== "offline")
-    text(
-      c,
-      type === "mobile" ? T.text_096 : T.text_110,
-      103,
-      19,
-      14,
-      COLORS.white,
-    );
+    text(c, T.text_110, 103, 19, 14, COLORS.white);
   rect(c, 6, 26, 148, 1, COLORS.white);
 }
 // Android's small icons use a non-antialiased Paint. Rasterize once then threshold alpha.
@@ -407,7 +420,18 @@ function volume(c, s, level = s.volume, maximum = 5) {
 function modeStatus(
   c,
   s,
-  { eyebrow, primary, meta = "", ok, leftHint = "", rightHint = T.status_exit_key, drawHeader = true },
+  {
+    eyebrow,
+    primary,
+    meta = "",
+    ok,
+    leftHint = "",
+    rightHint = T.status_exit_key,
+    drawHeader = true,
+    progress = -1,
+    indeterminate = false,
+    footerNotice = "",
+  },
 ) {
   if (drawHeader) {
     rect(c, 0, 0, WIDTH, HEIGHT, COLORS.bg);
@@ -425,13 +449,46 @@ function modeStatus(
       eyebrow1 = eyebrow1.slice(0, split);
     }
   }
-  const twoLineEyebrow = !!eyebrow2;
+  const hasProgress = progress >= 0 || indeterminate;
+  const twoLineEyebrow = !hasProgress && !!eyebrow2;
   const hasMeta = !!meta;
-  const barTop = hasMeta ? (twoLineEyebrow ? 24 : 29) : twoLineEyebrow ? 31 : 38;
-  const barBottom = hasMeta ? (twoLineEyebrow ? 95 : 90) : twoLineEyebrow ? 88 : 82;
-  const eyebrowY = hasMeta ? (twoLineEyebrow ? 35 : 40) : twoLineEyebrow ? 42 : 49;
-  const primaryY = hasMeta ? (twoLineEyebrow ? 73 : 65) : twoLineEyebrow ? 82 : 75;
-  const metaY = twoLineEyebrow ? 92 : 87;
+  const barTop = hasProgress
+    ? 25
+    : hasMeta
+      ? twoLineEyebrow
+        ? 24
+        : 29
+      : twoLineEyebrow
+        ? 31
+        : 38;
+  const barBottom = hasProgress
+    ? 93
+    : hasMeta
+      ? twoLineEyebrow
+        ? 95
+        : 90
+      : twoLineEyebrow
+        ? 88
+        : 82;
+  const eyebrowY = hasProgress
+    ? 36
+    : hasMeta
+      ? twoLineEyebrow
+        ? 35
+        : 40
+      : twoLineEyebrow
+        ? 42
+        : 49;
+  const primaryY = hasProgress
+    ? 60
+    : hasMeta
+      ? twoLineEyebrow
+        ? 73
+        : 65
+      : twoLineEyebrow
+        ? 82
+        : 75;
+  const metaY = hasProgress ? 78 : twoLineEyebrow ? 92 : 87;
 
   rect(c, 8, barTop, 3, barBottom - barTop, accent);
   text(c, eyebrow1, 17, eyebrowY, 11, accent, 135);
@@ -448,8 +505,30 @@ function modeStatus(
   if (hasMeta) {
     text(c, meta, 17, metaY, 11, "#9aa0a6", 135);
   }
+  if (hasProgress) {
+    rect(c, 17, 87, 135, 6, C.METER_BG);
+    if (indeterminate) {
+      rect(c, 17 + 28, 87, 40, 6, accent);
+    } else {
+      const clamped = Math.max(0, Math.min(100, progress));
+      const fill = Math.round((135 * clamped) / 100);
+      if (fill > 0) rect(c, 17, 87, fill, 6, accent);
+    }
+  }
   rect(c, 0, L.STATUS_FOOTER_TOP, L.WIDTH, L.HEIGHT - L.STATUS_FOOTER_TOP, C.WAIT_BG);
   rect(c, 0, L.STATUS_FOOTER_TOP, L.WIDTH, 1, C.WAIT_EDGE);
+  if (footerNotice) {
+    text(
+      c,
+      footerNotice,
+      L.STATUS_HINT_X,
+      L.STATUS_FOOTER_Y,
+      L.STATUS_HINT_FONT,
+      COLORS.orangeText,
+      144,
+    );
+    return;
+  }
   if (leftHint) {
     text(
       c,
@@ -548,12 +627,15 @@ export function renderScreen(canvas, s, now = 0, footerOpacity) {
     const i = getIcons();
     layout = textWindow(s, measureFor(c, L.FONT_BODY));
     const alpha = s.footerOpacity ?? footerOpacity ?? (layout.expanded ? 0 : 1);
-    if (s.hasContext) c.drawImage(i.circle, 6, 88);
-    c.drawImage(i.line, 6, 110);
-    c.globalAlpha = alpha;
-    if (s.hasContext) text(c, T.new_conversation, 28, 102, 16, COLORS.white);
-    text(c, s.channelNames?.[s.channelIndex] ?? T.default_channel, L.CONTENT_X, 124, 16, COLORS.white, L.CONTENT_WIDTH);
-    c.globalAlpha = 1;
+    const isUnconfigured = s.phase === "unconfigured";
+    if (!isUnconfigured) {
+      if (s.hasContext) c.drawImage(i.circle, 6, 88);
+      c.drawImage(i.line, 6, 110);
+      c.globalAlpha = alpha;
+      if (s.hasContext) text(c, T.new_conversation, 28, 102, 16, COLORS.white);
+      text(c, s.channelNames?.[s.channelIndex] ?? T.default_channel, L.CONTENT_X, 124, 16, COLORS.white, L.CONTENT_WIDTH);
+      c.globalAlpha = 1;
+    }
     const isRecording = ["listening", "recordCheck"].includes(s.phase);
     const isPttDisabled =
       !isRecording &&
@@ -618,6 +700,29 @@ export function renderScreen(canvas, s, now = 0, footerOpacity) {
         processingWidth(s.processingElapsed),
         L.BAR_HEIGHT,
         C.WAIT_BAR,
+      );
+    } else if (isUnconfigured) {
+      rect(c, 0, L.STATUS_FOOTER_TOP, L.WIDTH, L.HEIGHT - L.STATUS_FOOTER_TOP, C.WAIT_BG);
+      rect(c, 0, L.STATUS_FOOTER_TOP, L.WIDTH, 1, C.WAIT_EDGE);
+      text(
+        c,
+        T.talk_setup_key,
+        L.STATUS_HINT_X,
+        L.STATUS_FOOTER_Y,
+        L.STATUS_HINT_FONT,
+        COLORS.ink,
+        L.STATUS_HINT_EXIT_X - L.STATUS_HINT_X,
+      );
+      font(c, L.STATUS_HINT_FONT);
+      const exitW = c.measureText(T.status_exit_key).width;
+      text(
+        c,
+        T.status_exit_key,
+        L.RIGHT - exitW,
+        L.STATUS_FOOTER_Y,
+        L.STATUS_HINT_FONT,
+        COLORS.ink,
+        L.WIDTH - L.STATUS_HINT_EXIT_X,
       );
     }
   } else if (s.view === "home") {
@@ -827,76 +932,69 @@ export function renderScreen(canvas, s, now = 0, footerOpacity) {
       L.WIDTH - L.STATUS_HINT_EXIT_X,
     );
   } else if (s.view === "ota") {
-    const heading =
-      s.otaStatus === "available"
-        ? T.ota_found_title
-        : s.otaStatus === "updating"
-          ? T.ota_updating_title
-          : s.otaStatus === "completed"
-            ? T.ota_completed_title
-            : s.otaStatus === "error"
-              ? T.ota_failed_title
-              : T.ota_update;
-    text(c, heading, L.STATUS_TITLE_X, L.STATUS_TITLE_Y, L.STATUS_TITLE_FONT, C.PAGE_TITLE, 144);
-    if (s.otaStatus === "updating") {
-      const stageText = s.otaStage || T.ota_downloading;
-      const detailText = `${s.otaProgress}% · ${s.otaDetail || s.otaSize}`;
-      text(c, stageText, L.STATUS_TITLE_X, 64, 14, s.otaInstalling ? COLORS.teal : COLORS.orangeText, 144);
-      text(c, detailText, L.STATUS_TITLE_X, 80, 12, COLORS.ink, 144);
-      rect(c, 8, 87, 144, 10, C.METER_BG);
-      const fill = Math.round((144 * s.otaProgress) / 100);
-      if (fill > 0) rect(c, 8, 87, fill, 10, s.otaInstalling ? COLORS.teal : COLORS.orange);
-    } else if (s.otaStatus === "checking") {
-      text(c, T.ota_checking, L.STATUS_TITLE_X, 65, 14, COLORS.orangeText, 144);
-      text(c, T.ota_github_hint, L.STATUS_TITLE_X, 83, 13, COLORS.ink, 144);
-      rect(c, 8, 90, 144, 6, C.METER_BG);
-      rect(c, 36, 90, 42, 6, COLORS.orangeText);
-    } else {
-      let line1 = "";
-      let line2 = "";
-      let line3 = "";
-      let color1 = COLORS.orangeText;
-      if (s.otaStatus === "upToDate") {
-        line1 = T.ota_up_to_date;
-        line2 = T.ota_current_prefix + s.otaVersion;
-        line3 = `${s.otaCount}${T.ota_all_latest_suffix}`;
-        color1 = COLORS.teal;
-      } else if (s.otaStatus === "available") {
-        line1 = s.otaVersion;
-        line2 = `${T.ota_apps_prefix}${s.otaCount}${T.ota_apps_suffix} · ${s.otaSize}`;
-        line3 = T.ota_confirm_hint;
-      } else if (s.otaStatus === "completed") {
-        line1 = T.ota_completed_body;
-        line2 = T.ota_current_prefix + s.otaVersion;
-        line3 = T.ota_completed_hint;
-        color1 = COLORS.teal;
+    let eyebrow = T.ota_update;
+    let primary = "";
+    let meta = "";
+    let ok = false;
+    let progress = -1;
+    let indeterminate = false;
+    let leftHint = "";
+    let rightHint = T.status_exit_key;
+    let footerNotice = "";
+    if (s.otaStatus === "available") {
+      eyebrow = T.ota_found_title;
+      primary = s.otaVersion;
+      meta = `${T.ota_apps_prefix}${s.otaCount}${T.ota_apps_suffix} · ${s.otaSize}`;
+      ok = false;
+      leftHint = T.ota_update_key;
+    } else if (s.otaStatus === "updating") {
+      eyebrow = T.ota_updating_title;
+      primary = s.otaStage || T.ota_downloading;
+      meta = `${s.otaProgress}% · ${s.otaDetail || s.otaSize}`;
+      ok = !!s.otaInstalling;
+      progress = s.otaProgress;
+      if (s.otaInstalling) {
+        rightHint = "";
+        footerNotice = T.ota_keep_power;
       } else {
-        line1 = s.otaStage || T.ota_install_failed;
-        line2 = s.otaDetail || T.text_129;
+        rightHint = T.ble_cancel_key;
       }
-      text(c, line1, L.STATUS_TITLE_X, 65, 14, color1, 144);
-      text(c, line2, L.STATUS_TITLE_X, 83, 14, COLORS.ink, 144);
-      if (line3) text(c, line3, L.STATUS_TITLE_X, 99, 12, "#9eb0aa", 144);
-    }
-    rect(c, 0, L.STATUS_FOOTER_TOP, L.WIDTH, L.HEIGHT - L.STATUS_FOOTER_TOP, C.WAIT_BG);
-    rect(c, 0, L.STATUS_FOOTER_TOP, L.WIDTH, 1, C.WAIT_EDGE);
-    if (s.otaStatus === "updating" && s.otaInstalling) {
-      text(c, T.ota_keep_power, L.STATUS_HINT_X, L.STATUS_FOOTER_Y, L.STATUS_HINT_FONT, COLORS.orangeText, 144);
+    } else if (s.otaStatus === "completed") {
+      eyebrow = T.ota_completed_title;
+      primary = T.ota_completed_body;
+      meta = T.ota_current_prefix + s.otaVersion;
+      ok = true;
+    } else if (s.otaStatus === "upToDate") {
+      eyebrow = T.ota_update;
+      primary = T.ota_up_to_date;
+      meta = T.ota_current_prefix + s.otaVersion;
+      ok = true;
+      leftHint = T.ota_recheck_key;
+    } else if (s.otaStatus === "checking") {
+      eyebrow = T.ota_update;
+      primary = T.ota_checking;
+      meta = T.ota_github_hint;
+      ok = false;
+      indeterminate = true;
     } else {
-      const leftHint =
-        s.otaStatus === "available"
-          ? T.ota_update_key
-          : s.otaStatus === "upToDate"
-            ? T.ota_recheck_key
-            : s.otaStatus === "error"
-              ? T.ble_retry_key
-              : "";
-      if (leftHint)
-        text(c, leftHint, L.STATUS_HINT_X, L.STATUS_FOOTER_Y, L.STATUS_HINT_FONT, COLORS.ink, L.STATUS_HINT_EXIT_X - L.STATUS_HINT_X);
-      const rightHint = s.otaStatus === "updating" ? T.ble_cancel_key : T.status_exit_key;
-      font(c, L.STATUS_HINT_FONT);
-      text(c, rightHint, L.RIGHT - c.measureText(rightHint).width, L.STATUS_FOOTER_Y, L.STATUS_HINT_FONT, COLORS.ink, L.WIDTH - L.STATUS_HINT_EXIT_X);
+      eyebrow = T.ota_failed_title;
+      primary = s.otaStage || T.ota_install_failed;
+      meta = s.otaDetail || T.text_129;
+      ok = false;
+      leftHint = T.ble_retry_key;
     }
+    modeStatus(c, s, {
+      eyebrow,
+      primary,
+      meta,
+      ok,
+      leftHint,
+      rightHint,
+      drawHeader: false,
+      progress,
+      indeterminate,
+      footerNotice,
+    });
   } else if (s.view === "external") {
     text(c, "系统应用", 8, 49, 18, COLORS.white);
     text(c, "不模拟厂家系统界面", 8, 73, 14, COLORS.ink);

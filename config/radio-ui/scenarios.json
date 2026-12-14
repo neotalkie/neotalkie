@@ -654,7 +654,7 @@
     "id": "header-mobile",
     "group": "音量与状态栏",
     "name": "移动网络",
-    "note": "显示文字，不绘制蜂窝图标",
+    "note": "4 格蜂窝信号图标，不显示「移动」文字",
     "network": {
       "type": "mobile",
       "mobile": true

@@ -17,6 +17,7 @@ import java.util.Set;
  */
 public final class DeviceProfile {
   public static final int KEYCODE_BACK = 4;
+  public static final int KEYCODE_CALL = 5;
   public static final int KEYCODE_DPAD_UP = 19;
   public static final int KEYCODE_DPAD_DOWN = 20;
   public static final int KEYCODE_DPAD_LEFT = 21;
@@ -93,6 +94,7 @@ public final class DeviceProfile {
           .map(KEYCODE_DPAD_CENTER, LogicalAction.ENTER)
           .map(KEYCODE_ENTER, LogicalAction.ENTER)
           .map(KEYCODE_MENU, LogicalAction.ENTER)
+          .map(KEYCODE_CALL, LogicalAction.ENTER)
           .map(KEYCODE_F3, LogicalAction.ENTER)
           .map(KEYCODE_BACK, LogicalAction.ESCAPE)
           .sideNavKeys(KEYCODE_F7, KEYCODE_F8, KEYCODE_F6)

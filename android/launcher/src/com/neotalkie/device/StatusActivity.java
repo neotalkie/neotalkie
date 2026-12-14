@@ -598,6 +598,7 @@ public final class StatusActivity extends Activity {
 
   final class Panel extends View {
     final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    final Paint pixelPaint = new Paint();
     String counter = "";
     Bitmap counterImage;
     float downY;
@@ -691,63 +692,60 @@ public final class StatusActivity extends Activity {
     }
 
     private void drawOta(Canvas c) {
-      String heading;
-      if (otaState == OTA_AVAILABLE) heading = UiContract.T_OTA_FOUND_TITLE;
-      else if (otaState == OTA_UPDATING) heading = UiContract.T_OTA_UPDATING_TITLE;
-      else if (otaState == OTA_COMPLETED) heading = UiContract.T_OTA_COMPLETED_TITLE;
-      else if (otaState == OTA_ERROR) heading = UiContract.T_OTA_FAILED_TITLE;
-      else heading = UiContract.T_OTA_UPDATE;
-
-      text(
-          c,
-          heading,
-          UiContract.STATUS_TITLE_X,
-          UiContract.STATUS_TITLE_Y,
-          UiContract.STATUS_TITLE_FONT,
-          UiContract.C_PAGE_TITLE,
-          144);
-
-      if (otaState == OTA_UPDATING) {
-        text(
-            c,
-            otaLine1,
-            UiContract.STATUS_TITLE_X,
-            64,
-            14,
-            otaInstalling ? UiContract.C_PTT : UiContract.C_ACCENT,
-            144);
-        text(c, otaLine2, UiContract.STATUS_TITLE_X, 80, 12, UiContract.C_INK, 144);
-        paint.setColor(UiContract.C_METER_BG);
-        c.drawRect(8, 87, 152, 97, paint);
-        int fill = Math.round(144f * otaProgress / 100f);
-        if (fill > 0) {
-          paint.setColor(otaInstalling ? UiContract.C_PTT : UiContract.C_SELECTION);
-          c.drawRect(8, 87, 8 + fill, 97, paint);
-        }
-      } else if (otaState == OTA_CHECKING) {
-        text(c, otaLine1, UiContract.STATUS_TITLE_X, 65, 14, UiContract.C_ACCENT, 144);
-        text(c, otaLine2, UiContract.STATUS_TITLE_X, 83, 13, UiContract.C_INK, 144);
-        paint.setColor(UiContract.C_METER_BG);
-        c.drawRect(8, 90, 152, 96, paint);
-        int span = 144 - 42;
-        int offset = (int) ((SystemClock.elapsedRealtime() / 16) % (span * 2));
-        if (offset > span) offset = span * 2 - offset;
-        paint.setColor(UiContract.C_ACCENT);
-        c.drawRect(8 + offset, 90, 8 + offset + 42, 96, paint);
+      String eyebrow;
+      boolean ok;
+      int progress = -1;
+      boolean indeterminate = false;
+      if (otaState == OTA_AVAILABLE) {
+        eyebrow = UiContract.T_OTA_FOUND_TITLE;
+        ok = false;
+      } else if (otaState == OTA_UPDATING) {
+        eyebrow = UiContract.T_OTA_UPDATING_TITLE;
+        ok = otaInstalling;
+        progress = otaProgress;
+      } else if (otaState == OTA_COMPLETED) {
+        eyebrow = UiContract.T_OTA_COMPLETED_TITLE;
+        ok = true;
+      } else if (otaState == OTA_ERROR) {
+        eyebrow = UiContract.T_OTA_FAILED_TITLE;
+        ok = false;
+      } else if (otaState == OTA_UP_TO_DATE) {
+        eyebrow = UiContract.T_OTA_UPDATE;
+        ok = true;
       } else {
-        int line1Color =
-            (otaState == OTA_UP_TO_DATE || otaState == OTA_COMPLETED)
-                ? UiContract.C_PTT
-                : UiContract.C_ACCENT;
-        text(c, otaLine1, UiContract.STATUS_TITLE_X, 65, 14, line1Color, 144);
-        text(c, otaLine2, UiContract.STATUS_TITLE_X, 83, 14, UiContract.C_INK, 144);
-        if (!otaLine3.isEmpty()) {
-          text(c, otaLine3, UiContract.STATUS_TITLE_X, 99, 12, 0xff9eb0aa, 144);
-        }
+        eyebrow = UiContract.T_OTA_UPDATE;
+        ok = false;
+        indeterminate = true;
       }
+      ModeStatusPanel.drawBody(
+          c,
+          paint,
+          pixelPaint,
+          eyebrow,
+          otaLine1,
+          otaLine2,
+          ok,
+          progress,
+          indeterminate,
+          SystemClock.elapsedRealtime());
     }
 
     private void drawFooter(Canvas c) {
+      if (mode == MODE_OTA) {
+        if (otaState == OTA_UPDATING && otaInstalling) {
+          ModeStatusPanel.drawFooter(c, paint, pixelPaint, "", "", UiContract.T_OTA_KEEP_POWER);
+          return;
+        }
+        String leftHint = "";
+        if (otaState == OTA_AVAILABLE) leftHint = UiContract.T_OTA_UPDATE_KEY;
+        else if (otaState == OTA_UP_TO_DATE) leftHint = UiContract.T_OTA_RECHECK_KEY;
+        else if (otaState == OTA_ERROR) leftHint = UiContract.T_BLE_RETRY_KEY;
+        String rightHint =
+            (otaState == OTA_UPDATING) ? UiContract.T_BLE_CANCEL_KEY : UiContract.T_STATUS_EXIT_KEY;
+        ModeStatusPanel.drawFooter(c, paint, pixelPaint, leftHint, rightHint, "");
+        return;
+      }
+
       paint.setColor(UiContract.C_WAIT_BG);
       c.drawRect(0, UiContract.STATUS_FOOTER_TOP, UiContract.WIDTH, UiContract.HEIGHT, paint);
       paint.setColor(UiContract.C_WAIT_EDGE);
@@ -768,44 +766,6 @@ public final class StatusActivity extends Activity {
             c,
             paint,
             UiContract.T_STATUS_EXIT_KEY,
-            UiContract.RIGHT,
-            UiContract.STATUS_FOOTER_Y,
-            UiContract.STATUS_HINT_FONT,
-            UiContract.C_INK,
-            UiContract.WIDTH - UiContract.STATUS_HINT_EXIT_X);
-      } else if (mode == MODE_OTA) {
-        if (otaState == OTA_UPDATING && otaInstalling) {
-          text(
-              c,
-              UiContract.T_OTA_KEEP_POWER,
-              UiContract.STATUS_HINT_X,
-              UiContract.STATUS_FOOTER_Y,
-              UiContract.STATUS_HINT_FONT,
-              UiContract.C_ACCENT,
-              144);
-          return;
-        }
-        String leftHint = "";
-        if (otaState == OTA_AVAILABLE) leftHint = UiContract.T_OTA_UPDATE_KEY;
-        else if (otaState == OTA_UP_TO_DATE) leftHint = UiContract.T_OTA_RECHECK_KEY;
-        else if (otaState == OTA_ERROR) leftHint = UiContract.T_BLE_RETRY_KEY;
-        if (!leftHint.isEmpty()) {
-          KeyHintBar.drawLeft(
-              c,
-              paint,
-              leftHint,
-              UiContract.STATUS_HINT_X,
-              UiContract.STATUS_FOOTER_Y,
-              UiContract.STATUS_HINT_FONT,
-              UiContract.C_INK,
-              UiContract.STATUS_HINT_EXIT_X - UiContract.STATUS_HINT_X);
-        }
-        String rightHint =
-            (otaState == OTA_UPDATING) ? UiContract.T_BLE_CANCEL_KEY : UiContract.T_STATUS_EXIT_KEY;
-        KeyHintBar.drawRight(
-            c,
-            paint,
-            rightHint,
             UiContract.RIGHT,
             UiContract.STATUS_FOOTER_Y,
             UiContract.STATUS_HINT_FONT,

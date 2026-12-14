@@ -5,8 +5,12 @@ import android.graphics.*;
 import android.net.*;
 import android.net.wifi.*;
 import android.os.BatteryManager;
+import android.telephony.PhoneStateListener;
+import android.telephony.SignalStrength;
+import android.telephony.TelephonyManager;
 import android.text.format.DateFormat;
 import android.view.View;
+import java.lang.reflect.Method;
 
 /** Broadcast-driven header: no polling, timers or cloud traffic. Coordinates are 160 x 128. */
 public final class StatusStrip extends BroadcastReceiver {
@@ -24,7 +28,10 @@ public final class StatusStrip extends BroadcastReceiver {
   private Bitmap clock;
   private int battery = -1;
   private int bars = -1;
+  private int cellularBars = 0;
   private boolean registered, charging;
+  private TelephonyManager telephony;
+  private PhoneStateListener signalListener;
   private static final int[] BOLT = UiContract.BOLT;
 
   public StatusStrip(Context context, View view) {
@@ -50,14 +57,67 @@ public final class StatusStrip extends BroadcastReceiver {
       f.addAction(Intent.ACTION_BATTERY_CHANGED);
       Intent sticky = context.registerReceiver(this, f);
       if (sticky != null) readBattery(sticky);
+      startSignalListener();
       registered = true;
     }
     refresh();
   }
 
   public void stop() {
-    if (registered) context.unregisterReceiver(this);
+    if (registered) {
+      context.unregisterReceiver(this);
+      stopSignalListener();
+    }
     registered = false;
+  }
+
+  private void startSignalListener() {
+    try {
+      telephony = (TelephonyManager) context.getSystemService(Context.TELEPHONY_SERVICE);
+      if (telephony == null) return;
+      signalListener =
+          new PhoneStateListener() {
+            @Override
+            public void onSignalStrengthsChanged(SignalStrength signalStrength) {
+              int next = extractCellularLevel(signalStrength);
+              if (next != cellularBars) {
+                cellularBars = next;
+                view.invalidate();
+              }
+            }
+          };
+      telephony.listen(signalListener, PhoneStateListener.LISTEN_SIGNAL_STRENGTHS);
+    } catch (Exception ignored) {
+      signalListener = null;
+    }
+  }
+
+  private void stopSignalListener() {
+    if (telephony != null && signalListener != null) {
+      try {
+        telephony.listen(signalListener, PhoneStateListener.LISTEN_NONE);
+      } catch (Exception ignored) {
+      }
+    }
+    signalListener = null;
+  }
+
+  private static int extractCellularLevel(SignalStrength signalStrength) {
+    if (signalStrength == null) return 0;
+    try {
+      Method getLevel = SignalStrength.class.getMethod("getLevel");
+      Object value = getLevel.invoke(signalStrength);
+      if (value instanceof Integer) {
+        return Math.max(0, Math.min(4, (Integer) value));
+      }
+    } catch (Exception ignored) {
+    }
+    int asu = signalStrength.getGsmSignalStrength();
+    if (asu <= 0 || asu == 99) return 0;
+    if (asu >= 12) return 4;
+    if (asu >= 8) return 3;
+    if (asu >= 5) return 2;
+    return 1;
   }
 
   public void onReceive(Context c, Intent intent) {
@@ -109,14 +169,12 @@ public final class StatusStrip extends BroadcastReceiver {
     if (clock != null) canvas.drawBitmap(clock, 6, 3, null);
     if (network.equals("WiFi")) {
       canvas.drawBitmap(PixelArt.WIFI[Math.max(0, bars)], 103, 4, null);
+    } else if (network.equals(UiContract.T_TEXT_097)) {
+      canvas.drawBitmap(PixelArt.CELLULAR[Math.max(0, Math.min(4, cellularBars))], 103, 4, null);
     } else if (!network.equals(UiContract.T_TEXT_095)) {
       paint.setColor(Color.WHITE);
       paint.setTextSize(14);
-      canvas.drawText(
-          network.equals(UiContract.T_TEXT_097) ? UiContract.T_TEXT_096 : UiContract.T_TEXT_110,
-          103,
-          19,
-          paint);
+      canvas.drawText(UiContract.T_TEXT_110, 103, 19, paint);
     }
     paint.setColor(Color.WHITE);
     canvas.drawRect(87, 3, 91, 5, paint);
@@ -143,9 +201,12 @@ public final class StatusStrip extends BroadcastReceiver {
     if (network.equals("WiFi")) {
       rightCursor -= 13;
       canvas.drawBitmap(PixelArt.WIFI_COMPACT[Math.max(0, bars)], rightCursor, 3, null);
+    } else if (network.equals(UiContract.T_TEXT_097)) {
+      rightCursor -= 13;
+      canvas.drawBitmap(
+          PixelArt.CELLULAR_COMPACT[Math.max(0, Math.min(4, cellularBars))], rightCursor, 3, null);
     } else if (hasNetwork) {
-      String label =
-          network.equals(UiContract.T_TEXT_097) ? UiContract.T_TEXT_096 : UiContract.T_TEXT_110;
+      String label = UiContract.T_TEXT_110;
       paint.setColor(Color.WHITE);
       paint.setTextSize(10);
       paint.setTextAlign(Paint.Align.LEFT);
@@ -166,13 +227,17 @@ public final class StatusStrip extends BroadcastReceiver {
       canvas.drawRect(batX + 2, 6, batX + 2 + fill, 10, pixelPaint);
     }
     if (charging) {
-      int bx = batX - 6;
+      int bx = batX - 9;
       pixelPaint.setColor(UiContract.C_CHARGING_BOLT);
-      canvas.drawRect(bx + 2, 4, bx + 4, 6, pixelPaint);
-      canvas.drawRect(bx + 1, 6, bx + 4, 7, pixelPaint);
-      canvas.drawRect(bx, 7, bx + 4, 8, pixelPaint);
-      canvas.drawRect(bx + 2, 8, bx + 4, 10, pixelPaint);
-      canvas.drawRect(bx + 1, 10, bx + 3, 12, pixelPaint);
+      canvas.drawRect(bx + 3, 3, bx + 5, 4, pixelPaint);
+      canvas.drawRect(bx + 2, 4, bx + 4, 5, pixelPaint);
+      canvas.drawRect(bx + 1, 5, bx + 3, 6, pixelPaint);
+      canvas.drawRect(bx, 6, bx + 5, 7, pixelPaint);
+      canvas.drawRect(bx + 1, 7, bx + 6, 8, pixelPaint);
+      canvas.drawRect(bx + 3, 8, bx + 5, 9, pixelPaint);
+      canvas.drawRect(bx + 2, 9, bx + 4, 10, pixelPaint);
+      canvas.drawRect(bx + 1, 10, bx + 3, 11, pixelPaint);
+      canvas.drawRect(bx + 1, 11, bx + 2, 12, pixelPaint);
     }
     pixelPaint.setColor(UiContract.C_HEADER_COMPACT_EDGE);
     canvas.drawRect(6, 15, 154, 16, pixelPaint);

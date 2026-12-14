@@ -474,6 +474,15 @@ public final class MainActivity extends Activity implements SpeechEngine.Listene
         200);
   }
 
+  private boolean showingUnconfigured() {
+    return active == null && !compactText && state.equals(UiContract.T_PHASE_UNCONFIGURED);
+  }
+
+  private void openSetup() {
+    volumeStrip.hide();
+    DeviceRoutes.open(this, DeviceRoutes.LAUNCHER, "BleSetupActivity", null);
+  }
+
   @Override
   public void onBackPressed() {
     boolean homePrompt = state.equals(idleTitle()) && UiContract.T_HOLD_PTT.equals(detail);
@@ -510,8 +519,11 @@ public final class MainActivity extends Activity implements SpeechEngine.Listene
     LogicalAction action = DeviceKeys.resolve(e);
     if (DeviceKeys.handleHome(this, e, action, false, true)) return true;
     if (action == LogicalAction.SWALLOW) return true;
-    // Talk has no in-app menu; consume ENTER/MENU so ROM fallbacks never trigger.
+    // Open BLE setup on ENTER/MENU when unconfigured; otherwise consume so ROM fallbacks never trigger.
     if (action == LogicalAction.ENTER) {
+      if (down && e.getRepeatCount() == 0 && showingUnconfigured()) {
+        openSetup();
+      }
       return true;
     }
     if (action == LogicalAction.NAV_UP || action == LogicalAction.NAV_DOWN) {
@@ -520,6 +532,7 @@ public final class MainActivity extends Activity implements SpeechEngine.Listene
         textKeyHeld = false;
         return true;
       }
+      if (showingUnconfigured()) return true;
       if (compactText) {
         panel.layoutDetail();
         if (panel.textDocument != null && panel.textDocument.maxOffset() > 0) {
@@ -545,7 +558,7 @@ public final class MainActivity extends Activity implements SpeechEngine.Listene
       return true;
     }
     if (action == LogicalAction.NAV_LEFT) {
-      if (down && e.getRepeatCount() == 0) newConversation();
+      if (down && e.getRepeatCount() == 0 && !showingUnconfigured()) newConversation();
       return true;
     }
     if (action == LogicalAction.NAV_RIGHT) {
@@ -893,6 +906,15 @@ public final class MainActivity extends Activity implements SpeechEngine.Listene
       if (x < 0 || x >= 160) return 0;
       layoutDetail();
       if (waiting() && y >= 83) return 0;
+      if (showingUnconfigured()) {
+        if (y >= UiContract.STATUS_FOOTER_TOP) {
+          float exitLeft =
+              KeyHintBar.rightLeft(
+                  p, UiContract.T_STATUS_EXIT_KEY, UiContract.RIGHT, UiContract.STATUS_HINT_FONT);
+          return x >= exitLeft ? 5 : 4;
+        }
+        return 0;
+      }
       if (expandedText && y >= 83 && x >= CONTENT_X) return 0;
       if (y >= 83 && y < 105) return hasContext ? 1 : 0;
       if (y >= 105 && y < 128) return 2;
@@ -909,10 +931,13 @@ public final class MainActivity extends Activity implements SpeechEngine.Listene
       layoutDetail();
       long now = SystemClock.elapsedRealtime();
       int footerAlpha = footerFade.alpha(now);
-      if (hasContext)
-        sideButton(
-            canvas, PixelArt.NEW_CONVERSATION_BUTTON, UiContract.T_NEW_CONVERSATION, 83, touchTarget == 1, footerAlpha);
-      sideButton(canvas, PixelArt.MORE_BUTTON, channelName, 105, touchTarget == 2, footerAlpha);
+      boolean unconfigured = showingUnconfigured();
+      if (!unconfigured) {
+        if (hasContext)
+          sideButton(
+              canvas, PixelArt.NEW_CONVERSATION_BUTTON, UiContract.T_NEW_CONVERSATION, 83, touchTarget == 1, footerAlpha);
+        sideButton(canvas, PixelArt.MORE_BUTTON, channelName, 105, touchTarget == 2, footerAlpha);
+      }
       if (footerFade.running(now)) postInvalidateDelayed(20);
       boolean listening = active != null && active.recording;
       boolean pttDisabled =
@@ -952,6 +977,30 @@ public final class MainActivity extends Activity implements SpeechEngine.Listene
             LEFT_EDGE + RecordingFeedback.processingWidth(now - active.processingStarted),
             UiContract.BAR_Y + UiContract.BAR_HEIGHT,
             p);
+      } else if (unconfigured) {
+        p.setColor(UiContract.C_WAIT_BG);
+        canvas.drawRect(0, UiContract.STATUS_FOOTER_TOP, UiContract.WIDTH, UiContract.HEIGHT, p);
+        p.setColor(UiContract.C_WAIT_EDGE);
+        canvas.drawRect(
+            0, UiContract.STATUS_FOOTER_TOP, UiContract.WIDTH, UiContract.STATUS_FOOTER_TOP + 1, p);
+        KeyHintBar.drawLeft(
+            canvas,
+            p,
+            UiContract.T_TALK_SETUP_KEY,
+            UiContract.STATUS_HINT_X,
+            UiContract.STATUS_FOOTER_Y,
+            UiContract.STATUS_HINT_FONT,
+            UiContract.C_INK,
+            UiContract.STATUS_HINT_EXIT_X - UiContract.STATUS_HINT_X);
+        KeyHintBar.drawRight(
+            canvas,
+            p,
+            UiContract.T_STATUS_EXIT_KEY,
+            UiContract.RIGHT,
+            UiContract.STATUS_FOOTER_Y,
+            UiContract.STATUS_HINT_FONT,
+            UiContract.C_INK,
+            UiContract.WIDTH - UiContract.STATUS_HINT_EXIT_X);
       }
       volumeStrip.draw(canvas);
       canvas.restore();
@@ -964,7 +1013,7 @@ public final class MainActivity extends Activity implements SpeechEngine.Listene
         invalidate();
         return true;
       }
-      if (e.getAction() == MotionEvent.ACTION_MOVE && touchTarget > 0 && touchTarget < 3) {
+      if (e.getAction() == MotionEvent.ACTION_MOVE && touchTarget > 0 && touchTarget != 3) {
         if (buttonAt(e) != touchTarget) touchTarget = 0;
         invalidate();
         return true;
@@ -976,6 +1025,8 @@ public final class MainActivity extends Activity implements SpeechEngine.Listene
         else if (e.getAction() == MotionEvent.ACTION_UP && buttonAt(e) == target) {
           if (target == 1) newConversation();
           if (target == 2) nextChannel();
+          if (target == 4) openSetup();
+          if (target == 5) onBackPressed();
           if (target != 0) performClick();
         }
         invalidate();
