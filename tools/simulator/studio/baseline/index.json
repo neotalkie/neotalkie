@@ -97,7 +97,7 @@
   },
   "unconfigured": {
     "input": "094c64c14b5085df2e0910c4f4302384f3682dd97c5db536304b6fafbfd54ff8",
-    "revision": "c04e1406754f076bc79d8e6965317aeafa07343e3dc68b366ab25ef8eae5cdb5"
+    "revision": "4445844331faeb9b89f9b1cd757d51cfb6edb9c9e87afd825a4b4e327745524c"
   },
   "audio-busy": {
     "input": "4a8d73b36a948ea60b8173184c315b1aea2532d5c7240c566fc7ad62ada98793",
@@ -297,7 +297,7 @@
   },
   "header-mobile": {
     "input": "5e1ea50f093f329f077319c69aa6b91b23c5114010ea5f9f3271e7280552ca88",
-    "revision": "f5113e296da63ffdbd9c6540347909646ae11943a189c3c8d6d012a0e9b05664"
+    "revision": "726f9e6bf7e90ea74c3e47f7d122fcccd873a941fa02cc24be9b24ec61e20fba"
   },
   "header-other": {
     "input": "e588ede3a52db98ac0e6914069293c8a83fec4c99105c3de178b372b9575eea0",
@@ -349,7 +349,7 @@
   },
   "network-mobile": {
     "input": "eeb3130aa85347bd835609704f4da1fd323c4a424a7cee36e20ac5ff05226da2",
-    "revision": "b9ccd64474551b1c4b9e941b9e7874fef336787c2883008d31e190acba70af20"
+    "revision": "76331b52d2a50490c58e97a382a0b6c1a9b16c9f74e9544b46f5b104bc52d061"
   },
   "network-other": {
     "input": "bd9f2550475509780c010cb1cd7b87bfc549da7b8a36236aabe4ef88ddb0e33e",
@@ -545,31 +545,31 @@
   },
   "ota-checking": {
     "input": "6b6c0323e92baac051a0b839193690d63010f4c35b459dd96c48c3c90a4de653",
-    "revision": "e29f75a6ccb8a588efd4f6e731e08cc9dddf8ddd956d7928108af22a0383d9a0"
+    "revision": "d450fec288c70c5a1673654cfb3335a702140806a331ce2ca436090a2f58eef5"
   },
   "ota-up-to-date": {
     "input": "6e8fdc34c571a7c0f44c4f173cf0d758626983b2e1a83475753e2505aea9c657",
-    "revision": "4adf0adf6b0284d89244efe07b27ff38b64dad7dc31d1f1d65e8740a6e43c29c"
+    "revision": "dba4f17583ba38376a579fcbec6db4738d6937f01c363409a785a086a4a30424"
   },
   "ota-available": {
     "input": "2826a41ba47fb588dda18ee14d26e63704a4089510293e38e3b4c211d85b40fa",
-    "revision": "7771f4eb38bea5bbcc003ad2c26e6d837637bcfbd18001b55d9dd5d5de9c4268"
+    "revision": "9f62152a4e79b6804dc7104737a99816e97a82da6d0f0d2503fe002e716571a1"
   },
   "ota-downloading": {
     "input": "d93781e75895014e08d9c98e9322fbf559dd3a983bd99e0a254523b19a94b4f4",
-    "revision": "93a3a2ce4ae176d3c5fe8263b78448f03e13a68251b5e85b3f99be9821416f31"
+    "revision": "702e1ec468dd94d74a8a098fc73a07698695768db4e6a37188f82d5597a834ce"
   },
   "ota-installing": {
     "input": "da74b5bb92551a73414638698cfe4f15f4106cfb64cd9753cfe1fe61305a5b7c",
-    "revision": "e3bcf98309d7af00def4b8040f060a8496cdb204b18bdc5d4b00ee4b2ea3106a"
+    "revision": "8a96739d042e8b5bb7b726b529c2dfcfceeeb5dd49658ebd5551b47d7756c5e6"
   },
   "ota-completed": {
     "input": "df232fcbd911f8e18c414d768c59bdae73ee2f45d004ac90abfe894c7ca66e4f",
-    "revision": "19cb3b45c1959cb4b3c98753121d1a090f38ba12241f0ca43a4eff4bb132df65"
+    "revision": "ae552ad45228dbb7b6f06adda26255d58219db48290f64de2c2643cfc32851d7"
   },
   "ota-error": {
     "input": "31cac86a8c2610a6a28ab577c4d43f135a644e211f7acc1ab9ff63d5070d201a",
-    "revision": "f0f2cc4b403a301326b6ffd2bf9c5ed7c50a75a0fc61701ec6fb80d42ef7a466"
+    "revision": "0874e9e71f028f0c15c2e58c90ad95a6461481d00169f4c25a9765eea5438e2b"
   },
   "home-ble": {
     "input": "e10268f40c9c704523b99b9f231e46b7faecb5a70ef07c7bd91665a307a8e850",
@@ -581,7 +581,7 @@
   },
   "ble-ready": {
     "input": "940ed0bfaa84b73ea2008ce8c2f5fd84eb3b75378fe2db52d002f721fd545471",
-    "revision": "798d3846e126a99c1da6a849d40cdad9102df8a644edc052ce55301e1d6bfe72"
+    "revision": "f940d98116c1a5826e4241410df4fd5fe696e858291bb74139cbe23babfeb32d"
   },
   "ble-connected": {
     "input": "ae4eef9d96cd3751bf0adb11f5731333bcceabcee6c415c88e584bcfc308fe15",
@@ -605,7 +605,7 @@
   },
   "manager-enabled": {
     "input": "a3766999b1f91f00aa16303d76554c4c1e571838dc874d20468eaa11c3aa4b35",
-    "revision": "6026d29f3f687bb779fec38b909f008876731442778acd9ce9f58b8a0e402bcd"
+    "revision": "3f8601848cb950927075a1e96573ff8a5d085df335f07a93ff738351721173f4"
   },
   "manager-enable": {
     "input": "803eed74ba56987df118f8c0c9df61d2efd61113c3d289fb03c162070d57f5f9",

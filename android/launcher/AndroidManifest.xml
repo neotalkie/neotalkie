@@ -28,7 +28,7 @@
       <meta-data android:name="android.app.device_admin" android:resource="@xml/ota_device_admin" />
       <intent-filter><action android:name="android.app.action.DEVICE_ADMIN_ENABLED" /></intent-filter>
     </receiver>
-    <activity android:name="com.neotalkie.device.BleSetupActivity" android:exported="false" android:screenOrientation="landscape" />
+    <activity android:name="com.neotalkie.device.BleSetupActivity" android:exported="true" android:permission="com.neotalkie.launcher.permission.CONTROL" android:screenOrientation="landscape" />
     <activity android:name="com.neotalkie.device.StatusActivity" android:exported="true" android:permission="com.neotalkie.launcher.permission.CONTROL" android:screenOrientation="landscape" />
       <provider android:name="com.neotalkie.device.PttStateProvider" android:authorities="com.neotalkie.launcher.ptt" android:exported="true" android:permission="com.neotalkie.launcher.permission.CONTROL" />
       <activity android:name="com.neotalkie.device.HomeActivity" android:exported="true" android:screenOrientation="landscape" android:launchMode="singleTask">

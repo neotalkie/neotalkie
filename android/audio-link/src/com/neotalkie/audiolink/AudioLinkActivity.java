@@ -28,6 +28,7 @@ public final class AudioLinkActivity extends Activity {
   private PttService speaker;
   private boolean bound;
   private String notice = "";
+  private String fallbackSpeakerName = "";
   private final Runnable clearNotice = () -> {
     notice = "";
     render();
@@ -52,6 +53,7 @@ public final class AudioLinkActivity extends Activity {
         .setFlags(
             WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
     getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    fallbackSpeakerName = SpeakerIdentity.deviceName(this);
     panel = new ModeStatusPanel(this, this::activate, this::onBackPressed);
     volume = new VolumeStripOverlay(this);
     FrameLayout screen = new FrameLayout(this);
@@ -65,25 +67,72 @@ public final class AudioLinkActivity extends Activity {
     if (panel == null) return;
     boolean failed = speaker != null && speaker.failed;
     boolean ready = speaker != null && speaker.ready;
-    String statusLabel = speaker == null ? "启动中" : speaker.message;
-    BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
-    String btName = adapter == null ? null : adapter.getName();
-    String primary =
-        failed
-            ? "启用失败"
-            : ((btName == null || btName.trim().isEmpty()) ? "蓝牙未命名" : btName.trim());
+    boolean connected = speaker != null && speaker.connected;
+    boolean connecting = speaker != null && speaker.connecting;
+    boolean pairing = speaker != null && speaker.pairing;
+    boolean discoverable = speaker != null && speaker.discoverable;
+
+    String btName = (speaker != null && !speaker.speakerName.isEmpty())
+        ? speaker.speakerName
+        : fallbackSpeakerName;
+    String peer = speaker == null ? "" : speaker.peerName;
+    String pairingCode = speaker == null ? "" : speaker.pairingCode;
+
+    String statusLabel;
+    String primary;
     String meta;
-    if (!notice.isEmpty()) {
-      meta = notice;
-    } else if (failed) {
-      meta = KeyHintBar.adaptPrompt("按 MENU 重新启用");
+    boolean ok;
+    String leftHint;
+
+    if (failed) {
+      statusLabel = "蓝牙音箱 · 启动失败";
+      primary = "启用失败";
+      meta = !notice.isEmpty()
+          ? notice
+          : (!speaker.errorMessage.isEmpty()
+              ? speaker.errorMessage
+              : KeyHintBar.adaptPrompt("按 MENU 重试"));
+      ok = false;
+      leftHint = "MENU 重试";
     } else if (!ready) {
-      meta = "正在切换蓝牙音箱角色";
+      statusLabel = "蓝牙音箱 · 启动中";
+      primary = btName;
+      meta = !notice.isEmpty() ? notice : "正在启用蓝牙音箱";
+      ok = false;
+      leftHint = "";
+    } else if (connected) {
+      statusLabel = "蓝牙音箱 · 已连接";
+      primary = peer.isEmpty() ? btName : peer;
+      meta = !notice.isEmpty() ? notice : "已连接 · 可播放音乐";
+      ok = true;
+      leftHint = "MENU 配对";
+    } else if (pairing) {
+      statusLabel = pairingCode.isEmpty() ? "蓝牙音箱 · 配对中" : ("配对码：" + pairingCode);
+      primary = btName;
+      meta = !notice.isEmpty() ? notice : "请在对方设备确认配对";
+      ok = false;
+      leftHint = "";
+    } else if (connecting) {
+      statusLabel = "蓝牙音箱 · 连接中";
+      primary = peer.isEmpty() ? btName : peer;
+      meta = !notice.isEmpty() ? notice : "正在建立音频连接";
+      ok = false;
+      leftHint = "";
+    } else if (discoverable) {
+      statusLabel = "蓝牙音箱 · 等待配对";
+      primary = btName;
+      meta = !notice.isEmpty() ? notice : "请搜索此设备并连接";
+      ok = false;
+      leftHint = "";
     } else {
-      meta = "连接手机或电脑播放";
+      statusLabel = "蓝牙音箱 · 未连接";
+      primary = btName;
+      meta = !notice.isEmpty() ? notice : KeyHintBar.adaptPrompt("按 MENU 开启配对");
+      ok = false;
+      leftHint = "MENU 配对";
     }
-    String leftHint = failed ? "MENU 重试" : (ready ? "MENU 配对" : "");
-    panel.setState("蓝牙音箱 · " + statusLabel, primary, meta, ready, leftHint, "EXIT 返回");
+
+    panel.setState(statusLabel, primary, meta, ok, leftHint, "EXIT 返回");
   }
 
   private void showNotice(String text) {
@@ -99,16 +148,17 @@ public final class AudioLinkActivity extends Activity {
       showNotice("");
       speaker.retryOpen();
     } else if (speaker.ready) {
+      if (speaker.discoverable && !speaker.connected) return;
       BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
       if (adapter == null || !adapter.isEnabled()) {
         showNotice("蓝牙尚未开启");
         return;
       }
       if (adapter.getScanMode() == BluetoothAdapter.SCAN_MODE_CONNECTABLE_DISCOVERABLE) {
-        showNotice("手台已可被发现");
+        showNotice("已可被搜索，请连接");
         return;
       }
-      if (MxB5Discoverability.request(this, adapter)) {
+      if (speaker.enterPairingMode()) {
         showDiscoverable(MxB5Discoverability.SECONDS);
         return;
       }
@@ -129,7 +179,7 @@ public final class AudioLinkActivity extends Activity {
   }
 
   private void showDiscoverable(int seconds) {
-    showNotice("手台可被发现 " + seconds + " 秒");
+    showNotice("可被搜索 " + seconds + " 秒，请连接");
   }
 
   @Override public void onBackPressed() {
@@ -137,8 +187,10 @@ public final class AudioLinkActivity extends Activity {
   }
 
   @Override public boolean dispatchKeyEvent(KeyEvent event) {
-    if (volume.handleKey(event, speaker == null ? AudioManager.STREAM_MUSIC : speaker.playbackStream()))
+    if (volume.handleKey(event, speaker == null ? AudioManager.STREAM_MUSIC : speaker.playbackStream())) {
+      if (speaker != null) speaker.syncSpeakerGain();
       return true;
+    }
     LogicalAction logical = DeviceKeys.resolve(event);
     if (DeviceKeys.handleHome(this, event, logical, false, true)) return true;
     if (logical == LogicalAction.SWALLOW) return true;

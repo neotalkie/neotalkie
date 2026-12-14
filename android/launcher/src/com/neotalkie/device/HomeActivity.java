@@ -39,6 +39,7 @@ public final class HomeActivity extends Activity {
   public void onCreate(Bundle saved) {
     super.onCreate(saved);
     configureDeveloperPowerDefaults();
+    configureCallPowerDefault();
     getWindow()
         .setFlags(
             WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
@@ -61,6 +62,20 @@ public final class HomeActivity extends Activity {
       }
     } catch (SecurityException e) {
       android.util.Log.w("NeoTalkiePower", "Developer power default requires WRITE_SECURE_SETTINGS");
+    }
+  }
+
+  private void configureCallPowerDefault() {
+    if (DeviceProfile.current() != DeviceProfile.M1_81) return;
+    SharedPreferences defaults = getSharedPreferences("firmware_defaults", MODE_PRIVATE);
+    if (defaults.getBoolean("incall_power_ends_call", false)) return;
+    try {
+      // INCALL_POWER_BUTTON_BEHAVIOR_HANGUP (2): red power key keeps normal power behavior and ends active calls.
+      if (Settings.Secure.putInt(getContentResolver(), "incall_power_button_behavior", 2)) {
+        defaults.edit().putBoolean("incall_power_ends_call", true).apply();
+      }
+    } catch (SecurityException e) {
+      android.util.Log.w("NeoTalkiePower", "Call power default requires WRITE_SECURE_SETTINGS");
     }
   }
 

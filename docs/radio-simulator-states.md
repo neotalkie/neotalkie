@@ -113,7 +113,7 @@
 | 072 | battery-unknown | 电池 未知 | 白色状态栏 |
 | 073 | battery-full | 电池 100% | 白色状态栏 |
 | 074 | battery-full-charging | 电池 100% / 充电 | 白色状态栏 |
-| 075 | header-mobile | 移动网络 | 显示文字，不绘制蜂窝图标 |
+| 075 | header-mobile | 移动网络 | 4 格蜂窝信号图标，不显示「移动」文字 |
 | 076 | header-other | 其他联网 | 显示文字，不绘制蜂窝图标 |
 
 ## 菜单与设备

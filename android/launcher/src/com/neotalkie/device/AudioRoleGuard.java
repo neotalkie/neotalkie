@@ -54,6 +54,12 @@ final class AudioRoleGuard {
   }
 
   private static String getProp(String key) throws Exception {
+    try {
+      Class<?> sp = Class.forName("android.os.SystemProperties");
+      Object value = sp.getMethod("get", String.class, String.class).invoke(null, key, "");
+      return value == null ? "" : value.toString().trim();
+    } catch (Throwable ignored) {
+    }
     Process p = new ProcessBuilder("/system/bin/getprop", key).start();
     try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream(), "UTF-8"))) {
       String line = r.readLine();

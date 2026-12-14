@@ -23,6 +23,9 @@ public final class BleSetupActivity extends Activity {
   private static final String TAG = "NeoTalkieBLE";
   private static final String SYNC_PREFS = "neotalkie_ble_sync";
   private static final String KEY_LAST_SYNC_AT = "last_sync_at";
+  private static final String SERVICE_REFRESH = "641f20ff-cf44-4c44-9121-b0219fd08011";
+  private static final long SERVICE_REFRESH_DELAY_1_MS = 200L;
+  private static final long SERVICE_REFRESH_DELAY_2_MS = 1000L;
 
   private final Handler main = new Handler();
   private final Object lock = new Object();
@@ -39,7 +42,7 @@ public final class BleSetupActivity extends Activity {
 
   private BleSyncSession syncSession;
   private WifiConnector connector;
-  private boolean closed = true, wasEnabled, txInFlight;
+  private boolean closed = true, wasEnabled, txInFlight, receivedRx;
   private int generation, txRetries;
   private String originalName, broadcastName;
 
@@ -74,6 +77,7 @@ public final class BleSetupActivity extends Activity {
     RadioContent.set(this, panel);
     broadcastName = ManagementService.deviceName(this);
     lastSyncAt = getSharedPreferences(SYNC_PREFS, MODE_PRIVATE).getLong(KEY_LAST_SYNC_AT, 0L);
+    render();
     syncHandler = new BleSyncHandler(this, new BleSyncHandler.Host() {
       public String broadcastName() { return broadcastName; }
       public boolean isClosed() { return closed; }
@@ -220,6 +224,7 @@ public final class BleSetupActivity extends Activity {
     wifiDiag = 0;
     syncedThisSession = false;
     lastSyncAt = getSharedPreferences(SYNC_PREFS, MODE_PRIVATE).getLong(KEY_LAST_SYNC_AT, 0L);
+    render();
     ScreenPower.busy(this, true);
 
     BluetoothManager manager = (BluetoothManager) getSystemService(BLUETOOTH_SERVICE);
@@ -234,8 +239,8 @@ public final class BleSetupActivity extends Activity {
 
     worker.execute(new Runnable() {
       public void run() {
-        AudioRoleGuard.resetIfStuckSync();
-        main.postDelayed(new Runnable() {
+        boolean wasReset = AudioRoleGuard.resetIfStuckSync();
+        Runnable checkAdapter = new Runnable() {
           int attempts;
           public void run() {
             if (closed || run != generation) return;
@@ -243,13 +248,15 @@ public final class BleSetupActivity extends Activity {
               int state = adapter.getState();
               if (state == BluetoothAdapter.STATE_ON) { startGatt(run); return; }
               if (state == BluetoothAdapter.STATE_OFF) adapter.enable();
-              if (++attempts < 50) main.postDelayed(this, 300);
+              if (++attempts < 80) main.postDelayed(this, 150);
               else show(run, UiContract.T_BLE_UNAVAILABLE, UiContract.T_BLE_UNAVAILABLE_HINT);
             } catch (RuntimeException e) {
               show(run, UiContract.T_BLE_UNAVAILABLE, UiContract.T_BLE_UNAVAILABLE_HINT);
             }
           }
-        }, 400);
+        };
+        if (wasReset) main.postDelayed(checkAdapter, 400);
+        else main.post(checkAdapter);
       }
     });
     resetTimeout();
@@ -274,6 +281,17 @@ public final class BleSetupActivity extends Activity {
         txInFlight = false;
         server = manager.openGattServer(this, new BluetoothGattServerCallback() {
           public void onServiceAdded(int result, BluetoothGattService service) {
+            if (service != null && SERVICE_REFRESH.equalsIgnoreCase(service.getUuid().toString())) {
+              synchronized (lock) {
+                if (!closed && generation == run && server != null) {
+                  try {
+                    server.removeService(service);
+                    Log.i(TAG, "gatt_service_changed_pulsed");
+                  } catch (RuntimeException ignored) {}
+                }
+              }
+              return;
+            }
             main.post(new Runnable() {
               public void run() {
                 if (closed || generation != run) return;
@@ -284,6 +302,7 @@ public final class BleSetupActivity extends Activity {
           }
 
           public void onConnectionStateChange(BluetoothDevice device, int result, int state) {
+            boolean scheduleRefresh = false;
             synchronized (lock) {
               if (closed || generation != run || server == null) return;
               if (state == BluetoothProfile.STATE_CONNECTED) {
@@ -295,14 +314,18 @@ public final class BleSetupActivity extends Activity {
                 txQueue.clear();
                 txInFlight = false;
                 txRetries = 0;
+                receivedRx = false;
                 if (syncSession != null) syncSession.destroy();
                 syncSession = new BleSyncSession();
-                Log.i(TAG, "connected");
+                int bond = device.getBondState();
+                scheduleRefresh = bond == BluetoothDevice.BOND_BONDED;
+                Log.i(TAG, "connected bond=" + bond);
                 main.post(new Runnable() { public void run() { resetTimeout(); } });
               } else if (state == BluetoothProfile.STATE_DISCONNECTED && device.equals(peer)) {
                 peer = null;
                 txQueue.clear();
                 txInFlight = false;
+                receivedRx = false;
                 if (syncSession != null) { syncSession.destroy(); syncSession = null; }
                 boolean connecting = "connecting".equals(wifiState) && connector != null;
                 Log.i(TAG, "disconnected connecting=" + connecting);
@@ -310,6 +333,10 @@ public final class BleSetupActivity extends Activity {
                   show(run, UiContract.T_BLE_READY, UiContract.T_BLE_SCAN);
                 }
               }
+            }
+            if (scheduleRefresh) {
+              scheduleServiceChangedPulse(run, device, SERVICE_REFRESH_DELAY_1_MS);
+              scheduleServiceChangedPulse(run, device, SERVICE_REFRESH_DELAY_2_MS);
             }
           }
 
@@ -340,6 +367,7 @@ public final class BleSetupActivity extends Activity {
             synchronized (lock) {
               if (closed || generation != run || server == null) return;
               if (device.equals(peer) && ch.getUuid().toString().equals(BleSyncSession.RX_CHAR) && !prepared && offset == 0 && syncSession != null) {
+                receivedRx = true;
                 try {
                   completed = syncSession.feedFrame(value);
                   currentSession = syncSession;
@@ -402,6 +430,25 @@ public final class BleSetupActivity extends Activity {
       Log.w(TAG, "BLE startup failed: " + e.getClass().getSimpleName());
       show(run, UiContract.T_BLE_UNAVAILABLE, UiContract.T_BLE_UNAVAILABLE_HINT);
     }
+  }
+
+  private void scheduleServiceChangedPulse(final int run, final BluetoothDevice target, long delayMs) {
+    main.postDelayed(new Runnable() {
+      public void run() {
+        synchronized (lock) {
+          if (closed || generation != run || server == null || receivedRx || !target.equals(peer)) {
+            return;
+          }
+          try {
+            BluetoothGattService transientSvc = new BluetoothGattService(
+                UUID.fromString(SERVICE_REFRESH), BluetoothGattService.SERVICE_TYPE_PRIMARY);
+            server.addService(transientSvc);
+          } catch (RuntimeException e) {
+            Log.w(TAG, "gatt_service_changed_pulse_failed: " + e.getClass().getSimpleName());
+          }
+        }
+      }
+    }, delayMs);
   }
 
   private void processMessage(final int run, final BluetoothDevice device, final BleSyncSession session, final BleSyncSession.IncomingMessage msg) {

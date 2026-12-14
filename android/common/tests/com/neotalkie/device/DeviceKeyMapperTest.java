@@ -61,9 +61,13 @@ public final class DeviceKeyMapperTest {
     check(DeviceProfile.M1.mapKey(DeviceProfile.KEYCODE_F6) == LogicalAction.NONE,
         "F6 mapping applies only to B5 8.1");
     check(
+        b5Mapper.resolve(DeviceProfile.KEYCODE_CALL, DeviceKeyMapper.ACTION_DOWN, 2, 95)
+            == LogicalAction.ENTER,
+        "B5 8.1 CALL (remapped green key) -> ENTER");
+    check(
         b5Mapper.resolve(DeviceProfile.KEYCODE_F3, DeviceKeyMapper.ACTION_DOWN, 2, 100)
             == LogicalAction.ENTER,
-        "B5 8.1 F3 (green key) -> ENTER");
+        "B5 8.1 F3 (legacy green key) -> ENTER");
     check(
         b5Mapper.resolve(DeviceProfile.KEYCODE_BACK, DeviceKeyMapper.ACTION_DOWN, 2, 110)
             == LogicalAction.ESCAPE,
