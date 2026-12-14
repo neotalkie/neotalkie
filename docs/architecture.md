@@ -1,5 +1,7 @@
 # NeoTalkie 架构
 
+设备端目录为 `NeoTalkie/`。[MiniProgram](https://github.com/neotalkie/miniprogram) 维护手机助手与协议互通测试。[DesignKit](https://github.com/neotalkie/design-kit) 从设备端固定模拟器和手机助手导出精选设计资源。两个配套仓库均无需参与 APK 构建。
+
 核心功能由四个独立 Android 应用提供：`com.neotalkie.launcher`（NeoTalkie桌面）、`com.neotalkie.talk`（喂喂有回音）、`com.neotalkie.btspeaker`（蓝牙音箱模式，原 Audio Link）和 `com.neotalkie.lanlink`（Voice over Lan）。四个 APK 使用相同签名，独立进程、独立私有文件与生命周期。共享 Java 命名空间 `com.neotalkie.device` 是代码组织方式，不代表共享 Android UID 或数据。禁止使用 sharedUserId。
 
 桌面持有设备管理和 HOME 入口，入口顺序为 `配置本机`、`喂喂有回音`（AI智能语音对话）、`蓝牙音箱模式`（已安装时）、`Voice over Lan`（已安装时）、`设备管理`、其余第三方应用，并将 `Android Settings`（功能说明「操作系统原生设置」）固定置于最后一个 tab；每个入口带有独立风格图标与功能解释字段。设备管理提供网络状态、语音服务诊断（跳转至对讲 APK 的诊断页）、本机信息以及「软件更新」全量 OTA（按 Cloudflare Pages 主源 `https://ota.neotalkie.com/latest/ota-manifest.json` → GitHub Releases 兜底顺序读取 `ota-manifest.json`，内置 `ISRG Root X1` 根证书并校验 SHA-256，支持 `removedPackages` 静默清理废弃旧包，在具备静默安装权限的设备上经 `PackageInstaller` 无弹窗升级全部应用——Android 5.1 需预置到 `/system/priv-app/` 获取 `INSTALL_PACKAGES`，Android 6.0+ 可通过 `dpm set-device-owner` 激活——且始终最后安装桌面自身；见[OTA 静默更新与发布流水线](ota.md)）。「配置本机」进入手机配置页，提供前台 BLE 加密同步会话（`BleSyncSession`），承接 Wi-Fi 配网、配置同步、自动绑定与历史记录读取。对讲应用已移除应用内菜单，语音连通诊断留在对讲 APK 中并由桌面「设备管理 → 语音服务诊断」跳转进入。公共 UI/电源/音量代码从 `android/common/` 编译进各 APK，不作为独立安装包。

@@ -1,5 +1,7 @@
 # NeoTalkie 固件仓库开发规范
 
+设备端目录为 `NeoTalkie/`。[MiniProgram](https://github.com/neotalkie/miniprogram) 维护手机助手与协议互通测试。[DesignKit](https://github.com/neotalkie/design-kit) 从设备端固定模拟器和手机助手导出精选设计资源。两个配套仓库均无需参与 APK 构建。
+
 ## 范围与边界
 
 本仓库仅包含设备端开源软件与开发工具，不包含任何平台后台、账号数据、云端密钥或用户录音。自动化测试与离线演示不得连接外部服务；真机硬件功能、蓝牙、真实模型与付费语音验收均由操作者明确触发，不纳入自动测试。
