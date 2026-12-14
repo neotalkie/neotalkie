@@ -169,7 +169,7 @@ make test
 
 ### 设计资源
 
-[DesignKit](https://github.com/neotalkie/design-kit) 整理了 160×128 手台交互模拟器、183 张手台设计稿、Design Tokens 与点阵位图、设备插画、SVG 图标和字体。也可以直接在本仓库浏览[设计基准图](tools/simulator/studio/baseline/)或运行[交互模拟器](tools/simulator/README.md)。
+[DesignKit](https://github.com/neotalkie/design-kit) 整理了轻量 160×128 像素屏渲染器、183 张手台设计稿、Design Tokens 与点阵位图、设备插画、SVG 图标和字体。也可以直接在本仓库浏览[设计基准图](tools/simulator/studio/baseline/)或运行[交互模拟器](tools/simulator/README.md)。
 
 ### 维护方式
 
