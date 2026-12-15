@@ -29,8 +29,9 @@
 | 配置键 | 编辑方式与语义 |
 | --- | --- |
 | `model` | 文本框，填写模型或 endpoint ID。 |
-| `apiMode` | 必填。接入模式，可选 `agent_plan`（火山 Agent Plan，默认推荐）或 `payg`（火山模型按量付费），缺失或非法值直接报错。 |
-| `agentPlanApiKey` / `arkApiKey` / `speechApiKey` | 按模式拆分的密钥字段：`agent_plan` 模式使用 `agentPlanApiKey`；`payg` 按量模式分别使用 `arkApiKey`（方舟模型）与 `speechApiKey`（豆包语音）。兼容旧单字段 `apiKey` 输入并在保存时迁移移除；同模式留空沿用手台已存密钥。普通读取返回 `hasApiKey`、`hasAgentPlanApiKey`、`hasArkApiKey`、`hasSpeechApiKey`；BLE 同步时传入 `includeKey: true` 会返回对应已存密钥用于管理端回显。 |
+| `apiMode` | 固定为 `payg`，其他值拒绝写入。 |
+| `arkApiKey` / `speechApiKey` | 首次提供方舟问答和豆包语音两把按量密钥。后续留空分别沿用。仅加密 BLE 读取可回显。 |
+| `channels[].speaker` | 必须选择 [豆包 3.0 音色](https://docs.volcengine.com/docs/doubao-voice/voice-list-3-0-1?lang=zh) 的 voice_type，旧音色需重选。 |
 | `channels` | 1–3 个频道，使用稳定 ID。专用编辑器维护名称、音色、提示词及会话保留时长，时长可选 不保留（0）、3 分钟、5 分钟（旧版 15 分钟及 1 天按 5 分钟处理）。 |
 | `channels[].replySeconds` | 每个频道的回答播报上限，可选 30、60、120 秒，默认 30 秒。旧客户端保存时，手台按频道 ID 保留已有时长。 |
 | `activeChannelId` | 单选，必须引用本次提交中的一个频道。 |

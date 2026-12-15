@@ -4,15 +4,14 @@ import java.io.*;
 import java.nio.charset.Charset;
 import java.util.zip.GZIPInputStream;
 
-/** Volcengine v3 binary framing for the direct device speech connection. */
+/** Volcengine v3 binary framing for streaming ASR. */
 public final class Protocol {
   public static final Charset UTF8 = Charset.forName("UTF-8");
   public static final int MAX = 2 * 1024 * 1024;
 
   public static final class Frame {
-    public int event, error;
+    public int error;
     public boolean last;
-    public String session = "";
     public byte[] body;
   }
 
@@ -28,22 +27,6 @@ public final class Protocol {
     return b.toByteArray();
   }
 
-  public static byte[] tts(int event, String session, String json) throws IOException {
-    ByteArrayOutputStream b = new ByteArrayOutputStream();
-    DataOutputStream d = new DataOutputStream(b);
-    d.write(new byte[] {0x11, 0x14, 0x10, 0});
-    d.writeInt(event);
-    if (event >= 100) {
-      byte[] sid = session.getBytes(UTF8);
-      d.writeInt(sid.length);
-      d.write(sid);
-    }
-    byte[] body = json.getBytes(UTF8);
-    d.writeInt(body.length);
-    d.write(body);
-    return b.toByteArray();
-  }
-
   private static byte[] field(DataInputStream d) throws IOException {
     int n = d.readInt();
     if (n < 0 || n > MAX || n > d.available()) throw new IOException("Invalid frame length");
@@ -52,14 +35,14 @@ public final class Protocol {
     return b;
   }
 
-  public static Frame decode(byte[] bytes, boolean asr) throws IOException {
+  public static Frame decode(byte[] bytes) throws IOException {
     if (bytes.length < 8 || bytes.length > MAX + 4096) throw new IOException("Invalid frame size");
     int header = (bytes[0] & 15) * 4, kind = (bytes[1] & 255) >> 4, flags = bytes[1] & 15;
     int serial = (bytes[2] & 255) >> 4, compression = bytes[2] & 15;
     if ((bytes[0] & 255) >> 4 != 1
         || header < 4
         || header > bytes.length
-        || (kind != 9 && kind != 11 && kind != 15)
+        || (kind != 9 && kind != 15)
         || serial > 1
         || compression > 1) throw new IOException("Unsupported voice frame");
     DataInputStream d =
@@ -67,9 +50,6 @@ public final class Protocol {
     Frame f = new Frame();
     if (kind == 15) f.error = d.readInt();
     if ((flags & 1) != 0) d.readInt();
-    if (!asr && (flags & 4) != 0) f.event = d.readInt();
-    if (!asr && (f.event >= 100 || f.event == 50 || f.event == 51 || f.event == 52))
-      f.session = new String(field(d), UTF8);
     f.body = field(d);
     if (d.available() != 0) throw new IOException("Trailing voice data");
     if (compression == 1) {
@@ -85,7 +65,7 @@ public final class Protocol {
       f.body = out.toByteArray();
     }
     f.last = (flags & 2) != 0;
-    if (asr && kind != 9 && f.error == 0) throw new IOException("Unexpected ASR frame");
+    if (kind != 9 && f.error == 0) throw new IOException("Unexpected ASR frame");
     return f;
   }
 

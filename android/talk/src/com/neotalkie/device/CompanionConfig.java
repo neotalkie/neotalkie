@@ -12,22 +12,19 @@ final class CompanionConfig {
   static synchronized JSONObject read(Context c)throws Exception{
     JSONObject o;
     try(InputStream stream=file(c).openRead()){o=new JSONObject(Config.read(stream));}
-    catch(FileNotFoundException e){o=new JSONObject().put("apiMode",ApiMode.AGENT_PLAN);}
-    if(!ApiMode.isValid(o.optString("apiMode")))throw new JSONException("apiMode");
-    String legacyKey = o.optString("apiKey", "").trim();
-    if (!legacyKey.isEmpty()) {
-      if (ApiMode.isAgentPlan(o.getString("apiMode")) && o.optString("agentPlanApiKey", "").trim().isEmpty()) {
-        o.put("agentPlanApiKey", legacyKey);
-      } else if (ApiMode.PAYG.equals(o.getString("apiMode"))
-          && o.optString("arkApiKey", "").trim().isEmpty()
-          && o.optString("speechApiKey", "").trim().isEmpty()) {
-        o.put("arkApiKey", legacyKey);
-        o.put("speechApiKey", legacyKey);
-      }
+    catch(FileNotFoundException e){o=new JSONObject().put("apiMode",ApiMode.PAYG);}
+    // Do not authorize metered requests using credentials from a former plan.
+    if ("agent_plan".equals(o.optString("apiMode"))) {
+      o.put("apiMode",ApiMode.PAYG).put("model","");
+      o.remove("arkApiKey");
+      o.remove("speechApiKey");
     }
+    if(!ApiMode.isValid(o.optString("apiMode")))throw new JSONException("apiMode");
+    o.remove("agentPlanApiKey");
+    o.remove("apiKey");
     if(!o.has("channels")){
       JSONObject ch=new JSONObject().put("id","ch-01").put("name",UiContract.T_DEFAULT_CHANNEL)
-          .put("speaker",o.optString("speaker","zh_female_xiaohe_uranus_bigtts")).put("contextMin",5)
+          .put("speaker",o.optString("speaker","")).put("contextMin",5)
           .put("systemPrompt","");
       o.put("channels",new JSONArray().put(ch)).put("activeChannelId","ch-01").put("version",0);
     }
@@ -36,6 +33,7 @@ final class CompanionConfig {
     String legacyPrompt = "你是通过对讲机交流的中文语音助手。先直接回答问题，通常只说一到三句，尽量在十五秒内说完。不要使用Markdown、表格或长列表。听不清时简短请对方重说。用户输入音频超过3秒但没有可识别内容时，温和回复“我好像没听清，可以再说一遍吗？”，不要猜测内容；不超过3秒的无内容输入不回复。";
     for (int i = 0; i < channels.length(); i++) {
       JSONObject ch = channels.getJSONObject(i);
+      if (!SeedTts3.validVoice(ch.optString("speaker"))) ch.put("speaker", "");
       if (legacyPrompt.equals(ch.optString("systemPrompt"))) ch.put("systemPrompt", "");
       int minutes = ch.optInt("contextMin", 5);
       if (minutes == 15 || minutes == 1440) ch.put("contextMin", 5);
@@ -68,22 +66,12 @@ final class CompanionConfig {
     return channels.getJSONObject(next).getString("id");
   }
 
-  static String resolveAgentPlanKey(JSONObject o) throws Exception {
-    String k = o.optString("agentPlanApiKey", "").trim();
-    if (!k.isEmpty()) return k;
-    return field(o, "apiKey", 512, false);
-  }
+  // Agent Plan disabled. Previously both clients used field(o, "agentPlanApiKey", 512, false).
   static String resolveArkKey(JSONObject o) throws Exception {
-    String k = o.optString("arkApiKey", "").trim();
-    if (!k.isEmpty()) return k;
-    if (o.optString("speechApiKey", "").trim().isEmpty()) return field(o, "apiKey", 512, false);
-    throw new JSONException("arkApiKey");
+    return field(o, "arkApiKey", 512, false);
   }
   static String resolveSpeechKey(JSONObject o) throws Exception {
-    String k = o.optString("speechApiKey", "").trim();
-    if (!k.isEmpty()) return k;
-    if (o.optString("arkApiKey", "").trim().isEmpty()) return field(o, "apiKey", 512, false);
-    throw new JSONException("speechApiKey");
+    return field(o, "speechApiKey", 512, false);
   }
 
   static JSONObject publicInfo(JSONObject o)throws Exception{
@@ -91,21 +79,16 @@ final class CompanionConfig {
   }
   static JSONObject publicInfo(JSONObject o, boolean includeKey)throws Exception{
     String apiMode = ApiMode.requireValid(o.getString("apiMode"));
-    String agentKey = o.optString("agentPlanApiKey", "").trim();
     String arkKey = o.optString("arkApiKey", "").trim();
     String speechKey = o.optString("speechApiKey", "").trim();
-    boolean hasActiveKey = ApiMode.isAgentPlan(apiMode)
-        ? !agentKey.isEmpty()
-        : (!arkKey.isEmpty() && !speechKey.isEmpty());
+    boolean hasActiveKey = !arkKey.isEmpty() && !speechKey.isEmpty();
     JSONObject out = new JSONObject().put("updated",o.optLong("updated")).put("version",o.getLong("version")).put("model",o.optString("model"))
         .put("apiMode",apiMode)
         .put("hasApiKey", hasActiveKey)
-        .put("hasAgentPlanApiKey", !agentKey.isEmpty())
         .put("hasArkApiKey", !arkKey.isEmpty())
         .put("hasSpeechApiKey", !speechKey.isEmpty())
         .put("channels",o.getJSONArray("channels")).put("activeChannelId",o.getString("activeChannelId"));
     if (includeKey) {
-      out.put("agentPlanApiKey", agentKey);
       out.put("arkApiKey", arkKey);
       out.put("speechApiKey", speechKey);
     }
@@ -135,6 +118,7 @@ final class CompanionConfig {
     for(int i=0;i<input.length();i++){
       JSONObject ch=input.getJSONObject(i);
       String id=field(ch,"id",64,false), speaker=field(ch,"speaker",128,false);
+      if (!SeedTts3.validVoice(speaker)) throw new JSONException("speaker");
       int minutes=ch.getInt("contextMin");
       if(!id.matches("[a-zA-Z0-9_-]+") || !ids.add(id) || !Arrays.asList(0,3,5).contains(minutes))throw new JSONException("channel");
       Object seconds = ch.has("replySeconds") ? ch.get("replySeconds")
@@ -147,24 +131,11 @@ final class CompanionConfig {
     if(!ids.contains(active))throw new JSONException("active");
     String apiMode = field(data, "apiMode", 32, false);
     if (!ApiMode.isValid(apiMode)) throw new JSONException("apiMode");
-    String legacyKey = data.has("apiKey") ? field(data, "apiKey", 512, true) : "";
-    String inAgent = data.has("agentPlanApiKey") ? field(data, "agentPlanApiKey", 512, true) : "";
-    String inArk = data.has("arkApiKey") ? field(data, "arkApiKey", 512, true) : "";
-    String inSpeech = data.has("speechApiKey") ? field(data, "speechApiKey", 512, true) : "";
-    if (!inAgent.isEmpty()) o.put("agentPlanApiKey", inAgent);
-    else if (ApiMode.isAgentPlan(apiMode) && !legacyKey.isEmpty()) o.put("agentPlanApiKey", legacyKey);
-    if (!inArk.isEmpty()) o.put("arkApiKey", inArk);
-    else if (ApiMode.PAYG.equals(apiMode) && !legacyKey.isEmpty() && inSpeech.isEmpty()) o.put("arkApiKey", legacyKey);
-    if (!inSpeech.isEmpty()) o.put("speechApiKey", inSpeech);
-    else if (ApiMode.PAYG.equals(apiMode) && !legacyKey.isEmpty() && inArk.isEmpty()) o.put("speechApiKey", legacyKey);
-
-    if (ApiMode.isAgentPlan(apiMode)) {
-      if (o.optString("agentPlanApiKey", "").trim().isEmpty()) throw new JSONException("agentPlanApiKey");
-    } else {
-      if (o.optString("arkApiKey", "").trim().isEmpty()) throw new JSONException("arkApiKey");
-      if (o.optString("speechApiKey", "").trim().isEmpty()) throw new JSONException("speechApiKey");
+    for (String key : new String[]{"arkApiKey", "speechApiKey"}) {
+      String value = data.has(key) ? field(data, key, 512, true) : "";
+      if (!value.isEmpty()) o.put(key, value);
+      field(o, key, 512, false);
     }
-    o.remove("apiKey");
     o.put("apiMode", apiMode);
     o.put("model",model).put("channels",channels);
     write(c, o, active);

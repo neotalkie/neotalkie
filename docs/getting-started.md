@@ -16,7 +16,7 @@ make ui-generate
 make android-build
 ```
 
-`setup.py` 从 Maven 下载两个固定版本依赖并验证 SHA-256。构建不访问网络；首次构建在忽略目录 `data/android/private/debug.keystore` 生成签名，四个 APK 共用（`build.py` 按环境变量 → `release.env` → `debug.keystore` 顺序选择签名）。保留本机签名以便覆盖升级。默认 JDK/SDK 也支持 `.tools/android/`，环境变量可显式覆盖。
+`setup.py` 从 Maven 下载固定版本的 OkHttp、Okio 和仅供主机测试的 org.json并验证 SHA-256。构建不访问网络；首次构建在忽略目录 `data/android/private/debug.keystore` 生成签名，四个 APK 共用（`build.py` 按环境变量 → `release.env` → `debug.keystore` 顺序选择签名）。保留本机签名以便覆盖升级。默认 JDK/SDK 也支持 `.tools/android/`，环境变量可显式覆盖。
 
 ## 连接和安装
 
@@ -40,7 +40,7 @@ python3 android/scripts/device.py --serial YOUR_SERIAL home
 mkdir -p data/private
 cp config/device.example.json data/private/device.json
 chmod 600 data/private/device.json
-# 用本机编辑器填写 apiMode、apiKey、model（已开通的模型/endpoint ID）和可选音色。
+# 用本机编辑器保留 apiMode=payg，填写 arkApiKey、speechApiKey、model（已开通的模型/endpoint ID）及 speaker（3.0 预置音色 ID）。
 python3 android/scripts/provision.py --serial YOUR_SERIAL --config data/private/device.json
 ```
 

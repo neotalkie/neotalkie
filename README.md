@@ -74,7 +74,7 @@
 针对无触屏设备无法直接输密码、填长密钥的问题，同时为了压低语音对话延迟，仓库打通了从配网到对话的完整链路：
 
 - **BLE 加密同步配网 + 亮屏局域网管理**：在手台桌面打开「配置本机」（进入「手机配置」页），用配套的微信小程序通过 BLE 建立 X25519 + AES-256-GCM 加密会话，即可下发 Wi-Fi 与模型配置并自动完成绑定；此后手台亮屏时可经同一 Wi-Fi 自动重连，随时修改频道与查看近 500 条记录。[MiniProgram](https://github.com/neotalkie/miniprogram) 独立维护。设备端公开了 [BLE 与局域网协议](docs/ble-provisioning.md) 及 [配置服务约定](docs/device-configuration.md)，也可用 `android/scripts/provision.py`（ADB）或自建上位机替代。
-- **自带 Key 直连云厂商（BYOK）**：手台内 ASR / LLM / TTS 全部直连你配置的第三方云厂商，无中间商转发——消除中转耗时（Every second matters）、密钥与对话只留本地、按官方定价透明计费。配置时选择接入模式（`agent_plan` 或 `payg`）并填写对应 API Key 与模型 ID；按量接入需分别配置方舟 API Key 与豆包语音 API Key。<!-- TODO: 替换为《3 分钟在火山引擎开通你所必要的这些 Key》文档链接 -->
+- **自带 Key 直连云厂商（BYOK）**：手台内 ASR / LLM / TTS 全部直连你配置的第三方云厂商，无中间商转发——消除中转耗时（Every second matters）、密钥与对话只留本地、按官方定价透明计费。仅支持按量付费（`payg`）。填写方舟 API Key、豆包语音 API Key 和模型 ID，并为各频道选择豆包语音合成 3.0 音色。<!-- TODO: 替换为《3 分钟在火山引擎开通你所必要的这些 Key》文档链接 -->
 
 ![无线配网与后台管理界面](docs/assets/screens/strip-provisioning.png)
 

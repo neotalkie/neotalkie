@@ -1,7 +1,8 @@
 {
-  "apiMode": "agent_plan",
-  "apiKey": "",
+  "apiMode": "payg",
+  "arkApiKey": "",
+  "speechApiKey": "",
   "model": "",
-  "speaker": "zh_female_xiaohe_uranus_bigtts",
+  "speaker": "",
   "webSearch": true
 }

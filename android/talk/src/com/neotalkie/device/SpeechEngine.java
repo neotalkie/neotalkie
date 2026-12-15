@@ -573,7 +573,7 @@ final class SpeechEngine {
       }
       byte[] response;
       while ((response = t.asr.poll(1)) != null) {
-        Protocol.Frame f = Protocol.decode(response, true);
+        Protocol.Frame f = Protocol.decode(response);
         checkFrame(f, "ASR");
         JSONObject o = new JSONObject(new String(f.body, Protocol.UTF8)).optJSONObject("result");
         if (o != null) text = o.optString("text", text);
@@ -594,7 +594,7 @@ final class SpeechEngine {
     t.mark("asrLastAudioQueued");
     while (true) {
       t.check();
-      Protocol.Frame f = Protocol.decode(t.asr.next(), true);
+      Protocol.Frame f = Protocol.decode(t.asr.next());
       checkFrame(f, "ASR");
       JSONObject o = new JSONObject(new String(f.body, Protocol.UTF8)).optJSONObject("result");
       if (o != null) text = o.optString("text", text);
@@ -609,8 +609,8 @@ final class SpeechEngine {
   }
 
   private static void checkFrame(Protocol.Frame f, String stage) throws IOException {
-    if (f.error != 0 || f.event == 51 || f.event == 151 || f.event == 153) {
-      int code = f.error != 0 ? f.error : f.event;
+    if (f.error != 0) {
+      int code = f.error;
       String apiCode =
           f.body == null ? "" : ServiceCheckResult.extractErrorCode(new String(f.body, Protocol.UTF8));
       String shortCode = ServiceCheckResult.shortenCode(apiCode);
@@ -633,34 +633,11 @@ final class SpeechEngine {
             });
     Future<?> sender = null;
     try {
-      final String sid = UUID.randomUUID().toString();
-      t.tts =
-          new VoiceSocket(
-              client,
-              new Request.Builder()
-                  .url(ApiMode.ttsUrl(config.apiMode))
-                  .header("X-Api-Key", config.speechApiKey)
-                  .header("X-Api-Resource-Id", "seed-tts-2.0")
-                  .header("X-Api-Connect-Id", UUID.randomUUID().toString())
-                  .build(), true);
+      t.tts = new VoiceSocket(client, SeedTts3.request(config.speaker, config.speechApiKey), true);
       t.check();
-      t.tts.send(Protocol.tts(1, "", "{}"));
-      expect(t, 50, null);
+      t.tts.sendText(SeedTts3.init());
       t.mark("ttsConnected");
-      JSONObject params =
-          new JSONObject()
-              .put("speaker", config.speaker)
-              .put("audio_params", new JSONObject().put("format", "pcm").put("sample_rate", 24000));
-      t.tts.send(
-          Protocol.tts(
-              100,
-              sid,
-              new JSONObject()
-                  .put("event", 100)
-                  .put("namespace", "BidirectionalTTS")
-                  .put("req_params", params)
-                  .toString()));
-      expect(t, 150, sid);
+      SeedTts3.ready(new String(t.tts.next(), Protocol.UTF8));
       t.mark("ttsSessionReady");
       final Future<?> llmTask = llm;
       sender =
@@ -676,18 +653,10 @@ final class SpeechEngine {
                     }
                     if (delta == end) break;
                     t.ttsChars += delta.length();
-                    t.tts.send(
-                        Protocol.tts(
-                            200,
-                            sid,
-                            new JSONObject()
-                                .put("event", 200)
-                                .put("namespace", "BidirectionalTTS")
-                                .put("req_params", new JSONObject().put("text", delta))
-                                .toString()));
+                    if (!delta.isEmpty()) t.tts.sendText(SeedTts3.text(delta));
                     t.mark("ttsFirstTextQueued");
                   }
-                  t.tts.send(Protocol.tts(102, sid, "{}"));
+                  t.tts.sendText(SeedTts3.CLOSE);
                   return null;
                 }
               });
@@ -698,29 +667,28 @@ final class SpeechEngine {
         if (llm.isDone()) llm.get();
         byte[] message = t.tts.poll(100);
         if (message == null) continue;
-        Protocol.Frame f = Protocol.decode(message, false);
-        checkFrame(f, "TTS");
-        if (!sid.equals(f.session)) throw new IOException("TTS 会话不匹配");
-        if (f.event == 352 && f.body.length > 0) {
+        byte[] pcm = SeedTts3.audio(new String(message, Protocol.UTF8));
+        if (pcm == null) break;
+        if (pcm.length > 0) {
           long arrived = t.tts.packetReceivedMs();
           if (t.lastAudioArrival != 0)
             t.maxAudioArrivalGap = Math.max(t.maxAudioArrivalGap, arrived - t.lastAudioArrival);
           t.lastAudioArrival = arrived;
-          if ((f.body.length & 1) != 0) throw new IOException("TTS 音频格式错误");
-          int n = playbackFrameBytes(f.body.length, maxAudioBytes, t.audioBytes);
+          int n = playbackFrameBytes(pcm.length, maxAudioBytes, t.audioBytes);
           if (t.firstAudio == 0) {
             t.firstAudio = SystemClock.elapsedRealtime();
             t.mark("ttsFirstAudio");
             emitStatus(t, UiContract.eventLabel("reply"), t.replyText);
           }
-          writeAudio(t, f.body, n);
+          writeAudio(t, pcm, n);
           t.audioBytes += n;
           if (t.audioBytes >= maxAudioBytes) {
             t.limited = true;
-            t.tts.send(Protocol.tts(101, sid, "{}"));
+            // Closing the socket below also stops synthesis if input already ended.
+            t.tts.close();
             break;
           }
-        } else if (f.event == 152) break;
+        }
       }
       if (t.audioBytes == 0) throw new IOException("没有收到回复音频");
       if (!t.limited) {
@@ -736,14 +704,6 @@ final class SpeechEngine {
       if (t.call != null) t.call.cancel();
       if (t.tts != null) t.tts.close();
     }
-  }
-
-  private void expect(Turn t, int event, String sid) throws Exception {
-    t.check();
-    Protocol.Frame f = Protocol.decode(t.tts.next(), false);
-    checkFrame(f, "TTS");
-    if (f.event != event || (sid != null && !sid.equals(f.session)))
-      throw new IOException("TTS 握手失败");
   }
 
   private static void put(Turn t, BlockingQueue<String> q, String value) throws Exception {
