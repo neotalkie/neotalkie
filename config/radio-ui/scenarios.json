@@ -1349,6 +1349,7 @@
     "name": "桌面：设备管理",
     "group": "桌面",
     "note": "独立桌面的网络状态、语音服务诊断与本机信息",
+    "updateAvailable": false,
     "view": "menu",
     "owner": "launcher"
   },

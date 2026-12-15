@@ -622,6 +622,15 @@ public final class StatusActivity extends Activity {
       return KeyHintBar.rightLeft(paint, label, UiContract.RIGHT, UiContract.STATUS_HINT_FONT);
     }
 
+    private int menuRowHeight(int count) {
+      return count > UiContract.MENU_VISIBLE_ROWS
+          ? UiContract.DEVICE_MENU_DENSE_HEIGHT : UiContract.MENU_ROW_HEIGHT;
+    }
+
+    private int menuTop(int count, int height) {
+      return (UiContract.HEADER_COMPACT_HEIGHT + UiContract.STATUS_FOOTER_TOP - count * height) / 2;
+    }
+
     protected void onDraw(Canvas c) {
       c.save();
       c.scale(getWidth() / 160f, getHeight() / 128f);
@@ -630,34 +639,27 @@ public final class StatusActivity extends Activity {
       String nextCounter = "";
       if (mode == MODE_MENU) {
         int count = menuCount();
-        int first = selected / UiContract.MENU_VISIBLE_ROWS * UiContract.MENU_VISIBLE_ROWS;
-        for (int row = 0;
-            row < UiContract.MENU_VISIBLE_ROWS && first + row < count;
-            row++) {
-          if (selected == first + row) {
+        int height = menuRowHeight(count);
+        int top = menuTop(count, height);
+        boolean dense = count > UiContract.MENU_VISIBLE_ROWS;
+        int font = dense ? UiContract.DEVICE_MENU_DENSE_FONT : UiContract.MENU_FONT;
+        int baseline = dense ? UiContract.DEVICE_MENU_DENSE_BASELINE
+            : UiContract.MENU_BASELINE - UiContract.MENU_TOP;
+        for (int row = 0; row < count; row++) {
+          int y = top + row * height;
+          if (selected == row) {
             paint.setColor(UiContract.C_SELECTION);
-            c.drawRect(
-                UiContract.LEFT,
-                UiContract.MENU_TOP + row * UiContract.MENU_ROW_HEIGHT,
-                UiContract.RIGHT,
-                UiContract.MENU_TOP + (row + 1) * UiContract.MENU_ROW_HEIGHT,
-                paint);
+            c.drawRect(UiContract.LEFT, y, UiContract.RIGHT, y + height, paint);
           }
           text(
               c,
-              UiContract.DEVICE_MENU[visibleMenu.get(first + row)],
+              UiContract.DEVICE_MENU[visibleMenu.get(row)],
               UiContract.MENU_TEXT_X,
-              UiContract.MENU_BASELINE + row * UiContract.MENU_ROW_HEIGHT,
-              UiContract.MENU_FONT,
-              selected == first + row ? UiContract.C_WHITE : UiContract.C_INK,
+              y + baseline,
+              font,
+              selected == row ? UiContract.C_WHITE : UiContract.C_INK,
               UiContract.RIGHT - UiContract.MENU_TEXT_X);
         }
-        if (count > UiContract.MENU_VISIBLE_ROWS)
-          nextCounter =
-              (first / UiContract.MENU_VISIBLE_ROWS + 1)
-                  + "/"
-                  + ((count + UiContract.MENU_VISIBLE_ROWS - 1)
-                      / UiContract.MENU_VISIBLE_ROWS);
       } else if (mode == MODE_OTA) {
         drawOta(c);
       } else if (!pages.isEmpty()) {
@@ -805,11 +807,12 @@ public final class StatusActivity extends Activity {
           if (x >= rightHintLeft(UiContract.T_STATUS_EXIT_KEY)) onBackPressed();
           else if (mode == MODE_MENU || mode == MODE_OTA) activate();
           else move(x < (UiContract.STATUS_HINT_X + UiContract.STATUS_HINT_EXIT_X) / 2f ? -1 : 1);
-        } else if (mode == MODE_MENU && y >= UiContract.MENU_TOP && y < UiContract.STATUS_FOOTER_TOP) {
-          int item =
-              selected / UiContract.MENU_VISIBLE_ROWS * UiContract.MENU_VISIBLE_ROWS
-                  + (int) ((y - UiContract.MENU_TOP) / UiContract.MENU_ROW_HEIGHT);
-          if (item < menuCount()) {
+        } else if (mode == MODE_MENU) {
+          int count = menuCount();
+          int height = menuRowHeight(count);
+          int top = menuTop(count, height);
+          if (y >= top && y < top + count * height) {
+            int item = (int) ((y - top) / height);
             selected = item;
             activate();
           }
