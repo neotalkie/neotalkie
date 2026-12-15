@@ -14,9 +14,9 @@ for name in names:
     sources += candidates
 sources += list((ROOT / 'android/common/tests').rglob('*.java'))
 sources += list((APP / 'tests').rglob('*.java'))
-sources += [ROOT / ('android/launcher/src/com/neotalkie/device/'+name+'.java') for name in ['BleSetupWindow','BleProbeProtocol','WifiProvisionSession','LanHandshake','OtaManifest','X25519','BleSyncSession']]
+sources += [ROOT / ('android/launcher/src/com/neotalkie/device/'+name+'.java') for name in ['BluetoothArbiter','BluetoothTransaction','BleSetupWindow','BleProbeProtocol','WifiProvisionSession','LanHandshake','OtaManifest','X25519','BleSyncSession']]
 sources += list((ROOT / 'android/launcher/tests').rglob('*.java'))
-for name in ['PttSequence', 'AudioRoleSwitch', 'SpeakerName', 'SpeakerGain']:
+for name in ['PttSequence', 'SpeakerName', 'SpeakerGain']:
     sources.append(ROOT / 'android/audio-link/src/com/neotalkie/audiolink' / (name + '.java'))
 sources += list((ROOT / 'android/audio-link/tests').rglob('*.java'))
 for name in ['LanAuth', 'WebSocketCodec', 'LanUplinkBuffer']:
@@ -51,7 +51,8 @@ run(JAVA / 'bin/java', '-cp', dest, 'com.neotalkie.device.LanHandshakeTest')
 run(JAVA / 'bin/java', '-cp', dest, 'com.neotalkie.device.OtaManifestTest')
 
 run(JAVA / 'bin/java', '-cp', dest, 'com.neotalkie.audiolink.PttSequenceTest')
-run(JAVA / 'bin/java', '-cp', dest, 'com.neotalkie.audiolink.AudioRoleSwitchTest')
+run(JAVA / 'bin/java', '-cp', dest, 'com.neotalkie.device.BluetoothModelTest')
+run(JAVA / 'bin/java', '-cp', dest, 'com.neotalkie.device.BluetoothTransactionTest')
 run(JAVA / 'bin/java', '-cp', dest, 'com.neotalkie.audiolink.SpeakerIdentityTest')
 run(JAVA / 'bin/java', '-cp', dest, 'com.neotalkie.audiolink.SpeakerGainTest')
 run(JAVA / 'bin/java', '-cp', dest, 'com.neotalkie.lanlink.LanAuthTest')

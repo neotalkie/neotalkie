@@ -13,8 +13,8 @@ import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import com.neotalkie.device.BluetoothLease;
+import com.neotalkie.device.ScreenPower;
 
 /** Foreground service that manages the A2DP Sink speaker role lifecycle without any microphone/HFP. */
 public final class PttService extends Service {
@@ -32,11 +32,12 @@ public final class PttService extends Service {
 
   final class LocalBinder extends Binder { PttService service() { return PttService.this; } }
 
-  private static final ExecutorService ROLE_WORKER = Executors.newSingleThreadExecutor();
   private final Handler main = new Handler(Looper.getMainLooper());
   private final LocalBinder binder = new LocalBinder();
-  private AudioRoleSwitch roles;
-  private boolean visible, closing, destroyed, receiverRegistered;
+  private BluetoothLease lease;
+  private boolean visible, destroyed, receiverRegistered, retried, granted;
+  private int epoch;
+  private long requestedAt;
   private BluetoothProfile a2dpSinkProxy;
   private BluetoothDevice pendingConnectDevice;
   private Equalizer equalizer;
@@ -49,7 +50,6 @@ public final class PttService extends Service {
   String errorMessage = "";
   Runnable changed;
 
-  private final Runnable retryClose = this::closeLink;
   private final Runnable connectPending = () -> {
     BluetoothDevice target = pendingConnectDevice;
     if (destroyed || !visible || !ready || connected || pairing || target == null) return;
@@ -57,30 +57,33 @@ public final class PttService extends Service {
     connectA2dpSinkNow(target);
   };
 
-  private final BluetoothProfile.ServiceListener a2dpSinkListener =
-      new BluetoothProfile.ServiceListener() {
-        @Override public void onServiceConnected(int profile, BluetoothProfile proxy) {
-          if (destroyed || !visible || !ready) {
-            BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
-            if (adapter != null) adapter.closeProfileProxy(profile, proxy);
-            return;
-          }
-          a2dpSinkProxy = proxy;
-          syncConnectedFromProxy();
-          if (!connected && pendingConnectDevice != null) {
-            connectA2dpSinkNow(pendingConnectDevice);
-          }
-        }
-
-        @Override public void onServiceDisconnected(int profile) {
-          a2dpSinkProxy = null;
-        }
-      };
+  private final Runnable connectionTimeout = () -> {
+    if (!ready || (!connecting && !pairing)) return;
+    connecting = pairing = false;
+    pairingCode = "";
+    pendingConnectDevice = null;
+    main.removeCallbacks(connectPending);
+    syncConnectedFromProxy();
+  };
 
   private final BroadcastReceiver btReceiver = new BroadcastReceiver() {
     @Override public void onReceive(Context context, Intent intent) {
       if (destroyed || !visible || intent == null) return;
       String action = intent.getAction();
+      if (Intent.ACTION_SCREEN_OFF.equals(action)) {
+        resetSession();
+        notifyUi();
+        return;
+      }
+      if (Intent.ACTION_SCREEN_ON.equals(action)) {
+        if (lease == null && ScreenPower.interactive(context)) retryOpen();
+        return;
+      }
+      if (BluetoothAdapter.ACTION_STATE_CHANGED.equals(action)) {
+        if (granted && !BluetoothAdapter.getDefaultAdapter().isEnabled()) recoverProfile();
+        return;
+      }
+      if (!ready) return;
       if (BluetoothDevice.ACTION_PAIRING_REQUEST.equals(action)) {
         handlePairingRequest(intent);
       } else if (BluetoothDevice.ACTION_BOND_STATE_CHANGED.equals(action)) {
@@ -97,8 +100,7 @@ public final class PttService extends Service {
           syncSpeakerGain();
         }
       } else if (BluetoothAdapter.ACTION_SCAN_MODE_CHANGED.equals(action)) {
-        int mode = intent.getIntExtra(
-            BluetoothAdapter.EXTRA_SCAN_MODE, BluetoothAdapter.SCAN_MODE_NONE);
+        int mode = BluetoothAdapter.getDefaultAdapter().getScanMode();
         discoverable = mode == BluetoothAdapter.SCAN_MODE_CONNECTABLE_DISCOVERABLE;
         Log.i(TAG, "Scan mode changed: " + mode + " discoverable=" + discoverable);
         notifyUi();
@@ -109,8 +111,6 @@ public final class PttService extends Service {
   @Override public void onCreate() {
     super.onCreate();
     speakerName = SpeakerIdentity.deviceName(this);
-    roles = new AudioRoleSwitch(
-        ROLE_WORKER, main::post, open -> MxB5AudioRole.apply(this, open, speakerName));
     startForeground(1, new Notification.Builder(this)
         .setSmallIcon(android.R.drawable.stat_sys_speakerphone)
         .setContentTitle(getApplicationInfo().loadLabel(getPackageManager()))
@@ -121,58 +121,55 @@ public final class PttService extends Service {
 
   private void openLink() {
     visible = true;
-    closing = false;
-    speakerName = SpeakerIdentity.deviceName(this);
-    main.removeCallbacks(retryClose);
     registerBtReceiver();
-    syncSpeakerGain();
-    startService(new Intent(this, PttService.class));
-    retryOpen();
+    if (ScreenPower.interactive(this)) retryOpen();
   }
 
   void retryOpen() {
-    if (!visible || ready) return;
-    failed = false;
-    errorMessage = "";
-    discoverable = false;
-    pairing = false;
-    connecting = false;
-    connected = false;
-    peerName = "";
-    pairingCode = "";
-    pendingConnectDevice = null;
-    main.removeCallbacks(connectPending);
-    notifyUi();
-    roles.request(true, error -> {
-      if (destroyed) return;
-      failed = error != null;
-      ready = !failed;
-      errorMessage = failed ? error : "";
-      if (ready) {
-        onSpeakerReady();
-      } else {
-        notifyUi();
-      }
-    });
+    if (!visible || destroyed || ready || !ScreenPower.interactive(this)) return;
+    requestedAt = SystemClock.elapsedRealtimeNanos();
+    retried = false;
+    acquire();
   }
 
-  private void onSpeakerReady() {
-    BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
-    if (adapter != null && adapter.isEnabled()) {
-      discoverable = adapter.getScanMode() == BluetoothAdapter.SCAN_MODE_CONNECTABLE_DISCOVERABLE;
-      boolean alreadyConnected =
-          adapter.getProfileConnectionState(PROFILE_A2DP_SINK) == BluetoothProfile.STATE_CONNECTED;
-      connected = alreadyConnected;
-      if (!alreadyConnected && !discoverable) {
-        enterPairingMode();
-      }
-      connectA2dpSinkProxy(adapter);
-    }
-    syncSpeakerGain();
+  private void acquire() {
+    resetSession();
+    final int attempt = epoch;
     notifyUi();
+    lease = new BluetoothLease(this, true, speakerName, requestedAt, new BluetoothLease.Listener() {
+      public void granted() {
+        if (attempt != epoch) return;
+        granted = true;
+        connectA2dpSinkProxy(attempt);
+      }
+
+      public void lost(String reason) {
+        if (attempt == epoch) fail(reason);
+      }
+    });
+    lease.open();
+  }
+
+  private void fail(String reason) {
+    resetSession();
+    failed = true;
+    errorMessage = reason;
+    notifyUi();
+  }
+
+  private void recoverProfile() {
+    if (!visible || destroyed || !ScreenPower.interactive(this)) {
+      resetSession();
+    } else if (!retried) {
+      retried = true;
+      acquire();
+    } else {
+      fail("音频服务不可用，请重试");
+    }
   }
 
   boolean enterPairingMode() {
+    if (!ready || !granted) return false;
     BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
     if (adapter == null || !adapter.isEnabled()) return false;
     if (adapter.getScanMode() == BluetoothAdapter.SCAN_MODE_CONNECTABLE_DISCOVERABLE) {
@@ -182,20 +179,51 @@ public final class PttService extends Service {
     }
     boolean ok = MxB5Discoverability.request(this, adapter);
     if (ok) {
-      discoverable = true;
+      discoverable = adapter.getScanMode() == BluetoothAdapter.SCAN_MODE_CONNECTABLE_DISCOVERABLE;
       Log.i(TAG, "Entered discoverable pairing mode for " + MxB5Discoverability.SECONDS + "s");
       notifyUi();
     }
     return ok;
   }
 
-  private void connectA2dpSinkProxy(BluetoothAdapter adapter) {
-    closeA2dpSinkProxy();
+  private void connectA2dpSinkProxy(final int attempt) {
+    BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
+    if (adapter == null || !adapter.isEnabled()) {
+      recoverProfile();
+      return;
+    }
+    BluetoothProfile.ServiceListener listener = new BluetoothProfile.ServiceListener() {
+      public void onServiceConnected(int profile, BluetoothProfile proxy) {
+        main.post(() -> {
+          if (attempt != epoch || !granted) {
+            try { adapter.closeProfileProxy(profile, proxy); } catch (RuntimeException ignored) {}
+            return;
+          }
+          a2dpSinkProxy = proxy;
+          if (!adapter.isEnabled() || !ScreenPower.interactive(PttService.this)) {
+            recoverProfile();
+            return;
+          }
+          discoverable = adapter.getScanMode() == BluetoothAdapter.SCAN_MODE_CONNECTABLE_DISCOVERABLE;
+          ready = true;
+          syncSpeakerGain();
+          syncConnectedFromProxy();
+        });
+      }
+
+      public void onServiceDisconnected(int profile) {
+        main.post(() -> { if (attempt == epoch) recoverProfile(); });
+      }
+    };
     try {
-      adapter.getProfileProxy(this, a2dpSinkListener, PROFILE_A2DP_SINK);
+      if (adapter.getProfileProxy(this, listener, PROFILE_A2DP_SINK)) {
+        main.postDelayed(() -> { if (attempt == epoch && !ready) recoverProfile(); }, 8000);
+        return;
+      }
     } catch (RuntimeException e) {
       Log.w(TAG, "Unable to open A2DP Sink proxy", e);
     }
+    main.postDelayed(() -> { if (attempt == epoch) recoverProfile(); }, 500);
   }
 
   private void syncConnectedFromProxy() {
@@ -219,6 +247,7 @@ public final class PttService extends Service {
       notifyUi();
     } catch (RuntimeException e) {
       Log.w(TAG, "Unable to query connected A2DP Sink devices", e);
+      recoverProfile();
     }
   }
 
@@ -297,6 +326,9 @@ public final class PttService extends Service {
     if (receiverRegistered) return;
     IntentFilter filter = new IntentFilter();
     filter.setPriority(IntentFilter.SYSTEM_HIGH_PRIORITY);
+    filter.addAction(Intent.ACTION_SCREEN_ON);
+    filter.addAction(Intent.ACTION_SCREEN_OFF);
+    filter.addAction(BluetoothAdapter.ACTION_STATE_CHANGED);
     filter.addAction(BluetoothDevice.ACTION_PAIRING_REQUEST);
     filter.addAction(BluetoothDevice.ACTION_BOND_STATE_CHANGED);
     filter.addAction(BluetoothDevice.ACTION_UUID);
@@ -322,8 +354,6 @@ public final class PttService extends Service {
     int variant = intent.getIntExtra(BluetoothDevice.EXTRA_PAIRING_VARIANT, -1);
     int passkey = intent.getIntExtra(BluetoothDevice.EXTRA_PAIRING_KEY, BluetoothDevice.ERROR);
     String name = safeDeviceName(device);
-    Log.i(TAG, "Pairing request from " + name + " (" + device.getAddress()
-        + ") variant=" + variant + " key=" + passkey);
     pairingCode = passkey != BluetoothDevice.ERROR
         ? String.format(Locale.US, "%06d", passkey)
         : "";
@@ -423,6 +453,16 @@ public final class PttService extends Service {
     int prev = intent.getIntExtra(BluetoothProfile.EXTRA_PREVIOUS_STATE, BluetoothProfile.STATE_DISCONNECTED);
     String name = safeDeviceName(device);
     Log.i(TAG, "A2DP Sink state for " + name + ": " + prev + " -> " + state);
+    if (a2dpSinkProxy == null || device == null) return;
+    try {
+      if (a2dpSinkProxy.getConnectionState(device) != state) {
+        syncConnectedFromProxy();
+        return;
+      }
+    } catch (RuntimeException unavailable) {
+      recoverProfile();
+      return;
+    }
     if (state == BluetoothProfile.STATE_CONNECTED) {
       connected = true;
       connecting = false;
@@ -456,37 +496,26 @@ public final class PttService extends Service {
     return name == null ? "" : name.trim();
   }
 
+  private void resetSession() {
+    epoch++;
+    main.removeCallbacks(connectionTimeout);
+    main.removeCallbacks(connectPending);
+    granted = ready = failed = discoverable = pairing = connecting = connected = false;
+    peerName = pairingCode = errorMessage = "";
+    pendingConnectDevice = null;
+    releaseSpeakerGain();
+    closeA2dpSinkProxy();
+    if (lease != null) { lease.close(); lease = null; }
+  }
+
   private void closeLink() {
     visible = false;
-    closing = true;
-    ready = false;
-    failed = false;
-    discoverable = false;
-    pairing = false;
-    connecting = false;
-    connected = false;
-    peerName = "";
-    pairingCode = "";
-    errorMessage = "";
-    pendingConnectDevice = null;
-    main.removeCallbacks(connectPending);
-    main.removeCallbacks(retryClose);
-    releaseSpeakerGain();
     unregisterBtReceiver();
-    closeA2dpSinkProxy();
-    roles.request(false, error -> {
-      if (destroyed) return;
-      if (error == null) {
-        stopSelf();
-      } else {
-        Log.w(TAG, "Restoring Bluetooth role: " + error);
-        main.postDelayed(retryClose, 3000);
-      }
-    });
+    resetSession();
   }
 
   void syncSpeakerGain() {
-    if (destroyed || !visible) return;
+    if (destroyed || !visible || !ready) return;
     AudioManager audio = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
     if (audio == null) return;
     int level = audio.getStreamVolume(AudioManager.STREAM_MUSIC);
@@ -535,6 +564,8 @@ public final class PttService extends Service {
   }
 
   private void notifyUi() {
+    main.removeCallbacks(connectionTimeout);
+    if (connecting || pairing) main.postDelayed(connectionTimeout, 20000);
     if (changed != null) changed.run();
   }
 
@@ -552,17 +583,9 @@ public final class PttService extends Service {
     return true;
   }
 
-  @Override public int onStartCommand(Intent intent, int flags, int id) {
-    if (!visible && !closing) closeLink();
-    return START_STICKY;
-  }
-
   @Override public void onDestroy() {
     destroyed = true;
-    releaseSpeakerGain();
-    unregisterBtReceiver();
-    closeA2dpSinkProxy();
-    main.removeCallbacksAndMessages(null);
+    closeLink();
     super.onDestroy();
   }
 }

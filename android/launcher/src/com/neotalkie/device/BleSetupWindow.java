@@ -38,6 +38,10 @@ final class BleSetupWindow {
     return true;
   }
 
+  boolean retrying() { return retried; }
+
+  void stopped() { advertising = false; }
+
   void started() {
     advertising = active;
   }
