@@ -8,7 +8,7 @@
 
 | 目录 | 职责 |
 | --- | --- |
-| `android/launcher/` | 独立桌面 APK（`com.neotalkie.launcher`，显示名「NeoTalkie桌面」）：HOME 桌面、设备管理页（单屏居中，发现更新时追加第四行，网络状态、语音服务诊断入口、本机信息、软件更新）、Android 系统设置入口、前台 BLE 加密配网与配置同步（`BleSetupActivity` / `BleSyncSession`）、已绑定手机亮屏局域网管理（`ManagementService`）、签名保护的 PTT 交接 Provider，以及基于 Device Owner 的 OTA 检查、校验与静默安装。 |
+| `android/launcher/` | 独立桌面 APK（`com.neotalkie.launcher`，显示名「NeoTalkie桌面」）：HOME 桌面、设备管理页（单屏居中，发现更新时追加第四行，网络状态、语音服务诊断入口、本机信息、软件更新）、Android 系统设置入口、前台 BLE 加密配网与配置同步，熄屏关闭、亮屏返回配置页时重新广播（`BleSetupActivity` / `BleSyncSession`）、已绑定手机亮屏局域网管理（`ManagementService`）、签名保护的 PTT 交接 Provider，以及基于 Device Owner 的 OTA 检查、校验与静默安装。 |
 | `android/talk/` | 独立对讲 APK（`com.neotalkie.talk`，显示名「喂喂有回音」）：PTT 采音、ASR/AI/TTS 对话链路、短期上下文与 `<topic>` 追问主题、下侧键（F8）轮换已配置频道、EXIT 从回答返回讲话页、按频道限制播报时长、本地最近 500 条文字记录与用量统计、语音服务诊断、签名保护的 Companion Provider。 |
 | `android/audio-link/` | 可选 mx_b5 蓝牙音箱 APK（`com.neotalkie.btspeaker`，显示名「蓝牙音箱模式」，原 NeoTalkie Audio Link）：前台可见时仅启用 A2DP Sink 媒体播放（已移除 HFP 麦克风），复用共享底部音量条控制媒体音量；配对按钮触发 120 秒可发现窗口并由系统完成绑定。 |
 | `android/lan-link/` | 独立局域网语音按键桥接 APK（`com.neotalkie.lanlink`，显示名「Voice over Lan」）：仅亮屏且前台运行时通过 mDNS 广播 `_neotalkie._tcp.`，提供内置 HTTP 状态页与 6 位确认码保护的 RFC 6455 WebSocket，无论网络状态按住 PTT 即本地缓冲采音、松开即刻停录并在 Wi-Fi/客户端重连后完整补发，实时上报 PTT/F7/F8 按键事件与 16 kHz PCM 语音，并播报 PC 下发的 PCM 语音。 |

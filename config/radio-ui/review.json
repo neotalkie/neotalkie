@@ -1,6 +1,6 @@
 {
   "schema": "neotalkie-radio-ui-review/v1",
-  "reason": "核对设备管理三行与四行布局及 OTA 七态，原生与模拟器按小顶栏和底栏居中，软件更新同屏，无页码重叠",
+  "reason": "复核手机配置页熄屏关闭、唤醒重建及广播成功后才就绪；模拟器沿用原有开启、就绪及失败场景",
   "hashes": {
     "android/audio-link/AndroidManifest.xml": "b5c1a3d9bd103bcbf9fcf348285a9471da9f2aa2c292737803d72cca337aa4ef",
     "android/audio-link/mx-b5-api/android/bluetooth/BluetoothHeadsetClient.java": "7e8a9ce53c9d7eb3ecf06ceb9d61bda267f16fbcab3a2c986bbdae779a4e69fe",
@@ -51,7 +51,8 @@
     "android/launcher/res/xml/ota_device_admin.xml": "cb421177f92d1d4d86a3909f80315396ff317aa801522507661c5ae71ef5ff6c",
     "android/launcher/src/com/neotalkie/device/AudioRoleGuard.java": "d106948c31114342faa5b830aed9d2ddd00075210f2850ab8a85ee79a5bd166d",
     "android/launcher/src/com/neotalkie/device/BleProbeProtocol.java": "4a18c9e5fde43215790c39b53e6b56dcee75c6c8f9414183cbec3cde127041f7",
-    "android/launcher/src/com/neotalkie/device/BleSetupActivity.java": "1b472b0488709a77186d13bb5b4b65130b96d3a016a4d6703e629b539298f4a9",
+    "android/launcher/src/com/neotalkie/device/BleSetupActivity.java": "2efb5876be9e4aaaaa77fff861c5f12225f352e20cee5a9d8ca9c550becfda71",
+    "android/launcher/src/com/neotalkie/device/BleSetupWindow.java": "e66d0618d5e78cfbc16bc6383410be4474b0d1a53c0ac6b02eec1276201c1b85",
     "android/launcher/src/com/neotalkie/device/BleSyncHandler.java": "ef28cf0847ebd7ec265c0700b5c85b5424aa5fef07ce79273f2a132368c0ae03",
     "android/launcher/src/com/neotalkie/device/BleSyncSession.java": "2f9c45fdc030d693db53fa1f1ee5b0b795601fd4ed1fc69dc84a00d9aeb74429",
     "android/launcher/src/com/neotalkie/device/HomeActivity.java": "1fd9ddde4f7a0de314ec984d25ae934ae09b9568d2f575b561d8fe6305390a8e",

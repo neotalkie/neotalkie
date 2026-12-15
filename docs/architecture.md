@@ -55,6 +55,8 @@ PTT provider 和桌面内部页面由 `com.neotalkie.launcher.permission.CONTROL
 
 设备助手提供 BLE 扫描、连接与加密配置同步，不连接云平台、不要求登录。Wi-Fi 密码仅为用户主动输入并加密下发，不保存到小程序存储，不收集语音密钥。桌面持有仅前台开放的 BLE GATT 服务（`BleSetupActivity` + `BleSyncSession` / `BleSyncHandler`），退出时清理连接并恢复蓝牙状态。协议与流程见 [BLE 配网与局域网管理](ble-provisioning.md)。
 
+手机配置页同时跟踪前台生命周期与屏幕交互状态。熄屏或离开页面时撤销广播、关闭 GATT 和加密会话；唤醒并回到该页时重新注册服务，收到本轮广播成功回调后才显示就绪。服务注册与广播共用 5 秒超时，失败后最多自动重试一次。
+
 桌面的 `WifiConnector` 负责操作系统 Wi-Fi，不依赖对讲 APK。对讲设置由桌面通过版本化本机接口转交给对讲，配置由对讲校验与保存；接口由只接受同签名调用的 `CompanionProvider` 实现。设备尚未联网时仍可通过 BLE 完成首次配网与配置写入。
 
 ## 配置和构建
