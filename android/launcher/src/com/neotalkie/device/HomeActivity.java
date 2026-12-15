@@ -38,6 +38,7 @@ public final class HomeActivity extends Activity {
 
   public void onCreate(Bundle saved) {
     super.onCreate(saved);
+    BluetoothControlService.recover(this);
     configureDeveloperPowerDefaults();
     configureCallPowerDefault();
     getWindow()
@@ -81,7 +82,6 @@ public final class HomeActivity extends Activity {
 
   protected void onResume() {
     super.onResume();
-    AudioRoleGuard.resetIfStuckAsync();
     PttNavigation.resume(this);
     statusStrip.start();
     PackageManager pm = getPackageManager();

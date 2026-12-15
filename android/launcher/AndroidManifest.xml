@@ -20,6 +20,7 @@
     <permission android:name="com.neotalkie.launcher.permission.CONTROL" android:protectionLevel="signature" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <application android:label="NeoTalkie桌面" android:icon="@drawable/ic_neotalkie" android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false" android:debuggable="true">
+    <service android:name="com.neotalkie.device.BluetoothControlService" android:exported="true" android:permission="com.neotalkie.launcher.permission.CONTROL" />
     <service android:name="com.neotalkie.device.ManagementService" android:exported="false" />
     <receiver android:name="com.neotalkie.device.ManagementService$Restore" android:exported="false">
       <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter>

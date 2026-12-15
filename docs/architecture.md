@@ -11,7 +11,7 @@
 根目录是多工程集合，使用 Makefile 调度构建，不是 npm workspace。完整目录树见 [README](../README.md)。四个独立 APK 分别位于 `android/launcher`、`android/talk`、`android/audio-link` 和 `android/lan-link`。
 
 - `android/` 内四个应用各有 Manifest、资源和 Java 源码；`common/` 由构建脚本在编译期共享给各 APK。`scripts/` 直接调用 Android SDK、JDK 和 Python，不要求 Node 或 Gradle。
-- `android/audio-link/` 交付「蓝牙音箱模式」（`com.neotalkie.btspeaker`，原 NeoTalkie Audio Link），仅提供纯蓝牙音箱（A2DP Sink 媒体播放）功能，已移除 HFP 麦克风与 PTT 控麦。桌面通过系统应用列表发现它。在 mx_b5 Android 5.1 上，打开应用时先保存蓝牙开关及角色属性的原始值，将 `persist.service.bt.a2dp.sink` 置为 `true`、显式将 `persist.service.bt.hfp.client` 置为 `false`，并按需重启蓝牙。系统蓝牙负责配对与 A2DP 媒体解码播放。首页采用 160×128 Canvas 自绘页并叠加公共音量条，在前台接管旋钮并调节媒体音量（`STREAM_MUSIC`）。首页显示手台蓝牙名与状态，底栏提供 `MENU 配对`（失败时为 `MENU 重试`）与 `EXIT 返回` 提示。选择配对时先读取当前可发现状态；已获系统授予 WRITE_SECURE_SETTINGS 的 mx_b5 安装可直接开启 120 秒可发现窗口，其余安装由 Android 请求用户确认。首次配对码由系统处理。界面可见期间绑定前台服务；最后一个界面停止并解绑时，服务恢复进入时的角色属性与蓝牙开关状态，再结束自身。快速重开时以最近一次请求为准。见[真机验证](verification.md)。
+- `android/audio-link/` 交付「蓝牙音箱模式」（`com.neotalkie.btspeaker`，原 NeoTalkie Audio Link），仅提供纯蓝牙音箱（A2DP Sink 媒体播放）功能，已移除 HFP 麦克风与 PTT 控麦。桌面通过系统应用列表发现它。通过同签名桌面服务申请 A2DP Sink，HFP 保持关闭。系统蓝牙负责配对与 A2DP 媒体解码播放。首页采用 160×128 Canvas 自绘页并叠加公共音量条，在前台接管旋钮并调节媒体音量（`STREAM_MUSIC`）。首页显示手台蓝牙名与状态，底栏提供 `MENU 配对`（失败时为 `MENU 重试`）与 `EXIT 返回` 提示。选择配对时先读取当前可发现状态；已获系统授予 WRITE_SECURE_SETTINGS 的 mx_b5 安装可直接开启 120 秒可发现窗口，其余安装由 Android 请求用户确认。首次配对码由系统处理。界面可见期间绑定音箱服务，退出后由桌面串行交接蓝牙控制权。见[真机验证](verification.md)。
 - `android/lan-link/` 交付 `Voice over Lan`（`com.neotalkie.lanlink`）独立 APK，桌面为其提供独立像素风图标与入口。该应用严格采用手台优先策略，复用系统统一息屏时长，仅在亮屏且前台可见期间启动 Wi-Fi 单端口 HTTP 状态页 + RFC 6455 WebSocket 服务并经 `NsdManager` 广播 `_neotalkie._tcp.` mDNS 服务（Wi-Fi 断开重连自动恢复）；一旦息屏或离开应用立即停服、清空本地音频缓冲、断开连接并注销 mDNS。未连接时屏幕显示 6 位确认码，PC 或浏览器输入该确认码校验通过后免二次确认直接建立单连接独占会话（连续输错 5 次自动刷新确认码并冷却）。无论 Wi-Fi 或客户端连接状态如何，按住 PTT 即立即启动 16 kHz 单声道 PCM 采集并写入本地内存缓冲队列，松开 PTT 立即停录封口；发送由独立异步线程完成，若中途断线则在重连后从该段开头完整补发，不阻断采集或主线程。连接后实时上报 PTT、上键（F7）、下键（F8）的按下/松开事件；麦克风严格只在按住 PTT 时采集，不支持 PC 主动监听；同时支持接收 PC 下行的 PCM 语音播报（按住 PTT 立即打断），首页接入共享底部音量条。内置 HTTP 页面仅用于状态查看与 PTT 语音监听，不提供网页端对讲。
 - `packages/voice-over-lan-sdk/` 交付与 `android/lan-link/` 协议完全对应的 Node.js JavaScript/TypeScript 客户端 SDK（`@neotalkie/voice-over-lan`，基于 `ws` 与 `bonjour-service`），提供 mDNS 设备发现与持续监听、HTTP `/status` 查询、6 位确认码认证、按键订阅、上行 PTT PCM 流与整段 WAV 聚合、下行整段/流式 PCM 播报与打断通知，以及离线单元测试（`make sdk-test`）。
 - `tools/` 独立声明 Playwright、PNG 和图片比较依赖，包含离线模拟器与共享 UI 校验工具。它读取 `config/radio-ui/` 并生成 Android/模拟器适配代码，不打入设备运行包。
@@ -51,11 +51,20 @@ Android 将音量键事件分发给当前持有焦点的窗口。每个自研 AP
 
 PTT provider 和桌面内部页面由 `com.neotalkie.launcher.permission.CONTROL` 签名权限保护；`held` 查询与 `release` 操作仅接受令牌，不读写语音配置。松手由 ROM 广播、按键和受保护的释放接口完成。两个 APK 同签名，签名密钥只保存在忽略目录。物理广播时序、冷启动和拔线息屏仍必须用真机验收。
 
+## 蓝牙生命周期
+
+桌面的 `BluetoothControlService` 使用 `CONTROL` 签名权限保护 Messenger 接口。配网和音箱各自持有独立的 `BluetoothLease` 回调 Binder。局域网管理服务不再参与蓝牙控制。音箱依赖同版桌面，OTA 先装音箱、最后装桌面，更新完成前若控制服务不可用，音箱提示更新桌面。
+
+- **仲裁**　`BluetoothArbiter` 在主线程保留一个持有者、一个最新候选和一个在途硬件任务。按用户请求时的单调时钟排序，自动重试沿用原时间。新请求到达时通知原持有者清理 GATT 或音频代理。收到释放或 Binder 死亡通知后才交接，等待超时的申请者自行撤销，不强行夺取。旧任务即使完成也不能给已撤销的请求授权。
+- **硬件操作**　单线程执行 `BluetoothTransaction`。第一次切换前同步保存电源、名称和角色，在修改角色前记录切换中标志，关机后写属性并读回，按需重新开启适配器并核对名称。原本关机且名称不可读时，在首次改名前补存原名。仅支持音箱的机型操作厂商属性。按厂家默认策略，无恢复记录时遗留的 HFP 或 A2DP Sink 开启值视为旧版残留，归一为关闭。
+- **恢复**　最后一个请求释放后恢复快照，最多尝试两次。失败保留快照，开机、桌面创建、升级或服务重启时再恢复。活跃请求期间忽略恢复通知。音箱必须等本轮 A2DP Sink 代理接通并查询连接状态，代理断开或适配器关闭时清理旧状态，自动重试一次。仅亮屏且界面可见时申请。
+- **验证范围**　`make android-test` 直接调用生产仲裁器，枚举最长 10 步、三个请求的到达乱序、释放或进程死亡、成功、失败与恢复事件，在各前缀注入重复完成和重复释放。检查独占、禁止过期授权、释放后有界停止，以及原持有者响应且硬件成功时最新请求可获得控制权。恢复测试枚举初始开关和四次模式选择，在每个模拟写入点中断后重新恢复。模型不覆盖 Android Binder 实现、厂商回调丢失概率或实际射频可见性。
+
 ## 手机与设备
 
 设备助手提供 BLE 扫描、连接与加密配置同步，不连接云平台、不要求登录。Wi-Fi 密码仅为用户主动输入并加密下发，不保存到小程序存储，不收集语音密钥。桌面持有仅前台开放的 BLE GATT 服务（`BleSetupActivity` + `BleSyncSession` / `BleSyncHandler`），退出时清理连接并恢复蓝牙状态。协议与流程见 [BLE 配网与局域网管理](ble-provisioning.md)。
 
-手机配置页同时跟踪前台生命周期与屏幕交互状态。熄屏或离开页面时撤销广播、关闭 GATT 和加密会话；唤醒并回到该页时重新注册服务，收到本轮广播成功回调后才显示就绪。服务注册与广播共用 5 秒超时，失败后最多自动重试一次。
+手机配置页同时跟踪前台生命周期与屏幕交互状态。熄屏或离开页面时撤销广播、关闭 GATT 和加密会话；唤醒并回到该页时重新注册服务，收到本轮广播成功回调后才显示就绪。服务注册与广播启动分别有 5 秒超时，失败后最多自动重试一次。手机断连后重新启动广播。空闲时按确定可刷新广播，已有连接不会被这个按键打断。
 
 桌面的 `WifiConnector` 负责操作系统 Wi-Fi，不依赖对讲 APK。对讲设置由桌面通过版本化本机接口转交给对讲，配置由对讲校验与保存；接口由只接受同签名调用的 `CompanionProvider` 实现。设备尚未联网时仍可通过 BLE 完成首次配网与配置写入。
 
