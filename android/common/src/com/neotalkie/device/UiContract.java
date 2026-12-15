@@ -2,7 +2,7 @@
 package com.neotalkie.device;
 
 final class UiContract {
-  static final String HASH="d5e332970cf30432515971f4a2d4f12c485bb72f2a2cb0c0b594269c2af5568c";
+  static final String HASH="df0c91c7047f6570d73075e0dd1c8ed7292938893263e5904e5e40fa1ee93e12";
   static final String T_TEXT_000="";
   static final String T_TEXT_001=" 分钟";
   static final String T_TEXT_003=" 未通过";
@@ -283,6 +283,9 @@ final class UiContract {
   static final int STATUS_ARROW_WIDTH=7;
   static final int STATUS_ARROW_HEIGHT=11;
   static final int STATUS_HINT_TEXT_X=20;
+  static final int DEVICE_MENU_DENSE_HEIGHT=20;
+  static final int DEVICE_MENU_DENSE_FONT=16;
+  static final int DEVICE_MENU_DENSE_BASELINE=16;
   static final int MENU_TOP=32;
   static final int MENU_ROW_HEIGHT=24;
   static final int MENU_BASELINE=51;

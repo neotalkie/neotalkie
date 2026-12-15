@@ -1,6 +1,7 @@
-import { T, L, C, MS, GRAPHICS, MENU, DEVICE_MENU } from "./generated/ui-contract.js";
+import { T, L, C, MS, GRAPHICS } from "./generated/ui-contract.js";
 import { pagesFor, networkType } from "./pages.js";
 import {
+  menuItemsFor,
   WIDTH,
   HEIGHT,
   title,
@@ -1004,30 +1005,26 @@ export function renderScreen(canvas, s, now = 0, footerOpacity) {
       rows = [],
       counter = "";
     if (s.view === "menu") {
-      const first =
-        Math.floor(s.selected / L.MENU_VISIBLE_ROWS) * L.MENU_VISIBLE_ROWS;
-      rect(
-        c,
-        L.LEFT,
-        L.MENU_TOP + (s.selected % L.MENU_VISIBLE_ROWS) * L.MENU_ROW_HEIGHT,
-        L.RIGHT - L.LEFT,
-        L.MENU_ROW_HEIGHT,
-        COLORS.orange,
-      );
-      const menuItems = s.owner === "launcher" ? DEVICE_MENU : MENU;
-      menuItems.slice(first, first + L.MENU_VISIBLE_ROWS).forEach((item, row) =>
+      const items = menuItemsFor(s);
+      const launcher = s.owner === "launcher";
+      const dense = launcher && items.length > L.MENU_VISIBLE_ROWS;
+      const height = dense ? L.DEVICE_MENU_DENSE_HEIGHT : L.MENU_ROW_HEIGHT;
+      const top = launcher
+        ? Math.floor((L.HEADER_COMPACT_HEIGHT + L.STATUS_FOOTER_TOP - items.length * height) / 2)
+        : L.MENU_TOP;
+      const baseline = dense ? L.DEVICE_MENU_DENSE_BASELINE : L.MENU_BASELINE - L.MENU_TOP;
+      rect(c, L.LEFT, top + s.selected * height, L.RIGHT - L.LEFT, height, COLORS.orange);
+      items.forEach((item, row) =>
         text(
           c,
           item.title,
           L.MENU_TEXT_X,
-          L.MENU_BASELINE + row * L.MENU_ROW_HEIGHT,
-          L.MENU_FONT,
-          row === s.selected % L.MENU_VISIBLE_ROWS ? COLORS.white : COLORS.ink,
+          top + baseline + row * height,
+          dense ? L.DEVICE_MENU_DENSE_FONT : L.MENU_FONT,
+          row === s.selected ? COLORS.white : COLORS.ink,
           L.RIGHT - L.MENU_TEXT_X,
         ),
       );
-      if (menuItems.length > L.MENU_VISIBLE_ROWS)
-        counter = `${Math.floor(s.selected / L.MENU_VISIBLE_ROWS) + 1}/${Math.ceil(menuItems.length / L.MENU_VISIBLE_ROWS)}`;
     } else if (s.view === "checks") {
       heading = T.text_143;
       rows = [s.checking, T.text_083, T.text_012];

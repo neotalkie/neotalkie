@@ -21,6 +21,11 @@ import {
   phaseForEvent,
 } from "./generated/ui-contract.js";
 export { PHASES, MENU };
+
+export function menuItemsFor(s) {
+  if (s.owner !== "launcher") return MENU;
+  return s.updateAvailable ? DEVICE_MENU : DEVICE_MENU.filter(item => item.id !== "update");
+}
 // Pure, offline interaction model. Times are simulation milliseconds, never wall clock dates.
 export const WIDTH = L.WIDTH,
   HEIGHT = L.HEIGHT,
@@ -146,6 +151,7 @@ export function createState(input = {}) {
     bleStatus: ["starting","ready","connected","passed","failed","unavailable","expired","pair","approved","connecting","success","auth","timeout","cancelled","wifiFailed"].includes(input.bleStatus) ? input.bleStatus : "ready",
     pairingCode: /^[A-F0-9]{6} [A-F0-9]{6}$/.test(input.pairingCode) ? input.pairingCode : "A1B2C3 D4E5F6",
     bleUntil: number(input.bleUntil,0,Number.MAX_SAFE_INTEGER,MS.BLE_SESSION_MS),
+    updateAvailable: input.updateAvailable !== false,
     otaStatus: ["checking","upToDate","available","updating","completed","error"].includes(input.otaStatus) ? input.otaStatus : "checking",
     otaProgress: Math.round(number(input.otaProgress, 0, 100, 0)),
     otaInstalling: input.otaInstalling === true,
@@ -199,7 +205,7 @@ export function createState(input = {}) {
   if (state.view === "home" || state.view === "external")
     state.selected = Math.min(state.selected, state.homeLabels.length - 1);
   if (state.view === "menu")
-    state.selected = Math.min(state.selected, (state.owner === "launcher" ? DEVICE_MENU : MENU).length - 1);
+    state.selected = Math.min(state.selected, menuItemsFor(state).length - 1);
   if (view === "audioLink") {
     state.owner = "audio-link";
     state.linkDeviceName = String(input.linkDeviceName || "NeoTalkie-1234").slice(0, 80);
@@ -452,7 +458,7 @@ export function act(state, action, now = 0, maxOffset = 0) {
     if (s.view === "ble" && s.hasBinding)
       return {...s,policyAction:(s.policyAction+d+3)%3};
     if (s.view === "menu")
-      return { ...s, selected: menuSelection(s.selected, d, s.owner === "launcher" ? DEVICE_MENU.length : MENU.length) };
+      return { ...s, selected: menuSelection(s.selected, d, menuItemsFor(s).length) };
     if (s.view === "home")
       return {
         ...s,
@@ -488,7 +494,7 @@ export function act(state, action, now = 0, maxOffset = 0) {
     if (s.view === "main")
       return { ...ready(s), view: "menu", owner: "talk", selected: 0, volumeUntil: 0 };
     if (s.view === "menu") {
-      const items = s.owner === "launcher" ? DEVICE_MENU : MENU;
+      const items = menuItemsFor(s);
       const picked = items[s.selected] || items[0];
       if (picked.id === "update")
         return { ...s, view: "ota", otaStatus: "checking", otaProgress: 0, otaInstalling: false };
