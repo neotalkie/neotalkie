@@ -3,6 +3,10 @@ package com.neotalkie.device;
 import android.app.Activity;
 import android.bluetooth.*;
 import android.bluetooth.le.*;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.graphics.*;
 import android.os.*;
@@ -31,7 +35,20 @@ public final class BleSetupActivity extends Activity {
   private final Object lock = new Object();
   private final ArrayDeque<byte[]> txQueue = new ArrayDeque<>();
   private ExecutorService worker;
-  private BleSyncHandler syncHandler;
+  private final BleSetupWindow window = new BleSetupWindow(this::begin, this::end);
+  private final BroadcastReceiver changes = new BroadcastReceiver() {
+    public void onReceive(Context context, Intent intent) {
+      String action = intent.getAction();
+      if (Intent.ACTION_SCREEN_OFF.equals(action)) {
+        window.update(true, false);
+      } else if (Intent.ACTION_SCREEN_ON.equals(action)) {
+        window.update(true, ScreenPower.interactive(context));
+      } else if (BluetoothAdapter.ACTION_STATE_CHANGED.equals(action)
+          && !closed && advertiser != null && adapter.getState() != BluetoothAdapter.STATE_ON) {
+        startupFailed(generation);
+      }
+    }
+  };
 
   private BluetoothAdapter adapter;
   private BluetoothLeAdvertiser advertiser;
@@ -71,20 +88,22 @@ public final class BleSetupActivity extends Activity {
     super.onCreate(state);
     getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
     setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
-    panel = new ModeStatusPanel(this, this::begin, this::finish);
+    panel = new ModeStatusPanel(this, window::restart, this::finish);
     volume = new VolumeStrip(this, panel);
     panel.setVolumeStrip(volume);
     RadioContent.set(this, panel);
     broadcastName = ManagementService.deviceName(this);
     lastSyncAt = getSharedPreferences(SYNC_PREFS, MODE_PRIVATE).getLong(KEY_LAST_SYNC_AT, 0L);
     render();
-    syncHandler = new BleSyncHandler(this, new BleSyncHandler.Host() {
+  }
+
+  private BleSyncHandler handlerFor(final int run) {
+    return new BleSyncHandler(this, new BleSyncHandler.Host() {
       public String broadcastName() { return broadcastName; }
-      public boolean isClosed() { return closed; }
+      public boolean isClosed() { synchronized (lock) { return closed || run != generation; } }
       public void startWifi(final WifiProvisionSession.Credentials creds) {
-        final int run;
         synchronized (lock) {
-          run = generation;
+          if (closed || run != generation) { creds.clear(); return; }
           wifiState = "connecting";
           wifiSsid = creds.ssid;
           wifiIp = "";
@@ -137,9 +156,8 @@ public final class BleSetupActivity extends Activity {
       }
       public void onConfigSynced() {
         final long now = System.currentTimeMillis();
-        final int run;
         synchronized (lock) {
-          run = generation;
+          if (closed || run != generation) return;
           lastSyncAt = now;
           syncedThisSession = true;
         }
@@ -149,7 +167,7 @@ public final class BleSetupActivity extends Activity {
         main.post(new Runnable() {
           public void run() {
             if (closed || run != generation) return;
-            if (!"connecting".equals(wifiState)) {
+            if (window.ready() && !"connecting".equals(wifiState)) {
               status = UiContract.T_BLE_READY;
               detail = UiContract.T_BLE_SCAN;
             }
@@ -176,11 +194,16 @@ public final class BleSetupActivity extends Activity {
     super.onResume();
     panel.startStatus();
     PttNavigation.resume(this);
-    begin();
+    IntentFilter filter = new IntentFilter(Intent.ACTION_SCREEN_OFF);
+    filter.addAction(Intent.ACTION_SCREEN_ON);
+    filter.addAction(BluetoothAdapter.ACTION_STATE_CHANGED);
+    registerReceiver(changes, filter);
+    window.update(true, ScreenPower.interactive(this));
   }
 
   protected void onPause() {
-    end();
+    unregisterReceiver(changes);
+    window.update(false, false);
     PttNavigation.pause(this);
     panel.stopStatus();
     volume.hide();
@@ -196,6 +219,7 @@ public final class BleSetupActivity extends Activity {
     main.post(new Runnable() {
       public void run() {
         if (closed || run != generation) return;
+        if (state.equals(UiContract.T_BLE_READY) && !window.ready()) return;
         status = state;
         detail = text;
         render();
@@ -211,10 +235,13 @@ public final class BleSetupActivity extends Activity {
   private void begin() {
     boolean inherited = adapter != null, priorEnabled = wasEnabled;
     String priorName = originalName;
-    end();
+    closeSession(false);
     ManagementService.setupWindow(true);
-    closed = false;
-    final int run = ++generation;
+    final int run;
+    synchronized (lock) {
+      closed = false;
+      run = ++generation;
+    }
     worker = Executors.newSingleThreadExecutor();
     status = UiContract.T_BLE_STARTING;
     detail = UiContract.T_BLE_SCAN;
@@ -230,7 +257,7 @@ public final class BleSetupActivity extends Activity {
     BluetoothManager manager = (BluetoothManager) getSystemService(BLUETOOTH_SERVICE);
     adapter = manager == null ? null : manager.getAdapter();
     if (adapter == null) {
-      show(run, UiContract.T_BLE_UNAVAILABLE, UiContract.T_BLE_UNAVAILABLE_HINT);
+      startupFailed(run);
       return;
     }
     int initial = adapter.getState();
@@ -249,9 +276,9 @@ public final class BleSetupActivity extends Activity {
               if (state == BluetoothAdapter.STATE_ON) { startGatt(run); return; }
               if (state == BluetoothAdapter.STATE_OFF) adapter.enable();
               if (++attempts < 80) main.postDelayed(this, 150);
-              else show(run, UiContract.T_BLE_UNAVAILABLE, UiContract.T_BLE_UNAVAILABLE_HINT);
+              else startupFailed(run);
             } catch (RuntimeException e) {
-              show(run, UiContract.T_BLE_UNAVAILABLE, UiContract.T_BLE_UNAVAILABLE_HINT);
+              startupFailed(run);
             }
           }
         };
@@ -262,16 +289,34 @@ public final class BleSetupActivity extends Activity {
     resetTimeout();
   }
 
+  private void startupFailed(int run) {
+    if (closed || generation != run) return;
+    if (!ScreenPower.interactive(this)) {
+      window.update(true, false);
+      return;
+    }
+    if (window.retry()) return;
+    end();
+    status = UiContract.T_BLE_UNAVAILABLE;
+    detail = UiContract.T_BLE_UNAVAILABLE_HINT;
+    render();
+  }
+
   private void startGatt(final int run) {
+    final BleSyncHandler syncHandler = handlerFor(run);
+    // Some stacks never report service registration or advertising after wake.
+    main.postDelayed(() -> {
+      if (!closed && generation == run && !window.ready()) startupFailed(run);
+    }, 5000);
     try {
       if (!adapter.isMultipleAdvertisementSupported()) {
-        show(run, UiContract.T_BLE_UNAVAILABLE, UiContract.T_BLE_UNAVAILABLE_HINT);
+        main.post(() -> startupFailed(run));
         return;
       }
       adapter.setName(broadcastName);
       advertiser = adapter.getBluetoothLeAdvertiser();
       if (advertiser == null) {
-        show(run, UiContract.T_BLE_UNAVAILABLE, UiContract.T_BLE_UNAVAILABLE_HINT);
+        main.post(() -> startupFailed(run));
         return;
       }
       final BluetoothManager manager = (BluetoothManager) getSystemService(BLUETOOTH_SERVICE);
@@ -296,7 +341,7 @@ public final class BleSetupActivity extends Activity {
               public void run() {
                 if (closed || generation != run) return;
                 if (result == BluetoothGatt.GATT_SUCCESS) advertise(run);
-                else show(run, UiContract.T_BLE_UNAVAILABLE, UiContract.T_BLE_UNAVAILABLE_HINT);
+                else startupFailed(run);
               }
             });
           }
@@ -320,7 +365,7 @@ public final class BleSetupActivity extends Activity {
                 int bond = device.getBondState();
                 scheduleRefresh = bond == BluetoothDevice.BOND_BONDED;
                 Log.i(TAG, "connected bond=" + bond);
-                main.post(new Runnable() { public void run() { resetTimeout(); } });
+                main.post(() -> { if (!closed && run == generation) resetTimeout(); });
               } else if (state == BluetoothProfile.STATE_DISCONNECTED && device.equals(peer)) {
                 peer = null;
                 txQueue.clear();
@@ -342,7 +387,7 @@ public final class BleSetupActivity extends Activity {
 
           public void onMtuChanged(BluetoothDevice device, int mtu) {
             synchronized (lock) {
-              if (device.equals(peer) && syncSession != null) {
+              if (!closed && generation == run && device.equals(peer) && syncSession != null) {
                 syncSession.setMtu(mtu);
                 Log.i(TAG, "mtu=" + mtu + " chunk=" + syncSession.chunkSize());
               }
@@ -383,14 +428,10 @@ public final class BleSetupActivity extends Activity {
               final BleSyncSession.IncomingMessage msg = completed;
               final BleSyncSession sessionRef = currentSession;
               final BluetoothDevice targetDevice = device;
-              main.post(new Runnable() { public void run() { resetTimeout(); } });
-              ExecutorService exec = worker;
-              if (exec != null && !exec.isShutdown()) {
-                exec.execute(new Runnable() {
-                  public void run() {
-                    processMessage(run, targetDevice, sessionRef, msg);
-                  }
-                });
+              synchronized (lock) {
+                if (closed || generation != run || sessionRef != syncSession) return;
+                main.post(() -> { if (!closed && run == generation) resetTimeout(); });
+                worker.execute(() -> processMessage(syncHandler, run, targetDevice, sessionRef, msg));
               }
             }
           }
@@ -405,7 +446,7 @@ public final class BleSetupActivity extends Activity {
           }
         });
         if (server == null) {
-          show(run, UiContract.T_BLE_UNAVAILABLE, UiContract.T_BLE_UNAVAILABLE_HINT);
+          main.post(() -> startupFailed(run));
           return;
         }
         BluetoothGattService service = new BluetoothGattService(UUID.fromString(BleSyncSession.SERVICE), BluetoothGattService.SERVICE_TYPE_PRIMARY);
@@ -423,12 +464,12 @@ public final class BleSetupActivity extends Activity {
         service.addCharacteristic(rx);
         service.addCharacteristic(txChar);
         if (!server.addService(service)) {
-          show(run, UiContract.T_BLE_UNAVAILABLE, UiContract.T_BLE_UNAVAILABLE_HINT);
+          main.post(() -> startupFailed(run));
         }
       }
     } catch (RuntimeException e) {
       Log.w(TAG, "BLE startup failed: " + e.getClass().getSimpleName());
-      show(run, UiContract.T_BLE_UNAVAILABLE, UiContract.T_BLE_UNAVAILABLE_HINT);
+      main.post(() -> startupFailed(run));
     }
   }
 
@@ -451,7 +492,7 @@ public final class BleSetupActivity extends Activity {
     }, delayMs);
   }
 
-  private void processMessage(final int run, final BluetoothDevice device, final BleSyncSession session, final BleSyncSession.IncomingMessage msg) {
+  private void processMessage(BleSyncHandler syncHandler, final int run, final BluetoothDevice device, final BleSyncSession session, final BleSyncSession.IncomingMessage msg) {
     try {
       List<byte[]> outFrames;
       if (msg.type == BleSyncSession.MSG_HELLO_REQ) {
@@ -514,14 +555,29 @@ public final class BleSetupActivity extends Activity {
   }
 
   private void advertise(final int run) {
+    final BluetoothLeAdvertiser owner = advertiser;
     advertising = new AdvertiseCallback() {
       public void onStartSuccess(AdvertiseSettings settings) {
-        Log.i(TAG, "advertising_ready name=" + broadcastName);
-        show(run, UiContract.T_BLE_READY, UiContract.T_BLE_SCAN);
+        main.post(() -> {
+          if (closed || generation != run) {
+            // The platform can complete registration after stopAdvertising returned.
+            try { owner.stopAdvertising(this); } catch (RuntimeException ignored) {}
+            return;
+          }
+          if (!ScreenPower.interactive(BleSetupActivity.this)
+              || adapter.getState() != BluetoothAdapter.STATE_ON) {
+            startupFailed(run);
+            return;
+          }
+          window.started();
+          Log.i(TAG, "advertising_ready");
+          if (status.equals(UiContract.T_BLE_STARTING))
+            show(run, UiContract.T_BLE_READY, UiContract.T_BLE_SCAN);
+        });
       }
       public void onStartFailure(int code) {
         Log.w(TAG, "advertising_failed code=" + code);
-        show(run, UiContract.T_BLE_UNAVAILABLE, UiContract.T_BLE_UNAVAILABLE_HINT);
+        main.post(() -> startupFailed(run));
       }
     };
     try {
@@ -536,11 +592,15 @@ public final class BleSetupActivity extends Activity {
               .build(),
           advertising);
     } catch (RuntimeException e) {
-      show(run, UiContract.T_BLE_UNAVAILABLE, UiContract.T_BLE_UNAVAILABLE_HINT);
+      main.post(() -> startupFailed(run));
     }
   }
 
   private void end() {
+    closeSession(true);
+  }
+
+  private void closeSession(boolean restoreAdapter) {
     synchronized (lock) {
       closed = true;
       generation++;
@@ -559,7 +619,7 @@ public final class BleSetupActivity extends Activity {
       peer = null;
       advertiser = null;
       advertising = null;
-      if (adapter != null) {
+      if (restoreAdapter && adapter != null) {
         try {
           if (originalName != null) adapter.setName(originalName);
           if (!wasEnabled) adapter.disable();
@@ -568,8 +628,10 @@ public final class BleSetupActivity extends Activity {
       adapter = null;
       originalName = null;
     }
-    ManagementService.setupWindow(false);
-    ScreenPower.busy(this, false);
+    if (restoreAdapter) {
+      ManagementService.setupWindow(false);
+      ScreenPower.busy(this, false);
+    }
   }
 
   public boolean dispatchKeyEvent(KeyEvent e) {
@@ -585,7 +647,7 @@ public final class BleSetupActivity extends Activity {
     if (action == LogicalAction.ENTER) {
       if (e.getAction() == KeyEvent.ACTION_UP && (closed || status.equals(UiContract.T_BLE_EXPIRED)
           || status.equals(UiContract.T_BLE_UNAVAILABLE) || status.equals(UiContract.T_BLE_FAILED))) {
-        begin();
+        window.restart();
       }
       return true;
     }
