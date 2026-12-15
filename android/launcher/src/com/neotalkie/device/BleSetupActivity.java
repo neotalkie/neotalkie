@@ -687,6 +687,11 @@ public final class BleSetupActivity extends Activity {
               ? (UiContract.T_BLE_LAST_SYNC + formatSyncTime(lastSyncAt))
               : UiContract.T_BLE_SEARCH_HINT;
       ok = true;
+    } else if (status.equals(UiContract.T_BLE_STARTING)) {
+      eyebrow = UiContract.T_BLE_SCAN;
+      primary = broadcastName;
+      meta = UiContract.T_BLE_STARTING;
+      ok = true;
     } else if (status.equals(UiContract.T_WIFI_SUCCESS)) {
       eyebrow = status;
       primary = ip != 0 ? Formatter.formatIpAddress(ip) : UiContract.T_WIFI_LOCAL;
