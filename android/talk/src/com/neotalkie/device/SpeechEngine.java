@@ -712,7 +712,7 @@ final class SpeechEngine {
   }
 
   private void ark(Turn t, String text, BlockingQueue<String> deltas) throws Exception {
-    ReplyTextStream reply = new ReplyTextStream(config.replySeconds * 4);
+    ReplyTextStream reply = new ReplyTextStream(config.replySeconds * 20);
     JSONArray input = new JSONArray();
     for (String[] pair : t.history) {
       input.put(new JSONObject().put("role", "user").put("content", pair[0]));
@@ -726,7 +726,7 @@ final class SpeechEngine {
             .put("input", input)
             .put("stream", true)
             .put("store", false)
-            .put("max_output_tokens", config.replySeconds * 6 + 48)
+            .put("max_output_tokens", config.replySeconds * 8 + 64)
             .put("thinking", new JSONObject().put("type", "disabled"));
     if (config.webSearch)
       req.put(
