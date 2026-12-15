@@ -2,6 +2,7 @@
 """Install APK and copy explicit private configuration via run-as, never command arguments."""
 import argparse
 import json
+import re
 import subprocess
 import time
 from pathlib import Path
@@ -15,11 +16,13 @@ parser.add_argument('--adb', default=default_adb())
 args = parser.parse_args()
 cfg = json.loads(args.config.read_text())
 mode = cfg.get('apiMode')
-if mode not in ('agent_plan', 'payg'):
-    raise SystemExit('Missing or invalid apiMode (expected agent_plan or payg)')
-required = ['apiKey', 'model']
+if mode != 'payg':
+    raise SystemExit('Missing or invalid apiMode (expected payg)')
+required = ['arkApiKey', 'speechApiKey', 'model']
 if any(not isinstance(cfg.get(k), str) or not cfg[k].strip() for k in required):
     raise SystemExit('Missing API key or model configuration')
+if not all(re.fullmatch(r'multi_[a-zA-Z0-9_]+_v3_uranus_bigtts', ch.get('speaker') or '') for ch in cfg.get('channels', [cfg])):
+    raise SystemExit('Select a Seed TTS 3.0 voice for each channel')
 payload = json.dumps(cfg, ensure_ascii=False).encode()
 adb = [args.adb, '-s', args.serial]
 subprocess.run([*adb, 'install', '-r', str(ROOT / 'android/talk/build/neotalkie-talk.apk')], check=True)

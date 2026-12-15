@@ -42,6 +42,15 @@ final class VoiceSocket extends WebSocketListener implements java.io.Closeable {
   }
 
   public void onMessage(WebSocket ws, ByteString bytes) {
+    if (playback) {
+      failure = new IOException("TTS 消息格式错误");
+      ws.cancel();
+      return;
+    }
+    receive(ws, bytes);
+  }
+
+  private void receive(WebSocket ws, ByteString bytes) {
     if (closed) return;
     long now = SystemClock.elapsedRealtime();
     // TTS can generate a long answer faster than the speaker consumes it. Let the
@@ -78,6 +87,10 @@ final class VoiceSocket extends WebSocketListener implements java.io.Closeable {
   }
 
   public void onMessage(WebSocket ws, String text) {
+    if (playback) {
+      receive(ws, ByteString.encodeUtf8(text));
+      return;
+    }
     failure = new IOException("收到非预期语音协议");
     ws.cancel();
   }
@@ -94,6 +107,12 @@ final class VoiceSocket extends WebSocketListener implements java.io.Closeable {
   public void onClosing(WebSocket ws, int code, String reason) {
     closed = true;
     ws.close(code, null);
+  }
+
+  void sendText(String message) throws Exception {
+    if (!opened.await(12, TimeUnit.SECONDS)) throw new IOException("语音连接超时");
+    check();
+    if (socket.queueSize() > 256000 || !socket.send(message)) throw new IOException("语音上传受阻");
   }
 
   public void send(byte[] bytes) throws Exception {

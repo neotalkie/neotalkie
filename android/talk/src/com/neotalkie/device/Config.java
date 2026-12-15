@@ -29,17 +29,13 @@ final class Config {
     replySeconds = channel.getInt("replySeconds");
     contextMs=channel.getInt("contextMin")*60000L;
     apiMode = ApiMode.requireValid(o.getString("apiMode"));
-    if (ApiMode.isAgentPlan(apiMode)) {
-      String planKey = CompanionConfig.resolveAgentPlanKey(o);
-      llmApiKey = planKey;
-      speechApiKey = planKey;
-    } else {
-      llmApiKey = CompanionConfig.resolveArkKey(o);
-      speechApiKey = CompanionConfig.resolveSpeechKey(o);
-    }
+    // Agent Plan disabled: llmApiKey = speechApiKey = CompanionConfig.resolveAgentPlanKey(o);
+    llmApiKey = CompanionConfig.resolveArkKey(o);
+    speechApiKey = CompanionConfig.resolveSpeechKey(o);
     model = o.optString("model", "");
     if (model.trim().isEmpty()) throw new IOException("Missing model or endpoint ID");
     speaker = channel.getString("speaker");
+    if (!SeedTts3.validVoice(speaker)) throw new IOException("请选择豆包 3.0 音色");
     webSearch = o.optBoolean("webSearch", true);
     prompt =
         systemPrompt(c).replace("{replySeconds}", Integer.toString(replySeconds))

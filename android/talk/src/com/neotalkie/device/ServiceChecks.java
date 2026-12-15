@@ -8,7 +8,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import okhttp3.*;
 import okio.ByteString;
-import org.json.JSONObject;
 
 /** Only invoked by an explicit status-page button; no microphone, generation or playback. */
 final class ServiceChecks implements java.io.Closeable {
@@ -37,7 +36,8 @@ final class ServiceChecks implements java.io.Closeable {
     if (cancelled) throw new InterruptedException();
     long start = SystemClock.elapsedRealtime();
     if (config == null)
-      return new ServiceCheckResult(NAMES[service], false, UiContract.T_TEXT_032, UiContract.T_TEXT_123, 0);
+      return new ServiceCheckResult(
+          NAMES[service], false, UiContract.T_TEXT_032, UiContract.T_TEXT_123, 0);
     ServiceCheckResult result = service == 1 ? models(start) : speech(service, start);
     if (cancelled) throw new InterruptedException();
     return result;
@@ -46,28 +46,13 @@ final class ServiceChecks implements java.io.Closeable {
   private ServiceCheckResult models(long start) {
     try {
       Request request;
-      if (ApiMode.isAgentPlan(config.apiMode)) {
-        JSONObject payload =
-            new JSONObject()
-                .put("model", config.model)
-                .put("input", "1")
-                .put("max_output_tokens", 1);
-        request =
-            new Request.Builder()
-                .url(ApiMode.arkResponsesUrl(config.apiMode))
-                .header("Authorization", "Bearer " + config.llmApiKey)
-                .post(
-                    RequestBody.create(
-                        MediaType.parse("application/json; charset=utf-8"), payload.toString()))
-                .build();
-      } else {
-        request =
-            new Request.Builder()
-                .url(ApiMode.arkModelsUrl(config.apiMode))
-                .header("Authorization", "Bearer " + config.llmApiKey)
-                .get()
-                .build();
-      }
+      // Agent Plan previously checked the Responses endpoint with a one-token prompt.
+      request =
+          new Request.Builder()
+              .url(ApiMode.arkModelsUrl(config.apiMode))
+              .header("Authorization", "Bearer " + config.llmApiKey)
+              .get()
+              .build();
       call = client.newCall(request);
       if (cancelled) call.cancel();
       try (Response response = call.execute()) {
@@ -107,22 +92,19 @@ final class ServiceChecks implements java.io.Closeable {
     final CountDownLatch done = new CountDownLatch(1);
     final AtomicReference<ServiceCheckResult> outcome = new AtomicReference<>();
     waiting = done;
-    Request.Builder request =
-        new Request.Builder()
-            .url(
-                tts
-                    ? ApiMode.ttsUrl(config.apiMode)
-                    : ApiMode.asrUrl(config.apiMode))
-            .header("X-Api-Key", config.speechApiKey)
-            .header("X-Api-Resource-Id", tts ? "seed-tts-2.0" : "volc.seedasr.sauc.duration");
-    if (tts) request.header("X-Api-Connect-Id", UUID.randomUUID().toString());
-    else
-      request
-          .header("X-Api-Request-Id", UUID.randomUUID().toString())
-          .header("X-Api-Sequence", "-1");
+    Request request =
+        tts
+            ? SeedTts3.request(config.speaker, config.speechApiKey)
+            : new Request.Builder()
+                .url(ApiMode.asrUrl(config.apiMode))
+                .header("X-Api-Key", config.speechApiKey)
+                .header("X-Api-Resource-Id", "volc.seedasr.sauc.duration")
+                .header("X-Api-Request-Id", UUID.randomUUID().toString())
+                .header("X-Api-Sequence", "-1")
+                .build();
     socket =
         client.newWebSocket(
-            request.build(),
+            request,
             new WebSocketListener() {
               void finish(ServiceCheckResult value) {
                 if (outcome.compareAndSet(null, value)) done.countDown();
@@ -134,73 +116,90 @@ final class ServiceChecks implements java.io.Closeable {
                   return;
                 }
                 try {
-                  byte[] initFrame =
+                  boolean sent =
                       tts
-                          ? Protocol.tts(1, "", "{}")
-                          : Protocol.asr(
-                              "{\"audio\":{\"format\":\"pcm\",\"codec\":\"raw\",\"rate\":16000,\"bits\":16,\"channel\":1},\"request\":{\"model_name\":\"bigmodel\"}}"
-                                  .getBytes(Protocol.UTF8),
-                              false,
-                              false);
-                  if (!ws.send(ByteString.of(initFrame)))
+                          ? ws.send(SeedTts3.init())
+                          : ws.send(
+                              ByteString.of(
+                                  Protocol.asr(
+                                      "{\"audio\":{\"format\":\"pcm\",\"codec\":\"raw\",\"rate\":16000,\"bits\":16,\"channel\":1},\"request\":{\"model_name\":\"bigmodel\"}}"
+                                          .getBytes(Protocol.UTF8),
+                                      false,
+                                      false)));
+                  if (!sent)
                     finish(
-                        result(service, false, UiContract.T_TEXT_138, UiContract.T_TEXT_132, "", start));
-                } catch (IOException e) {
+                        result(
+                            service,
+                            false,
+                            UiContract.T_TEXT_138,
+                            UiContract.T_TEXT_132,
+                            "",
+                            start));
+                } catch (Exception e) {
                   finish(
-                      result(service, false, UiContract.T_TEXT_141, UiContract.T_TEXT_132, "", start));
+                      result(
+                          service, false, UiContract.T_TEXT_141, UiContract.T_TEXT_132, "", start));
                 }
               }
 
               public void onMessage(WebSocket ws, ByteString bytes) {
                 try {
-                  if (bytes.size() > 65536) throw new IOException();
-                  Protocol.Frame frame = Protocol.decode(bytes.toByteArray(), !tts);
-                  if (!tts) {
-                    if (frame.error != 0) {
-                      String apiCode =
-                          ServiceCheckResult.extractErrorCode(new String(frame.body, Protocol.UTF8));
-                      finish(
-                          result(
-                              service,
-                              false,
-                              ServiceCheckResult.speechFrameMessage(frame.error, apiCode),
-                              ServiceCheckResult.speechFrameDetail(frame.error, apiCode),
-                              Integer.toString(frame.error),
-                              start));
-                    } else {
-                      finish(
-                          result(service, true, UiContract.T_TEXT_139, UiContract.T_TEXT_064, "", start));
-                    }
-                    return;
-                  }
-                  if (frame.error != 0 || frame.event == 51) {
-                    int codeNum = frame.error != 0 ? frame.error : frame.event;
+                  if (tts || bytes.size() > 65536) throw new IOException();
+                  Protocol.Frame frame = Protocol.decode(bytes.toByteArray());
+                  if (frame.error != 0) {
                     String apiCode =
                         ServiceCheckResult.extractErrorCode(new String(frame.body, Protocol.UTF8));
                     finish(
                         result(
                             service,
                             false,
-                            ServiceCheckResult.speechFrameMessage(codeNum, apiCode),
-                            ServiceCheckResult.speechFrameDetail(codeNum, apiCode),
-                            Integer.toString(codeNum),
+                            ServiceCheckResult.speechFrameMessage(frame.error, apiCode),
+                            ServiceCheckResult.speechFrameDetail(frame.error, apiCode),
+                            Integer.toString(frame.error),
                             start));
-                  } else if (frame.event == 50)
-                    finish(result(service, true, UiContract.T_TEXT_139, UiContract.T_TEXT_063, "", start));
-                  else finish(result(service, false, UiContract.T_TEXT_020, UiContract.T_TEXT_132, "", start));
+                  } else {
+                    finish(
+                        result(
+                            service,
+                            true,
+                            UiContract.T_TEXT_139,
+                            UiContract.T_TEXT_064,
+                            "",
+                            start));
+                  }
                 } catch (IOException e) {
-                  finish(result(service, false, UiContract.T_TEXT_020, UiContract.T_TEXT_132, "", start));
+                  finish(
+                      result(
+                          service, false, UiContract.T_TEXT_020, UiContract.T_TEXT_132, "", start));
                 }
               }
 
               public void onMessage(WebSocket ws, String text) {
+                if (tts && text.length() <= 65536) {
+                  try {
+                    SeedTts3.ready(text);
+                    finish(
+                        result(
+                            service,
+                            true,
+                            UiContract.T_TEXT_139,
+                            UiContract.T_TEXT_063,
+                            "",
+                            start));
+                    return;
+                  } catch (IOException ignored) {
+                    // Report a sanitized error code only.
+                  }
+                }
                 String apiCode = ServiceCheckResult.extractErrorCode(text);
                 finish(
                     result(
                         service,
                         false,
                         UiContract.T_TEXT_020,
-                        apiCode.isEmpty() ? UiContract.T_TEXT_125 : ServiceCheckResult.shortenCode(apiCode),
+                        apiCode.isEmpty()
+                            ? UiContract.T_TEXT_125
+                            : ServiceCheckResult.shortenCode(apiCode),
                         "",
                         start));
               }

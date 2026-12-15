@@ -49,6 +49,6 @@
 - [离线手台模拟器](docs/radio-simulator.md) / [命名场景目录](docs/radio-simulator-states.md)
 - [项目 Backlog](docs/backlog.md)
 
-接入模式 `apiMode` 必填，支持 `agent_plan`（默认）与 `payg`。密钥已按模式拆分为 `agentPlanApiKey`（`agent_plan` 模式）以及 `arkApiKey` + `speechApiKey`（`payg` 按量模式，兼容旧单字段 `apiKey` 输入），同模式留空沿用手台已存密钥。普通读取返回 `hasApiKey`、`hasAgentPlanApiKey`、`hasArkApiKey`、`hasSpeechApiKey`，BLE 加密同步时通过 `includeKey=true` 回传已存密钥供管理端回显。
+接入模式 `apiMode` 必填且仅支持 `payg`。方舟问答使用 `arkApiKey`，豆包语音识别与 3.0 合成使用 `speechApiKey`，留空沿用已保存的对应按量密钥。普通读取仅返回密钥状态，加密 BLE 同步使用 `includeKey=true` 临时回显，手机草稿不保存密钥。Agent Plan 暂停使用，不复用旧套餐或单字段密钥。每个频道的 `speaker` 由用户选择豆包 3.0 预置音色，未选或旧版音色留空待选，不根据频道名、提示词或语种代选。
 
 小程序首次配置和新建频道时预填可编辑的提示词示例。保存后可清空。频道指令可覆盖默认角色、语言和表达方式，手台按频道时长组合内置提示、频道指令和输出格式。

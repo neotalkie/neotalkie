@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Run host-only protocol tests. Deliberately has no ADB or network operations."""
 from pathlib import Path
-from build import APP, JAVA, OUT, ROOT, run
+import os
+from build import APP, JAVA, OUT, ROOT, run, LIBS, TOOLS
 
 dest = OUT / 'test-classes'
 dest.mkdir(parents=True, exist_ok=True)
-names = ['RotaryVolume', 'LogicalAction', 'DeviceProfile', 'DeviceKeyMapper', 'VolumeStripLayout', 'ApiMode', 'ReplyTextStream', 'PttHandoff', 'PttLease', 'UiContract', 'Protocol', 'Sse', 'ConversationMemory', 'ServiceCheckResult', 'RecordingFeedback', 'TurnText', 'TurnPhase', 'PlaybackVolume']
+names = ['RotaryVolume', 'LogicalAction', 'DeviceProfile', 'DeviceKeyMapper', 'VolumeStripLayout', 'ApiMode', 'SeedTts3', 'ReplyTextStream', 'PttHandoff', 'PttLease', 'UiContract', 'Protocol', 'Sse', 'ConversationMemory', 'ServiceCheckResult', 'RecordingFeedback', 'TurnText', 'TurnPhase', 'PlaybackVolume']
 sources = []
 for name in names:
     candidates = list((ROOT / 'android/common/src').rglob(name + '.java')) + list((APP / 'src').rglob(name + '.java'))
@@ -21,7 +22,9 @@ sources += list((ROOT / 'android/audio-link/tests').rglob('*.java'))
 for name in ['LanAuth', 'WebSocketCodec', 'LanUplinkBuffer']:
     sources.append(ROOT / 'android/lan-link/src/com/neotalkie/lanlink' / (name + '.java'))
 sources += list((ROOT / 'android/lan-link/tests').rglob('*.java'))
-run(JAVA / 'bin/javac', '-encoding', 'UTF-8', '-d', dest, *sources)
+classpath = os.pathsep.join(map(str, [dest, *LIBS, TOOLS / 'libs/json-20240303.jar']))
+run(JAVA / 'bin/javac', '-encoding', 'UTF-8', '-cp', classpath, '-d', dest, *sources)
+run(JAVA / 'bin/java', '-cp', classpath, 'com.neotalkie.device.SeedTts3Test')
 run(JAVA / 'bin/java', '-cp', dest, 'com.neotalkie.device.RotaryVolumeTest')
 run(JAVA / 'bin/java', '-cp', dest, 'com.neotalkie.device.DeviceKeyMapperTest')
 run(JAVA / 'bin/java', '-cp', dest, 'com.neotalkie.device.VolumeStripLayoutTest')
