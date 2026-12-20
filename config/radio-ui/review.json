@@ -1,6 +1,6 @@
 {
   "schema": "neotalkie-radio-ui-review/v1",
-  "reason": "状态卡片与桌面字号归拢：17→16、11/13→12，BLE 提示改为「喂喂」，LAN 状态页对齐固件布局（IP 独占一行）",
+  "reason": "渲染器改为逐字取整像素定位，消除 Canvas 子像素导致的横向发虚",
   "hashes": {
     "android/audio-link/AndroidManifest.xml": "4154b970005c1f0ab1ffa38acabf439017508ec524f006ff65265bab9a0ea4fb",
     "android/audio-link/mx-b5-api/android/bluetooth/BluetoothHeadsetClient.java": "7e8a9ce53c9d7eb3ecf06ceb9d61bda267f16fbcab3a2c986bbdae779a4e69fe",
@@ -103,9 +103,9 @@
     "tools/simulator/index.html": "2442022417d0a44bbdd0979957cf94359d3877e0dc662517894103a4c7b400ad",
     "tools/simulator/model.js": "795a41f3639e836e557668c394e3fa656ee19514b1e154e79c07577fd04ee76a",
     "tools/simulator/pages.js": "381fd770fd7e467c9d064b27d56a75dc4114c9746352957e542fee38c74a29d2",
-    "tools/simulator/render.js": "3c4d89dee7511896d4b498f933f8a7edb803cf294724f6a5f334190491976033",
+    "tools/simulator/render.js": "4e1fe7ee46cbfe37428f6128ab5399a28900c559aebb06bba22315f76ffce914",
     "tools/simulator/server.mjs": "afc6482da9fbfab64247a89e620102bcf1113e6ce932f6462884285b41162cf1",
-    "tools/simulator/studio-release.json": "b18457d9ae4363668f46d0aa7a398fd3aa4d0c61f817ddcccd07abd127083dda",
+    "tools/simulator/studio-release.json": "9b68038c3f68656607af7280435b477d2d447cd6b46f837211b6b6082d589d6b",
     "tools/simulator/studio/catalog.js": "a1f5748d5304d7ee5c80e5c2d20c264b4466bb22dab38f806e8e71fb7f5db295",
     "tools/simulator/studio/index.html": "85ab407b4d0661ef370073e211e471eaace8261669186457ebd20e8cff8a5c0a",
     "tools/simulator/studio/studio.css": "b7b4eff0f5831edfe56be5b4fffbbedd96d9bb13dae2b4a4683e664a1e37d43b",

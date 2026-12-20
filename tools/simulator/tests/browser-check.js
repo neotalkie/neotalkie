@@ -29,8 +29,9 @@ async () => {
   check('talking restores the normal footer without a progress panel',JSON.stringify(footerPixels('listening'))===JSON.stringify(footerPixels('idle')));
   const stageContext=meter.getContext('2d'), oldFillText=stageContext.fillText;
   const captions=[];
-  stageContext.fillText=function(text,x,y,...args){if(y===102&&x===6)captions.push(text);return oldFillText.call(this,text,x,y,...args);};
-  for(const phase of ['recognizing','thinking','searching','synthesizing'])renderScreen(meter,createState({phase}),0);
+  let caption='';
+  stageContext.fillText=function(text,x,y,...args){if(y===102&&x<70)caption+=text;return oldFillText.call(this,text,x,y,...args);};
+  for(const phase of ['recognizing','thinking','searching','synthesizing']){caption='';renderScreen(meter,createState({phase}),0);captions.push(caption);}
   stageContext.fillText=oldFillText;
   check('all waiting phases use only the thinking caption',captions.length===4&&captions.every(s=>s==='思考中'));
   const oldProgress=elapsed=>{renderScreen(meter,createState({phase:'listening',level:50,elapsed}),0);return Array.from(meter.getContext('2d').getImageData(28,79,126,3).data);};
