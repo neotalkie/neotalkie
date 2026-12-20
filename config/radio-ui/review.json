@@ -1,6 +1,6 @@
 {
   "schema": "neotalkie-radio-ui-review/v1",
-  "reason": "手台文字改用与真机一致的 FreeType 渲染图集（思源黑体 + Roboto）",
+  "reason": "enable Android developer options menu on developer firmware",
   "hashes": {
     "android/audio-link/AndroidManifest.xml": "4154b970005c1f0ab1ffa38acabf439017508ec524f006ff65265bab9a0ea4fb",
     "android/audio-link/mx-b5-api/android/bluetooth/BluetoothHeadsetClient.java": "7e8a9ce53c9d7eb3ecf06ceb9d61bda267f16fbcab3a2c986bbdae779a4e69fe",
@@ -57,7 +57,7 @@
     "android/launcher/src/com/neotalkie/device/BluetoothControlService.java": "2d6f428caea144faaa5aaee7cd7259424ede8de2e72aec10d34729263c2cde86",
     "android/launcher/src/com/neotalkie/device/BluetoothHardware.java": "234f6dd690507c7e5834545590819720ce27e099af597e322833d977bf2b54dd",
     "android/launcher/src/com/neotalkie/device/BluetoothTransaction.java": "4b4abfa90cf9d3a998b5679b57961201864906ccc75019b7e92607521806bca9",
-    "android/launcher/src/com/neotalkie/device/HomeActivity.java": "89500ba79ded6285644e3a1330066e67f4986ba840a1840979fc9bd5fb2b4219",
+    "android/launcher/src/com/neotalkie/device/HomeActivity.java": "ab8b4c140803654d85274f8b3ff7e074d8f177eb838374176529d03f2e3cd414",
     "android/launcher/src/com/neotalkie/device/LanHandshake.java": "e487a83ba7992811f60aa0166bd288900608fee4830ed96ecea3402f6ac305ea",
     "android/launcher/src/com/neotalkie/device/ManagedApp.java": "ebe4b74ecbeab563aa986d8bb0966799987ff602c84fcc838c716c0c4cb553f8",
     "android/launcher/src/com/neotalkie/device/ManagementEndpoint.java": "72b74583b72f94b06b085a7645878ec155f20f8a64ae673730db3b894d111e42",

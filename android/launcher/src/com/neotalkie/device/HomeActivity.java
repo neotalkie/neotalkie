@@ -54,15 +54,22 @@ public final class HomeActivity extends Activity {
   private void configureDeveloperPowerDefaults() {
     if (!new File("/system/etc/neotalkie-developer.conf").isFile()) return;
     SharedPreferences defaults = getSharedPreferences("firmware_defaults", MODE_PRIVATE);
-    if (defaults.getBoolean("stay_on_while_plugged_in", false)) return;
+    int plugged = BatteryManager.BATTERY_PLUGGED_AC | BatteryManager.BATTERY_PLUGGED_USB;
+    applyGlobalIntDefault(
+        defaults, "stay_on_while_plugged_in", Settings.Global.STAY_ON_WHILE_PLUGGED_IN, plugged);
+    applyGlobalIntDefault(
+        defaults, "development_settings_enabled", Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 1);
+  }
+
+  private void applyGlobalIntDefault(
+      SharedPreferences defaults, String prefKey, String settingKey, int value) {
+    if (defaults.getBoolean(prefKey, false)) return;
     try {
-      int plugged = BatteryManager.BATTERY_PLUGGED_AC | BatteryManager.BATTERY_PLUGGED_USB;
-      if (Settings.Global.putInt(
-          getContentResolver(), Settings.Global.STAY_ON_WHILE_PLUGGED_IN, plugged)) {
-        defaults.edit().putBoolean("stay_on_while_plugged_in", true).apply();
+      if (Settings.Global.putInt(getContentResolver(), settingKey, value)) {
+        defaults.edit().putBoolean(prefKey, true).apply();
       }
     } catch (SecurityException e) {
-      android.util.Log.w("NeoTalkiePower", "Developer power default requires WRITE_SECURE_SETTINGS");
+      android.util.Log.w("NeoTalkiePower", prefKey + " default requires WRITE_SECURE_SETTINGS");
     }
   }
 
