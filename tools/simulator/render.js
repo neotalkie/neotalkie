@@ -40,11 +40,19 @@ function rect(c, x, y, w, h, color) {
 function text(c, s, x, y, size = 14, color = COLORS.ink, width = Infinity) {
   font(c, size);
   c.fillStyle = color;
-  c.fillText(
-    width === Infinity ? s : ellipsis(s, (t) => c.measureText(t).width, width),
-    x,
-    y,
-  );
+  const out = width === Infinity ? s : ellipsis(s, (t) => c.measureText(t).width, width);
+  // Android draws without sub-pixel text positioning: every glyph starts on a whole pixel.
+  // Canvas places glyphs at fractional x, which blurs strokes horizontally, so snap each glyph.
+  const align = c.textAlign;
+  const total = c.measureText(out).width;
+  const start = align === "center" ? x - total / 2 : align === "right" ? x - total : x;
+  c.textAlign = "left";
+  let prefix = "";
+  for (const ch of out) {
+    c.fillText(ch, Math.round(start + c.measureText(prefix).width), y);
+    prefix += ch;
+  }
+  c.textAlign = align;
 }
 function round(c, x, y, w, h, r, color, stroke = 0) {
   c.beginPath();
