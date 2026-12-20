@@ -89,7 +89,7 @@
   },
   "home": {
     "input": "2f000062c5f1f3dc5bb3e048e0610bf61b04bbbed21d63c950450191efe50108",
-    "revision": "824da88d794ad00172f8616a8dd3fc33b272ad2f8fb26e7ed5e098b5c0d834c0"
+    "revision": "df8240f0ddd5199bfec9fb7b858c0d5d653aba6bd335aa04f6b4103294fa5d5b"
   },
   "sleep": {
     "input": "5b8fb524ce12de4ecba0064cce33a0ee2ab18d66e80cdc4ed44fe5ad5ee15394",
@@ -465,15 +465,15 @@
   },
   "home-1": {
     "input": "13661260f6f8272382eb793895e4941a250a7b29041c0470649f7c494d22262e",
-    "revision": "aeedfcf26b0d5beb7f15e988dab46106061455b7c2bd77f7ac62d2dbe837be3d"
+    "revision": "b92df6bab6915c6797bff7fed86dc7ac790f04a5ae8bfe8f58cabb3046f580e3"
   },
   "home-2": {
     "input": "e33cb826b0150a6293f3febb63e7cb062937ea59844d4e2942cb69d503cd2416",
-    "revision": "ed9519392a13b7a85f64730316376cfc4a2dc6ede8b1efc036c5deb186c11a2a"
+    "revision": "8dc26658cf84232d60632249526c82ccbfce9ebf320cf1593b6158d49f5896fd"
   },
   "home-extra": {
     "input": "2e21d2960eddabb9ce9017530e957af857a0bb5dbd567dd01d1a9c9be0fc2ef9",
-    "revision": "3b848354cec4db5ef2b166a77cc6bc8c5232b32529ac80af05408f63e3dc2266"
+    "revision": "c7df7e74599332203abec86c187bcc57ece6b302bc18768a286f45f570a09af2"
   },
   "diagnostics-running": {
     "input": "9a491c0f2658f3c2f4974f2272c299913a5233cfa9b96898e15150602dde63d3",
@@ -545,179 +545,179 @@
   },
   "ota-checking": {
     "input": "b25770278e8b5cd4e2db51a1e23dd8ec82d6dd783e2eaa45c6513bfcd2393125",
-    "revision": "d450fec288c70c5a1673654cfb3335a702140806a331ce2ca436090a2f58eef5"
+    "revision": "51569144500408f99eccea2a05325c9b7fe3854e671b739328c79b1d4b9332ae"
   },
   "ota-up-to-date": {
     "input": "e277ff4b17a1e1b13cb61a50e0dbbf8b61a8dbeb2706dc2fecaa3729bce0e1b2",
-    "revision": "dba4f17583ba38376a579fcbec6db4738d6937f01c363409a785a086a4a30424"
+    "revision": "eda16fa1978640e933d5fb50ed0c157671c9b40615bfdd8ab930e486d5c37021"
   },
   "ota-available": {
     "input": "2952e9e15574756e0fff041e957b37b898be77b666a7a249f4ac13137d1f2cfc",
-    "revision": "9f62152a4e79b6804dc7104737a99816e97a82da6d0f0d2503fe002e716571a1"
+    "revision": "9bfc0837088768819ca4af6b692e066ea7e9e0a922be12f80835253b9085e2a3"
   },
   "ota-downloading": {
     "input": "0a150ee4b88156cd18326f5309fd24131ba89697199bc8b8e57f5c9aca523766",
-    "revision": "702e1ec468dd94d74a8a098fc73a07698695768db4e6a37188f82d5597a834ce"
+    "revision": "942e6b6d646488dae535543b42c9f5f2ca58311c322c2c0cf8816583971baec3"
   },
   "ota-installing": {
     "input": "ac64c29dcaacf2e87c481a11cddff2216ed0c3a70f4f435a794538b3f859d5d1",
-    "revision": "8a96739d042e8b5bb7b726b529c2dfcfceeeb5dd49658ebd5551b47d7756c5e6"
+    "revision": "161d9d5756dafbb42e49f79394b0ca357f762b59e12a291ef0077a16d9885d45"
   },
   "ota-completed": {
     "input": "cb6420f30f6415ff814e85ad63551e5ea33211561a6a9625e9c5820620eea452",
-    "revision": "ae552ad45228dbb7b6f06adda26255d58219db48290f64de2c2643cfc32851d7"
+    "revision": "af2c140c18a4088086a57ea0e52b996ce97f8f3be8f7c598e499fd48f96e98fe"
   },
   "ota-error": {
     "input": "77ca95ac8d6beaeacf0dc0c56d633bf24d989b8da2a83917e85a46b1438f8c8f",
-    "revision": "0874e9e71f028f0c15c2e58c90ad95a6461481d00169f4c25a9765eea5438e2b"
+    "revision": "795c5f60b803b17d79638e04e316e6d23b82cc41716a89cebdcb794c8ab8bb38"
   },
   "home-ble": {
     "input": "2f000062c5f1f3dc5bb3e048e0610bf61b04bbbed21d63c950450191efe50108",
-    "revision": "824da88d794ad00172f8616a8dd3fc33b272ad2f8fb26e7ed5e098b5c0d834c0"
+    "revision": "df8240f0ddd5199bfec9fb7b858c0d5d653aba6bd335aa04f6b4103294fa5d5b"
   },
   "ble-starting": {
     "input": "ad551321eff0d73c48ce72cc671dfc9d79a2281a94b89e633f700fa10f1810ed",
-    "revision": "8faac09aa579e8dea294ba0cdb3f4c9ec2a028d8ef182adeea9630267eda609f"
+    "revision": "efb57a9555d6ba5e8eb990d2a114a31ec748dc679b26d03892a4bfdbce90819d"
   },
   "ble-ready": {
     "input": "e7aae8982acf6dea83bb2348beda5e978f632a056e4f6a3abc37e9647aa25617",
-    "revision": "f940d98116c1a5826e4241410df4fd5fe696e858291bb74139cbe23babfeb32d"
+    "revision": "f4573b32c2f2c8f26baf6345b4df83b87a2188b3ee05c533947dbb31203083e6"
   },
   "ble-connected": {
     "input": "c10cca91b407e8692af6700e6969e340fea3277811e48c74418988d1eea863ac",
-    "revision": "eb6c6beabc8cbb2cd98d2633435a3c0872b8bd2ed439452ff0637eedb7105c64"
+    "revision": "d9df518383363afdf3272816e3ac5c7fa2dffcf19bc332759df9944081ca20a3"
   },
   "ble-passed": {
     "input": "29fd0b8f85eb0f069d01a52059fb2338a78025b746d48331ec03a8c1eb1ed0b3",
-    "revision": "3a35dfef529aee96cd3569377c6d387c413a07866013e9d21b81628c7d754a64"
+    "revision": "e70d6696600197db3c1cff15ebeb77b0e546a56451051779bcae1fe81de7b604"
   },
   "ble-failed": {
     "input": "6ea57e77f057f446c910d1562ea2e1eb15ccf628f44093ce87382e497e254043",
-    "revision": "1ab8586f0f3fe0f21dfe6a569b6ab9053a92749005b131ddd5564c662397b612"
+    "revision": "3a3459fa5d926ee25c437cd744b401dac6c535174a5a8badf84764a753dde8e1"
   },
   "ble-unavailable": {
     "input": "90928976d9f140d51ed7197c27ef038d49305970053f2dca79854810120841ff",
-    "revision": "5ec2ea1c0345983b6d68d9277e2f93b5201a20d0935993d3549f64f137279594"
+    "revision": "e57d123f8a75189cc84a22248a8c86ace9bd40df3a7ccf6b86c9660cf4779a5a"
   },
   "ble-expired": {
     "input": "864ef9f96b70c67caafb6b5f82bde46ab3ba9dd51df2b157b091c8bb1655fb31",
-    "revision": "e30d5d16395baf22ca843365f0ba92c19115c172d7446a114ebf5bd1b8b7f1a1"
+    "revision": "324d240350be65c191909b73bb3beab329f792874b150f9ce41326534b1b3354"
   },
   "manager-enabled": {
     "input": "db39aa648e69574a14f8dde3474a56106dc401ea60769ac406e0608432f00986",
-    "revision": "3f8601848cb950927075a1e96573ff8a5d085df335f07a93ff738351721173f4"
+    "revision": "7c7cb4d1560c5b28ab5b7f9d4455fe57a02cc1c40a80b4be89cc8aaa46cf8a15"
   },
   "manager-enable": {
     "input": "aa9e8911451ae92e987352059f17e75cc0ab1efe2910e8151e5921e0c8f2b0fa",
-    "revision": "a28c1605e42187615fe90b0846ee5bf92a016928ff75d58247810e6afd2ebf85"
+    "revision": "e66d77311331a3ed7711a4619cf3bfa0973bb589d50b88faa8a07831f591eca8"
   },
   "manager-disable": {
     "input": "c7fcaad829313eb9a6ad417cdd8c99762c8ace020ec7cfde63838b37a1601e65",
-    "revision": "819bddd469af453dfded169254523b996fbdf008a601212f617ef42cf9c5f174"
+    "revision": "a48c3007962bd12b10f6ff37b96d3761d0b039f2821e2a6b5b6300112b146023"
   },
   "manager-revoke": {
     "input": "ffe63037adc52ee7f58e7f6569e93c9a63449c974c4383b1f67e9567294f5dc7",
-    "revision": "081b42fb8060956cf685863d6e4ee8917a68076988084190c93db50176bb235f"
+    "revision": "6e51092e1ddca906d9ea36b62ff9e11dc3e8551c8026d80f36aecde717dd71cf"
   },
   "wifi-pair": {
     "input": "44bb469c570d79da6056e0d315e9ffc8fd01ab40b199bcaa2c75bd95b0639548",
-    "revision": "fe792482b7d122ea8ba42bd74af3709755b2fe36255bc0aeb088ec433d634905"
+    "revision": "bdd8fdeb48b8eee42444e8b981acf7093e020d2d70bc5e2c9628fb52b84f8120"
   },
   "wifi-approved": {
     "input": "d363a5c43b1079d84f7387e499903f9c5f1856e162a8a3b8b78cd87ae3d88f5c",
-    "revision": "9bbbd1e688e212b0ea7c374796296da2b73ed657a08eb2f86d63f81921257080"
+    "revision": "ec66888578363da137654835f41a8ec650aaa26a77f628cdb862827d06418b09"
   },
   "wifi-connecting": {
     "input": "4be7d8f6efb2ebf93cfcd5759197c3e0dd048b64fa7bd0b29f52c05cc1f1ffec",
-    "revision": "bde83b66cab61d232333ff5f6be161d043d22ff1c20a51782d3ebe79c999617c"
+    "revision": "c09ef1a668f67edb9a7ba9f2ba6231cc1a665a76afd8fd36a72eddfca87d4134"
   },
   "wifi-success": {
     "input": "d1ab3ced661cec7484eb8936417ff8cad31a9d7b6e37a25c1f96d7e2d8712b5a",
-    "revision": "9cd64cf4d546949c155447ce5833681abf61ca5b75211b3230d6a2a0db219ede"
+    "revision": "f599a7eb7b90c988b959c65b9bdf3e1500a2f48c4affe0a38bbbb0c9239c847d"
   },
   "wifi-auth": {
     "input": "682a69a4220b4356618332e7e2f098101e56559fb5c4181d4a2e98d611746149",
-    "revision": "d382663281b911c2cd5c8c0cbef1e2eb9626e40743f6d7b73b1d3377061b4470"
+    "revision": "201b98d5f9adce40b2d5db83e518cccb48abdf6ce01e0bf10d7971e7509b6af9"
   },
   "wifi-timeout": {
     "input": "929ac6a6717781bd0fbc7723ac8efaa7e59d6d832ad5efe0b80f536129aa0ffa",
-    "revision": "be5caf1a0eefedff3c97ec81279c513e755611015150dee8bfb1d38b651efdcb"
+    "revision": "ef3a9ffc31d25e62893fc38e9b10ee9daf8f03abf96ff9e30527540dea1798a2"
   },
   "wifi-cancelled": {
     "input": "f2ddc32178019257d07442b47c009cdde8e8ed1b4a3e020a219b9263c0cfab4f",
-    "revision": "8b8c8a51f9fc0c28440e54b3fb6e9861f0123adbe3fb26dfb9c82c931c8c218a"
+    "revision": "191bb31fbddb996e7a7ea5b58f9e8f7f7fa2f94b76b0a0442cbc6500da772fcf"
   },
   "wifi-wifiFailed": {
     "input": "a67b54c4e9decbf59d3e2d8e81ad44e66a086552ee833ed8d816e0fd78adff57",
-    "revision": "64ccdf7d3abe6278486870992fdf5f9238a578e837fc5be1917799d5747d8bf4"
+    "revision": "346d8b2ca6e05d188d726ed9b16089c3eec5d1595bd5796102d54438cad5bbf2"
   },
   "link-ready": {
     "input": "73137dd4547106589ef28df8287dc6daea801151ea6536dbb59b12333d25ce75",
-    "revision": "84ff8569849c69ebf3f11c30402fb4a0596663b1e2dc176aa6665efecd509cf1"
+    "revision": "c46909cc1c188040c6b9e617e69e03f8e126dd67a59e96003843790aa5dd1351"
   },
   "link-starting": {
     "input": "cf94ff78b624559b0cfb10c6f1d12c1c60b7d7e7aa7313b397acfe82d87bebe9",
-    "revision": "42fa4d162a1f8fbdbc46e79fc7ee9c3073a9cd09e94c3448f609c89f28ce8ed1"
+    "revision": "51025233b0161acd61bfffc06dde90b6ef8ef2de453babe0a43d13b16e0a8553"
   },
   "link-failed": {
     "input": "d9ce3eced439096060fea9820211f2ecc3effd1ccd4021d027ddd9947fb5a87e",
-    "revision": "766601b24872bc21921cfea24fe00a807ff1f7ede36e89e19b84c33ac0e98090"
+    "revision": "bf10da92168bc97b2efc53c3b1ec037b4f6a36f80fe5bfe018b81302689ee4a5"
   },
   "link-waiting": {
     "input": "eae5d9a7a0ffa2973ae36ea13691184ed2101ed765c3ed81053eaaef12ca343b",
-    "revision": "42bfd1fe70773d74bd8e7d1fce9e258398e0cfa7084bbfeaddbbdd9d5d265e5e"
+    "revision": "742cea639d66fa634719d2478680eae76b381870a638b6d4f1c1d7cf1802ba5b"
   },
   "link-talking": {
     "input": "66c8516fbda149fa54d62628af5a5513cedce723b4af4b64f4d9b057c7ced9b1",
-    "revision": "00b50e735d6775a3437154c7caf337c4550f26be727566842e37cf1d75bc5abe"
+    "revision": "825532def9eb29b4a2e765fa0ee830f568e0ca56cb1409ef1ce4835fe28b04f5"
   },
   "link-discoverable": {
     "input": "7036da49aae3cc7da05643179f6b38babf13849f519bded4f6672f53d3b14db4",
-    "revision": "9012d6ea0232722daff7cc18ce6237eff1ee7f3bcc7ace618c7a0a5051914341"
+    "revision": "1a3a9ecef523a76568b264bc5d7305c4814c164d106ed280b0489a17faa6ec59"
   },
   "link-already": {
     "input": "84bf77c3888142f820bbeb68a97ab1420f6a83cbcf4d70fb2e9da7427817b501",
-    "revision": "1ddb5797dcf3e40afcaa328b008f032ced232e649f5d6ff9322bcab0f2345ac5"
+    "revision": "9259a3c581323c581e1543a7750168d0221690438cfb64c3bd3a2a06404cbfa5"
   },
   "link-disabled": {
     "input": "bb151279d06ee08ded7c071610387c95ae3effc93fd2eead5608046807ff12df",
-    "revision": "a944e0e267259a76054baeb7c20562073e27ad10f2b3afe1a8ee721fae5307a1"
+    "revision": "60bf9e581ddfeb00d07fefea5ca77eb985082fff2ee58a74df92f7d5c1808050"
   },
   "link-unavailable": {
     "input": "2f60ec33b94eb876baea792fa3611c34b95e31a055773f0c3c6c52b9357eb5ed",
-    "revision": "b62ea0efcfcac991604b8e676c543f0e3acbe3f522196af037f479740f52e958"
+    "revision": "45f59d1cc7ce0dfa9f9cf3da7e2487aa6db80c2f01282fdf146623116fed00ac"
   },
   "link-media-volume": {
     "input": "0f76dfdd4f176e99cc16ec18ee9e10f2d2c73db1b27f44a33291a0851734597b",
-    "revision": "3fdb3a978ec3381b794cd1550dd3dc25cbe680b38ba9d89386425e05df98030c"
+    "revision": "c292cf00eb3afead98475f654b931a1c3ac086c708b31668bfe752d78651c170"
   },
   "link-call-volume": {
     "input": "a82338afc7e0e3e6394f720a170b8075f3e4278a69cc089620a93ead426bc749",
-    "revision": "2bae7f2eb624aecc88e70f4709ceecb9efa4b9d8f28643d5dffefa90cd92ab29"
+    "revision": "6f1cfb766e2e5eafc47d379e904cb77f1d4fb14cf70a1d884dd7b774a200ea91"
   },
   "home-lan": {
     "input": "c45d4987c3bb88ea35f307374980c9b85deea7612b2cf271da7d2e0364ffbbdc",
-    "revision": "17ba293575bd3a488a63f9e7262ec6dbdc8828d248731b35749c22da4df5a544"
+    "revision": "8ff4aa2e39432628b9347f65a564598944d6ede1f689249ed573de6ee6eef286"
   },
   "lan-waiting": {
-    "input": "05830aad43f027b92c7ec74a75311848f6dd62f9e4445e1a6ef6e1eaa00fce67",
-    "revision": "1364d5bfcf24cf5b5d8b46a71da2c957f46ec00afd28a6182982c7a1dd586c2b"
+    "input": "7f078ad9c2b7b103519b875e08690682af8469abe805e0f6196dadd9d9084fcf",
+    "revision": "059ae773eef2d41a6db7b931082ecf982e16504c3d169f96944294a7618e3a25"
   },
   "lan-no-wifi": {
-    "input": "6c13131832cfd05072bea6f6f38521951feb91652f21865ea6e6b8504502e2c9",
-    "revision": "41f430cf2b1be50fde30a34903bcc1af7f6583d882cbce8813cb8df6420525a0"
+    "input": "0cf41c3fee0e4712f680e92c82ba4f7233c84ff09a4c7e8b17bf6315c32a4eb6",
+    "revision": "42fda19f4c47cc078c6e4baa0c8af568e0871f79b0bfb2c3c68f900a7d3720d3"
   },
   "lan-connected": {
-    "input": "62112ea5cbf58369e0043232e035a402dcb3ebf60e0628186af89361d69438e2",
-    "revision": "6d92c2a5d29f0fa908f10a7bd73a9e706ec8c03ea0682c2dcbdd27a3be13cb59"
+    "input": "faf43e679295859922013573e58063ce4cbc255258b3d013567f62e2edba5eb9",
+    "revision": "231d2941aaf2b3a5e91b2efb0f9085e14965698af187147c3858b3fa00764250"
   },
   "lan-talking": {
-    "input": "248cd2c5464c8191f474b77bc57cd85a2ef2bbad3cabd4fa91860b858ee85dba",
-    "revision": "ef8b7730dbf97a5184058e7f8eda07ab093e69a4fd14f303837ec2e839135db5"
+    "input": "aeb3c33d0192a95efba7dff592a2ca4a1da7c21bc847c7421d3b5071bdc91f15",
+    "revision": "b512b5cba05bd45cb985b1ea225a122702720ce0e26708445198c195867a335b"
   },
   "lan-playing": {
-    "input": "1d8bafc1b3afdf932b51ec74f165e7b65292c38cfb52e0ebf748b437f085caa3",
-    "revision": "bdcfba7cdaf13daeebd223069c2f25634acf2a99449e63ba6c87ca8c4120f153"
+    "input": "5825dae42844b00ceb4be00bfa1e1399855e650a715b9c42d2ceb15edc37bb29",
+    "revision": "8cc9f266ac30f16d2c687a69df503172272aef732d1815afc328ffe769ab7499"
   },
   "channel-custom": {
     "input": "2bfe4a6913bc114b76a9891cdc9390842765e2fa050503a1d0fc6e9c7c550e85",
