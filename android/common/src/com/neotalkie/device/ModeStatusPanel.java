@@ -98,7 +98,7 @@ public final class ModeStatusPanel extends View {
     String safePrimary = primary == null ? "" : primary;
     String safeMeta = meta == null ? "" : meta;
     int accent = ok ? UiContract.C_PTT : UiContract.C_SELECTION;
-    paint.setTextSize(11);
+    paint.setTextSize(12);
     String eyebrow1 = safeEyebrow;
     String eyebrow2 = "";
     if (!safeEyebrow.isEmpty() && paint.measureText(safeEyebrow) > TEXT_MAX_W) {
@@ -140,21 +140,21 @@ public final class ModeStatusPanel extends View {
     pixelPaint.setColor(accent);
     c.drawRect(BAR_X, barTop, BAR_X + BAR_W, barBottom, pixelPaint);
 
-    drawTextEllipsized(c, paint, eyebrow1, TEXT_X, eyebrowY, 11, accent, TEXT_MAX_W);
+    drawTextEllipsized(c, paint, eyebrow1, TEXT_X, eyebrowY, 12, accent, TEXT_MAX_W);
     if (twoLineEyebrow) {
-      drawTextEllipsized(c, paint, eyebrow2, TEXT_X, eyebrowY + 14, 11, accent, TEXT_MAX_W);
+      drawTextEllipsized(c, paint, eyebrow2, TEXT_X, eyebrowY + 14, 12, accent, TEXT_MAX_W);
     }
 
-    int primarySize = 17;
+    int primarySize = 16;
     paint.setTextSize(primarySize);
-    while (primarySize > 13 && paint.measureText(safePrimary) > TEXT_MAX_W) {
-      primarySize -= 1;
+    while (primarySize > 14 && paint.measureText(safePrimary) > TEXT_MAX_W) {
+      primarySize -= 2;
       paint.setTextSize(primarySize);
     }
     drawTextEllipsized(c, paint, safePrimary, TEXT_X, primaryY, primarySize, UiContract.C_WHITE, TEXT_MAX_W);
 
     if (hasMeta) {
-      drawTextEllipsized(c, paint, safeMeta, TEXT_X, metaY, 11, C_META, TEXT_MAX_W);
+      drawTextEllipsized(c, paint, safeMeta, TEXT_X, metaY, 12, C_META, TEXT_MAX_W);
     }
 
     if (hasProgress) {

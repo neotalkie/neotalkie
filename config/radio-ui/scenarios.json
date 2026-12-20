@@ -1766,7 +1766,7 @@
     "view": "lanVoice",
     "lanAddress": "192.168.1.42:8765",
     "lanCode": "482 917",
-    "lanStatus": "等待 PC 输入确认码",
+    "lanStatus": "待连接",
     "lanAction": "刷新确认码"
   },
   {
@@ -1775,9 +1775,9 @@
     "name": "未连接 Wi-Fi",
     "note": "无局域网时提示连接 Wi-Fi",
     "view": "lanVoice",
-    "lanAddress": "Voice over Lan",
-    "lanCode": "请连接 Wi-Fi",
-    "lanStatus": "局域网服务未启动",
+    "lanAddress": "按 MENU 重新启动",
+    "lanCode": "请先连接 Wi-Fi",
+    "lanStatus": "无 Wi-Fi",
     "lanAction": "重新启动"
   },
   {
@@ -1786,9 +1786,9 @@
     "name": "已连接待机",
     "note": "6 位确认码校验通过后直连",
     "view": "lanVoice",
-    "lanAddress": "已连 · MacBook",
-    "lanCode": "等待 PTT",
-    "lanStatus": "192.168.1.42:8765",
+    "lanAddress": "192.168.1.42:8765",
+    "lanCode": "MacBook",
+    "lanStatus": "已连接",
     "lanAction": "断开连接"
   },
   {
@@ -1797,9 +1797,9 @@
     "name": "按住 PTT 传音",
     "note": "仅按住 PTT 采集并推送 PCM 语音",
     "view": "lanVoice",
-    "lanAddress": "已连 · MacBook",
-    "lanCode": "正在传音",
-    "lanStatus": "192.168.1.42:8765",
+    "lanAddress": "松开 PTT 结束传音",
+    "lanCode": "MacBook",
+    "lanStatus": "传音中",
     "lanAction": "断开连接"
   },
   {
@@ -1808,9 +1808,9 @@
     "name": "播报 PC 语音",
     "note": "接收 PC 下行 PCM 并支持音量调节",
     "view": "lanVoice",
-    "lanAddress": "已连 · MacBook",
-    "lanCode": "正在播报",
-    "lanStatus": "192.168.1.42:8765",
+    "lanAddress": "192.168.1.42:8765",
+    "lanCode": "MacBook",
+    "lanStatus": "播报中",
     "lanAction": "断开连接",
     "volume": 4,
     "volumeUntil": 1600

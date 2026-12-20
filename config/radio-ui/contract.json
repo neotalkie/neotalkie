@@ -162,7 +162,7 @@
     "ble_entry": "配置本机",
     "ble_starting": "正在开启蓝牙",
     "ble_ready": "等待手机连接",
-    "ble_scan": "打开小程序【喂喂有回音】",
+    "ble_scan": "打开小程序「喂喂」",
     "ble_search_hint": "在小程序中搜索此设备",
     "ble_last_sync": "上次同步 ",
     "ble_never_synced": "--",
@@ -429,9 +429,9 @@
     "HOME_TILE_SIZE": 44,
     "HOME_TILE_Y": 20,
     "HOME_TITLE_Y": 82,
-    "HOME_TITLE_FONT": 17,
+    "HOME_TITLE_FONT": 16,
     "HOME_DESC_Y": 99,
-    "HOME_DESC_FONT": 13
+    "HOME_DESC_FONT": 12
   },
   "colors": {
     "BG": "#121316",

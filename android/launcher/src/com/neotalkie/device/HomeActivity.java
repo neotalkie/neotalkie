@@ -442,8 +442,8 @@ public final class HomeActivity extends Activity {
         if (entry.description != null && !entry.description.isEmpty()) {
           int descSize = UiContract.HOME_DESC_FONT;
           paint.setTextSize(descSize);
-          while (descSize > 9 && paint.measureText(entry.description) > 148) {
-            descSize -= 1;
+          while (descSize > 12 && paint.measureText(entry.description) > 148) {
+            descSize -= 2;
             paint.setTextSize(descSize);
           }
           text(

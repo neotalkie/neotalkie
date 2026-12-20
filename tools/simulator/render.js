@@ -439,7 +439,7 @@ function modeStatus(
     header(c, s, "compact");
   }
   const accent = ok ? COLORS.teal : COLORS.orange;
-  font(c, 11);
+  font(c, 12);
   let eyebrow1 = eyebrow || "";
   let eyebrow2 = "";
   if (eyebrow1 && c.measureText(eyebrow1).width > 135) {
@@ -492,19 +492,19 @@ function modeStatus(
   const metaY = hasProgress ? 78 : twoLineEyebrow ? 92 : 87;
 
   rect(c, 8, barTop, 3, barBottom - barTop, accent);
-  text(c, eyebrow1, 17, eyebrowY, 11, accent, 135);
+  text(c, eyebrow1, 17, eyebrowY, 12, accent, 135);
   if (twoLineEyebrow) {
-    text(c, eyebrow2, 17, eyebrowY + 14, 11, accent, 135);
+    text(c, eyebrow2, 17, eyebrowY + 14, 12, accent, 135);
   }
-  let primarySize = 17;
+  let primarySize = 16;
   font(c, primarySize);
-  while (primarySize > 13 && c.measureText(primary).width > 135) {
-    primarySize -= 1;
+  while (primarySize > 14 && c.measureText(primary).width > 135) {
+    primarySize -= 2;
     font(c, primarySize);
   }
   text(c, primary, 17, primaryY, primarySize, COLORS.white, 135);
   if (hasMeta) {
-    text(c, meta, 17, metaY, 11, "#9aa0a6", 135);
+    text(c, meta, 17, metaY, 12, "#9aa0a6", 135);
   }
   if (hasProgress) {
     rect(c, 17, 87, 135, 6, C.METER_BG);
@@ -575,7 +575,11 @@ function audioLink(c, s) {
 }
 function lanVoice(c, s) {
   const status = s.lanStatus || "待连接";
-  const ok = !status.includes("未启动") && !status.includes("离线");
+  const ok =
+    !status.includes("未启动") &&
+    !status.includes("离线") &&
+    !status.includes("无 Wi-Fi") &&
+    !status.includes("传音中");
   const action = s.lanAction || "刷新确认码";
   const leftHint = action.includes("断开")
     ? "MENU 断开"
@@ -762,14 +766,14 @@ export function renderScreen(canvas, s, now = 0, footerOpacity) {
       }
     }
 
-    // Centered app title (17px) & description (13px)
+    // Centered app title (16px) & description (12px)
     c.textAlign = "center";
     text(c, active.label, centerX, L.HOME_TITLE_Y, L.HOME_TITLE_FONT, COLORS.white, 140);
     if (active.desc) {
       let descSize = L.HOME_DESC_FONT;
       font(c, descSize);
-      while (descSize > 9 && c.measureText(active.desc).width > 148) {
-        descSize -= 1;
+      while (descSize > 12 && c.measureText(active.desc).width > 148) {
+        descSize -= 2;
         font(c, descSize);
       }
       text(c, active.desc, centerX, L.HOME_DESC_Y, descSize, C.HOME_DESC, 148);
