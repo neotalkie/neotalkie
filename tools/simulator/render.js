@@ -33,6 +33,74 @@ export function measureFor(ctx, size = 14) {
   font(ctx, size);
   return (t) => ctx.measureText(t).width;
 }
+// The handset rasterizes text with FreeType (Source Han Sans for Chinese, Roboto for Latin). Canvas text
+// cannot reproduce its stem snapping, so strings fully covered by the pre-rendered glyph atlas
+// (scripts/glyph-atlas.py) are drawn from those bitmaps; anything else falls back to Canvas.
+let ATLAS = null;
+try {
+  const raw = await (await fetch(new URL("./assets/glyph-atlas.json", import.meta.url))).json();
+  ATLAS = {};
+  for (const [size, table] of Object.entries(raw.glyphs)) {
+    ATLAS[size] = {};
+    for (const [ch, [adv, left, top, w, h, b64]] of Object.entries(table)) {
+      const data = b64 ? Uint8Array.from(atob(b64), (v) => v.charCodeAt(0)) : null;
+      ATLAS[size][ch] = { adv, left, top, w, h, data };
+    }
+  }
+} catch {
+  ATLAS = null;
+}
+const PATCHED = Symbol("glyphAtlas");
+function styleRGBA(style) {
+  if (style.startsWith("#")) {
+    const h = style.length === 4 ? [...style.slice(1)].map((v) => v + v).join("") : style.slice(1);
+    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16), 1];
+  }
+  const m = style.match(/[\d.]+/g).map(Number);
+  return [m[0], m[1], m[2], m[3] ?? 1];
+}
+function patchContext(c) {
+  if (!ATLAS || c[PATCHED]) return;
+  c[PATCHED] = true;
+  const rawFill = c.fillText.bind(c);
+  const rawMeasure = c.measureText.bind(c);
+  const table = () => ATLAS[String(Number(/(\d+(?:\.\d+)?)px/.exec(c.font)?.[1]))];
+  const covered = (s, tb) => !!tb && [...s].every((ch) => tb[ch]);
+  c.measureText = (t) => {
+    const s = String(t);
+    const tb = table();
+    if (!covered(s, tb)) return rawMeasure(t);
+    let width = 0;
+    for (const ch of s) width += tb[ch].adv;
+    return { width };
+  };
+  c.fillText = (t, x, y, maxWidth) => {
+    const s = String(t);
+    const tb = table();
+    if (!covered(s, tb)) return rawFill(t, x, y, maxWidth);
+    let total = 0;
+    for (const ch of s) total += tb[ch].adv;
+    const align = c.textAlign;
+    let pen = Math.round(align === "center" ? x - total / 2 : align === "right" ? x - total : x);
+    const prev = c.fillStyle;
+    const [r, g, b, base] = styleRGBA(String(prev));
+    for (const ch of s) {
+      const gl = tb[ch];
+      if (gl.data) {
+        for (let j = 0; j < gl.h; j++) {
+          for (let i = 0; i < gl.w; i++) {
+            const a = gl.data[j * gl.w + i];
+            if (!a) continue;
+            c.fillStyle = `rgba(${r},${g},${b},${(a / 255) * base})`;
+            c.fillRect(pen + gl.left + i, Math.round(y) - gl.top + j, 1, 1);
+          }
+        }
+      }
+      pen += gl.adv;
+    }
+    c.fillStyle = prev;
+  };
+}
 function rect(c, x, y, w, h, color) {
   c.fillStyle = color;
   c.fillRect(x, y, w, h);
@@ -40,19 +108,11 @@ function rect(c, x, y, w, h, color) {
 function text(c, s, x, y, size = 14, color = COLORS.ink, width = Infinity) {
   font(c, size);
   c.fillStyle = color;
-  const out = width === Infinity ? s : ellipsis(s, (t) => c.measureText(t).width, width);
-  // Android draws without sub-pixel text positioning: every glyph starts on a whole pixel.
-  // Canvas places glyphs at fractional x, which blurs strokes horizontally, so snap each glyph.
-  const align = c.textAlign;
-  const total = c.measureText(out).width;
-  const start = align === "center" ? x - total / 2 : align === "right" ? x - total : x;
-  c.textAlign = "left";
-  let prefix = "";
-  for (const ch of out) {
-    c.fillText(ch, Math.round(start + c.measureText(prefix).width), y);
-    prefix += ch;
-  }
-  c.textAlign = align;
+  c.fillText(
+    width === Infinity ? s : ellipsis(s, (t) => c.measureText(t).width, width),
+    x,
+    y,
+  );
 }
 function round(c, x, y, w, h, r, color, stroke = 0) {
   c.beginPath();
@@ -606,6 +666,7 @@ export function renderScreen(canvas, s, now = 0, footerOpacity) {
   if (canvas.width !== WIDTH) canvas.width = WIDTH;
   if (canvas.height !== HEIGHT) canvas.height = HEIGHT;
   const c = canvas.getContext("2d");
+  patchContext(c);
   c.imageSmoothingEnabled = false;
   c.globalAlpha = 1;
   c.clearRect(0, 0, WIDTH, HEIGHT);
