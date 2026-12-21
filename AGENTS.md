@@ -17,7 +17,7 @@
 | `android/scripts/` | 纯 Python 构建、离线单测、依赖下载校验、OTA 清单生成（`release_manifest.py`）与显式 ADB 工具（`device.py` 支持 `doctor`/`install`/`home`/`status`/`device-owner`）。 |
 | `config/` | `config/radio-ui/` 为 UI 文案、布局、计时与回归场景的单一事实源；另含打包进对讲 APK 的默认提示词 `config/prompts/default.txt` 与公开示例配置 `config/device.example.json`。 |
 | `tools/simulator/` | 独立 Design Studio 导出的固定发行副本，覆盖全部 4 个手台应用的单页设计目录、Android 实图比对与旧版交互模拟器（`/lab`）。该工作台源码位于独立维护的外部仓库 `neo-talkie-design-studio`（不在本开源仓库内），本仓库仅保留导出的固定发行副本。 |
-| `tools/ui/` | UI 契约代码生成、Java/JS 一致性检查、视觉截图回归与漂移门禁；Node 依赖归属 `tools/package.json`。 |
+| `tools/ui/` | UI 契约代码生成（`generate.mjs`）与 CI Android SDK 初始化脚本（`ci-android.sh`）。 |
 | `tools/midscene/` | 显式启动的 mx_b5 真机视觉验收。用 Midscene Test 驱动物理按键路径、回归静音离线对讲并生成本地 HTML 报告，独立于离线测试。 |
 | `tools/scripts/` | 开源发布前敏感信息与公开源检查（`check-public.py`），不访问设备或外部服务。 |
 
@@ -31,10 +31,10 @@
 - **无触屏实体按键设计**：所有手台应用均按无触屏设备设计。首页、菜单、模式选择和应用内对话框的可操作项须单列纵向排列；上、下键逐项移动可见焦点，确定键执行当前项，返回键返回上级或退出。完整操作路径须仅靠实体按键走通，不得依赖触摸、左右键或横排按钮。
 - **蓝牙交接**：仅桌面 `BluetoothControlService` 的串行执行器经 `BluetoothHardware` 操作适配器电源、名称及 ROM 角色。音箱和配网通过 `BluetoothLease` 申请，清理本地资源后才能释放。保留仲裁与恢复模型测试，见[蓝牙生命周期](docs/architecture.md#蓝牙生命周期)。
 - **机型适配隔离**：新增机型时，将厂商按键广播、屏幕参数与 ROM 差异集中在设备适配代码中；频道、模型配置、历史记录与手机通信协议沿用通用实现。
-- **UI 契约与视觉回归**：严禁直接手改生成的 UI 文件，须修改 `config/radio-ui/` 后运行 `make ui-generate` 重新生成。涉及 UI 改动时，依次执行 `make ui-visual` 导出并检查截图、`make ui-accept REASON="..."` 记录走查、`make ui-check` 通过漂移门禁。
+- **UI 契约与视觉验收**：严禁直接手改生成的 UI 文件，须修改 `config/radio-ui/` 后运行 `make ui-generate` 重新生成。真机界面回归统一由 `tools/midscene/` E2E 视觉验收覆盖。
 - **构建、测试与部署**：
-  - 环境准备：`make setup`、`make android-setup`、`make browser-setup`
-  - 构建与离线测试：`make build`（构建全部 4 个 APK，或 `python3 android/scripts/build.py <launcher|talk|audio-link|lan-link>` 单编）、`make test`（含 `android-test`、`sdk-test`、`ui-check`、`check-public`）
+  - 环境准备：`make setup`、`make android-setup`
+  - 构建与离线测试：`make build`（构建全部 4 个 APK，或 `python3 android/scripts/build.py <launcher|talk|audio-link|lan-link>` 单编）、`make test`（含 `android-test`、`sdk-test`、`check-public`）
   - 真机部署：`make install SERIAL=<SERIAL>`（安装全部 4 个 APK 并校验 Device Owner）或用明确序列号覆盖安装本次改动涉及的 APK；改动通过构建和测试后，默认保留本地签名覆盖安装到已连接的目标手台并打开应用供操作者测试，设备离线或目标不明确时说明部署状态。
 
 ## 核心文档

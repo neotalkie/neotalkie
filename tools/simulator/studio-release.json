@@ -3,21 +3,17 @@
   "version": "1.0.0",
   "files": {
     "THIRD_PARTY.md": "bc9c8975d0362788649e34ee7e7adaa16455a4c977ee800a685c7979d72ba493",
-    "app.js": "b566e4faa6b20b6303e69f9eeb775c6eb009fe49662bbd95feb094c30010f034",
-    "assets/DroidSansFallback.woff2": "a755de04210c36273ec109d624f7cad7520a6df897817f3d020583f06f095b57",
     "assets/NOTICE": "38751245389e1e23f73e6f5384b5cbe7fa972cc4410c5adc9c04b082a0b9561a",
     "assets/Roboto-Regular.woff2": "f78aeeeea99a07a1c3a1f50f37e8ebfad5287cbd8536ce09987da60954fdf438",
-    "assets/checksums.json": "6091160a64d45271604261f2a39fc4fbfb31c9df8c09e8aec0fffc2ffdb2b260",
     "assets/favicon.svg": "07c52ac22765f11fcc6a10ddfaadfce13aa84bc67988c7ba81b65fe1fafcd724",
     "assets/glyph-atlas.json": "01c0daa53cddc47d060e6bfd6cf7bceec151aafba9e672cb5248cd9f4013ec54",
     "assets/radio-ptt.png": "c1f2fa3e964fff113c8689e682f25ea1f08f313ac0c979d7e312b4a68758d985",
     "assets/radio.png": "3a2fd35f99d52f300a2771139b68b7bd855d0995892d197044bc5580d7b9fbf4",
     "assets/weiwei-logo.png": "1f880ce8fc7ee14b5a509d585108a995265aaf5025c2bf62c10929602157122b",
-    "index.html": "2442022417d0a44bbdd0979957cf94359d3877e0dc662517894103a4c7b400ad",
     "model.js": "795a41f3639e836e557668c394e3fa656ee19514b1e154e79c07577fd04ee76a",
     "pages.js": "381fd770fd7e467c9d064b27d56a75dc4114c9746352957e542fee38c74a29d2",
     "render.js": "05c071d4d3dd67aa4dbf2a85f989128e934906fb3b2da2217be8b386c7a2e206",
-    "server.mjs": "afc6482da9fbfab64247a89e620102bcf1113e6ce932f6462884285b41162cf1",
+    "server.mjs": "160b51b95907d24e18c7df248ffe141092fb76c84f44facb7cc2e65b0f4b3a2e",
     "studio/baseline/audio-busy.png": "0243e7780ca3704220a5f92ba92a4664923dc3abd5c1a18a8c8c15e3d30f13e2",
     "studio/baseline/battery-empty.png": "67888f476247d261837631d623c63ce0195eb749520980db02035a2e3b360337",
     "studio/baseline/battery-full-charging.png": "2d74a0e102df1d7b2d8a1e46568f72aa9e81f387c2ecdcff0dd5a429cbaa013a",
@@ -203,9 +199,8 @@
     "studio/baseline/wifi-timeout.png": "365cd77deaa5c3622aa12f6d5e25ff1fd11d692a82982e0e2703f448463062da",
     "studio/baseline/wifi-wifiFailed.png": "38ebcd6b679f4326bca4f5cc5b43049fcee18ac7a07af020b44f88c0f630ad03",
     "studio/catalog.js": "a1f5748d5304d7ee5c80e5c2d20c264b4466bb22dab38f806e8e71fb7f5db295",
-    "studio/index.html": "85ab407b4d0661ef370073e211e471eaace8261669186457ebd20e8cff8a5c0a",
-    "studio/studio.css": "b7b4eff0f5831edfe56be5b4fffbbedd96d9bb13dae2b4a4683e664a1e37d43b",
-    "studio/studio.js": "fd77a231a6b4e4d3261d6e91543b8aa9c9bf5f6ac74652ef65e5c2089f16f784",
-    "style.css": "ac9ea76321a446ce6187bca08a8d1ae0383e56dda5f7b194a92f672ff8e24e52"
+    "studio/index.html": "9ff14f26fb2de30d5ea4e49dfe06c43adf2684a6a9cdaaaa7b5ee65612992e3d",
+    "studio/studio.css": "359cf4df7db8e1f01c43f43b3218f6565eb27eea96e0d387ca01fd487a901a44",
+    "studio/studio.js": "fd77a231a6b4e4d3261d6e91543b8aa9c9bf5f6ac74652ef65e5c2089f16f784"
   }
 }

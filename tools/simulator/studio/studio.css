@@ -4,6 +4,11 @@
    工程白 (#f3f2ed / #ffffff) + 信号橙 (#f04e1a) + 炭黑 (#18191c) + PTT 青 (#42b49a)
    ========================================================================== */
 
+@font-face {
+  font-family: "Radio Latin";
+  src: url("/assets/Roboto-Regular.woff2") format("woff2");
+}
+
 :root {
   color-scheme: light;
   --bg: #f3f2ed;
