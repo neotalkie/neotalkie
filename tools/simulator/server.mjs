@@ -27,7 +27,6 @@ createServer(async (req, res) => {
   try {
     let path = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
     if (path === "/") path = "/studio/index.html";
-    if (path === "/lab") path = "/index.html";
     const type = types[extname(path)];
     if (!type || path.includes("\\") || path.split("/").some(p => p.startsWith(".") || p === "tests" || p === "scripts"))
       throw Error("Unknown resource");

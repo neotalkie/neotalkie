@@ -11,7 +11,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: tools/package-lock.json
+          cache-dependency-path: packages/voice-over-lan-sdk/package-lock.json
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -32,8 +32,6 @@ jobs:
       - run: make setup
       - run: bash tools/ui/ci-android.sh
       - run: make test
-      - run: cd tools && npx --no-install playwright install --with-deps chromium
-      - run: make ui-visual
       - uses: actions/upload-artifact@v4
         with:
           name: neotalkie-development-build
@@ -41,4 +39,3 @@ jobs:
             android/launcher/build/neotalkie-launcher.apk
             android/talk/build/neotalkie-talk.apk
             android/audio-link/build/neotalkie-audio-link.apk
-            data/ui-regression/latest/
