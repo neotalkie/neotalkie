@@ -1,0 +1,1 @@
+<view aria-label="{{value}}" style="position:relative;display:block;width:{{width}}px;height:{{height}}px"><view wx:for="{{points}}" wx:key="index" style="position:absolute;background:{{color}};left:{{item.x}}px;top:{{item.y}}px;width:{{scale}}px;height:{{scale}}px"/></view>

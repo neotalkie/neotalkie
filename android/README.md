@@ -7,13 +7,13 @@
 在仓库根目录执行：
 
 ```sh
-make android-setup
-make android-build
-make android-test
-make install SERIAL=YOUR_SERIAL
+python3 android/scripts/setup.py
+python3 android/scripts/build.py
+python3 android/scripts/test.py
+python3 android/scripts/device.py --serial YOUR_SERIAL install
 ```
 
-只构建一个应用可运行 `python3 android/scripts/build.py launcher`、`talk`、`audio-link` 或 `lan-link`。APK 输出到各自的 `build/`。默认安装命令 `make install SERIAL=...` 会一次性安装全部四个 APK 并检查 Device Owner 状态。公共 UI 来自 `config/radio-ui/`，调整后先运行 `make ui-generate`；检查流程见 [UI 契约](../docs/radio-ui-contract.md)。
+只构建一个应用可运行 `python3 android/scripts/build.py launcher`、`talk`、`audio-link` 或 `lan-link`。APK 输出到各自的 `build/`。安装命令会一次性安装全部四个 APK 并检查 Device Owner 状态。公共 UI 常量与组件源码位于 `android/common/`。
 
 `data/android/private/` 中的本机签名和对讲私有配置应保留，不得提交。四个 APK 使用同一份本地签名，升级时覆盖安装。[应用边界与 PTT 接口](../docs/architecture.md)。
 

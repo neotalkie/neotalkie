@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -19,7 +18,28 @@ const components = {
 };
 const run = promisify(execFile);
 const talkPackage = components.talk.split('/')[0];
-const contract = JSON.parse(readFileSync(new URL('../../config/radio-ui/contract.json', import.meta.url)));
+const talkPhaseLabels = {
+  idle: '新对话',
+  listening: '正在听',
+  recognizing: '识别中',
+  thinking: '思考中',
+  searching: '联网查询',
+  synthesizing: '合成中',
+  speaking: '正在回答',
+  finished: '回答结束',
+  error: '连接失败',
+  nospeech: '没听清',
+  tooShort: '说话太短',
+  unconfigured: '待配置',
+  recordCheck: '录音检查',
+  playbackCheck: '回放检查',
+  checkDone: '检查完成',
+  checkFailed: '检查失败',
+  clearFailed: '清除失败',
+  busy: '暂不可用',
+  followup: '继续追问',
+  offline: '网络未连接',
+};
 const deviceKeys = [
   'DPAD_UP',
   'DPAD_DOWN',
@@ -158,7 +178,7 @@ async function requestTalk(context, action) {
 }
 
 const expectedTalk = z.strictObject({
-  phase: z.enum([...Object.keys(contract.states), 'followup', 'offline']),
+  phase: z.enum(Object.keys(talkPhaseLabels)),
   channel: z.string().optional(),
   recording: z.boolean().optional(),
   hasContext: z.boolean().optional(),
@@ -209,8 +229,7 @@ const talkStep = defineNode({
     const snapshot = await requestTalk(context, request);
     await capture(context, 'talk');
     const { phase, scrolled, ...fields } = expect;
-    const label = contract.states[phase]?.label ?? phase;
-    assert.equal(snapshot.state, contract.copy[label], 'Talk phase');
+    assert.equal(snapshot.state, talkPhaseLabels[phase], 'Talk phase');
     if (scrolled !== undefined) assert.equal(snapshot.textOffset > 0, scrolled, 'Text scrolled');
     for (const [field, value] of Object.entries(fields)) {
       assert.equal(snapshot[field], value, field);

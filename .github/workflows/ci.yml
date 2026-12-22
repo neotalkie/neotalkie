@@ -1,4 +1,4 @@
-name: Device checks
+name: Checks
 on: [push, pull_request]
 permissions:
   contents: read
@@ -11,7 +11,9 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: packages/voice-over-lan-sdk/package-lock.json
+          cache-dependency-path: |
+            voice-over-lan-sdk/package-lock.json
+            miniprogram/package-lock.json
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -29,9 +31,23 @@ jobs:
           echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
           echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
           yes | "$SDKMANAGER" --licenses >/dev/null || true
-      - run: make setup
-      - run: bash tools/ui/ci-android.sh
-      - run: make test
+      - name: Build and test Android apps
+        run: |
+          sdkmanager 'platforms;android-28' 'build-tools;35.0.0' 'platform-tools'
+          python3 android/scripts/setup.py
+          python3 android/scripts/build.py
+          python3 android/scripts/test.py
+      - name: Test Voice over Lan SDK
+        run: |
+          npm --prefix voice-over-lan-sdk ci --ignore-scripts
+          npm --prefix voice-over-lan-sdk test
+      - name: Build and test MiniProgram
+        run: |
+          npm --prefix miniprogram ci --ignore-scripts
+          npm --prefix miniprogram run build
+          npm --prefix miniprogram test
+      - name: Public-source preflight
+        run: python3 tools/scripts/check-public.py
       - uses: actions/upload-artifact@v4
         with:
           name: neotalkie-development-build
@@ -39,3 +55,4 @@ jobs:
             android/launcher/build/neotalkie-launcher.apk
             android/talk/build/neotalkie-talk.apk
             android/audio-link/build/neotalkie-audio-link.apk
+            android/lan-link/build/neotalkie-lan-link.apk

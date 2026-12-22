@@ -1,0 +1,25 @@
+{
+  "appid": "touristappid",
+  "projectname": "neotalkie-device",
+  "compileType": "miniprogram",
+  "miniprogramRoot": "src/",
+  "libVersion": "latest",
+  "setting": {
+    "es6": true,
+    "minified": true,
+    "urlCheck": true,
+    "enhance": true
+  },
+  "packOptions": {
+    "ignore": [
+      {
+        "type": "file",
+        "value": "project.private.config.json"
+      },
+      {
+        "type": "file",
+        "value": "README.md"
+      }
+    ]
+  }
+}

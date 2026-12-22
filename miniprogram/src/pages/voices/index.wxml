@@ -1,0 +1,25 @@
+<view class="shell voice-library">
+ <view class="voice-head">
+  <view class="search-row"><view class="search-input-wrap"><image src="/assets/icons/search0.svg" style="width:14px;height:14px"/><input placeholder="搜索音色名称、语种或场景" value="{{query}}" bindinput="search"/></view></view>
+  <view class="chip-scroll"><button wx:for="{{groups}}" wx:key="*this" class="filter-pill {{group===item?'active':''}}" data-group="{{item}}" bindtap="pickGroup">{{item}}</button></view>
+  <view class="voice-meta">共 {{rows.length}} 种 · 英语播报建议选用美式或英式英语音色</view>
+ </view>
+ <scroll-view class="voice-scroll" scroll-y>
+  <view class="card voice-list-card">
+   <view wx:for="{{rows}}" wx:key="id" class="voice-row {{selected===item.id?'picked':''}}" data-id="{{item.id}}" bindtap="choose">
+    <view class="voice-dot">{{selected===item.id?'✓':''}}</view>
+    <view class="voice-info"><view class="speaker-name">{{item.name}}</view><view class="speaker-desc">{{item.tag}}</view></view>
+    <view class="sample-btn voice-sample-btn {{playingId===item.id?'is-playing':loadingId===item.id?'is-loading':''}}" data-id="{{item.id}}" catchtap="preview">
+     <view wx:if="{{playingId===item.id}}" class="sample-ico-stop"></view>
+     <view wx:elif="{{loadingId!==item.id}}" class="sample-ico-play"></view>
+     <text>{{loadingId===item.id?'加载中':playingId===item.id?'停止':'试听'}}</text>
+    </view>
+   </view>
+   <view wx:if="{{!rows.length}}" class="empty-state">没有匹配的音色，请更换关键词或分类</view>
+  </view>
+  <view class="voice-custom-wrap">
+   <input class="input" value="{{custom}}" bindinput="inputId" maxlength="128" placeholder="或输入 3.0 预置音色 ID"/>
+  </view>
+ </scroll-view>
+ <view class="sheet-foot"><view class="voice-choice {{label?'':'is-empty'}}">{{label || '尚未选择音色'}}</view><button class="btn primary" disabled="{{!selected}}" bindtap="confirm">确定选择</button></view>
+</view>

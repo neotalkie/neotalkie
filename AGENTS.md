@@ -1,6 +1,6 @@
-# NeoTalkie 固件仓库开发规范
+# NeoTalkie 仓库开发规范
 
-设备端目录为 `NeoTalkie/`。[MiniProgram](https://github.com/neotalkie/miniprogram) 维护手机助手与协议互通测试。[DesignKit](https://github.com/neotalkie/design-kit) 从设备端固定模拟器和手机助手导出精选设计资源。两个配套仓库均无需参与 APK 构建。
+本仓库统一承载 NeoTalkie 全部对外开源项目：手台 Android 固件（`android/`）、微信小程序助手（`miniprogram/`）、设计资源包（`design-kit/`）以及 Voice over Lan 客户端 SDK（`voice-over-lan-sdk/`）。各子目录使用各自原生工具链独立构建与测试。
 
 ## 范围与边界
 
@@ -12,16 +12,16 @@
 | `android/talk/` | 独立对讲 APK（`com.neotalkie.talk`，显示名「喂喂有回音」）：PTT 采音、ASR/AI/TTS 对话链路、短期上下文与 `<topic>` 追问主题、下侧键（F8）轮换已配置频道、EXIT 从回答返回讲话页、按频道限制播报时长、本地最近 500 条文字记录与用量统计、语音服务诊断、签名保护的 Companion Provider。 |
 | `android/audio-link/` | 可选 mx_b5 蓝牙音箱 APK（`com.neotalkie.btspeaker`，显示名「蓝牙音箱模式」，原 NeoTalkie Audio Link）：前台可见时仅启用 A2DP Sink 媒体播放（已移除 HFP 麦克风），复用共享底部音量条控制媒体音量；配对按钮触发 120 秒可发现窗口并由系统完成绑定。 |
 | `android/lan-link/` | 独立局域网语音按键桥接 APK（`com.neotalkie.lanlink`，显示名「Voice over Lan」）：仅亮屏且前台运行时通过 mDNS 广播 `_neotalkie._tcp.`，提供内置 HTTP 状态页与 6 位确认码保护的 RFC 6455 WebSocket，无论网络状态按住 PTT 即本地缓冲采音、松开即刻停录并在 Wi-Fi/客户端重连后完整补发，实时上报 PTT/F7/F8 按键事件与 16 kHz PCM 语音，并播报 PC 下发的 PCM 语音。 |
-| `packages/voice-over-lan-sdk/` | `Voice over Lan` 对应的 Node.js JS/TS 客户端子包（`@neotalkie/voice-over-lan`，基于 `ws` + `bonjour-service`），封装 mDNS 设备发现（`_neotalkie._tcp.`，支持一次性扫描与持续监听）、`/status` 查询、6 位确认码认证、实体按键订阅、上行 PTT PCM/WAV 接收、下行 PCM 播报与 PTT 打断以及心跳保活。 |
-| `android/common/` | 编译期共享的原生 Java 源码（UI 渲染、电源/亮屏控制、共享底部音量条、单列导航与 PTT 契约）；不包含模型调用或共享密钥。 |
+| `voice-over-lan-sdk/` | `Voice over Lan` 对应的 Node.js JS/TS 客户端子包（`@neotalkie/voice-over-lan`，基于 `ws` + `bonjour-service`），封装 mDNS 设备发现（`_neotalkie._tcp.`，支持一次性扫描与持续监听）、`/status` 查询、6 位确认码认证、实体按键订阅、上行 PTT PCM/WAV 接收、下行 PCM 播报与 PTT 打断以及心跳保活。 |
+| `miniprogram/` | 微信小程序配套助手与移动端静态原型，提供 BLE 加密配网与配置同步、亮屏局域网同步问答记录、音色库试听与频道管理；`npm test` 会调用 JDK 17 验证与 `android/` 的跨端协议互通。 |
+| `design-kit/` | 160×128 像素屏设计体系资源包：183 张基准界面 PNG、Design Tokens、点阵位图、本地像素屏渲染器、设备插画、SVG 图标与字体。 |
+| `android/common/` | 编译期共享的原生 Java 源码（UI 常量 `UiContract.java`、渲染、电源/亮屏控制、共享底部音量条、单列导航与 PTT 契约）；不包含模型调用或共享密钥。 |
+| `android/config/` | 打包进对讲 APK 的默认提示词 `android/config/prompts/default.txt` 与公开示例配置 `android/config/device.example.json`。 |
 | `android/scripts/` | 纯 Python 构建、离线单测、依赖下载校验、OTA 清单生成（`release_manifest.py`）与显式 ADB 工具（`device.py` 支持 `doctor`/`install`/`home`/`status`/`device-owner`）。 |
-| `config/` | `config/radio-ui/` 为 UI 文案、布局、计时与回归场景的单一事实源；另含打包进对讲 APK 的默认提示词 `config/prompts/default.txt` 与公开示例配置 `config/device.example.json`。 |
-| `tools/simulator/` | 独立 Design Studio 导出的固定发行副本，覆盖全部 4 个手台应用的单页设计目录、Android 实图比对与旧版交互模拟器（`/lab`）。该工作台源码位于独立维护的外部仓库 `neo-talkie-design-studio`（不在本开源仓库内），本仓库仅保留导出的固定发行副本。 |
-| `tools/ui/` | UI 契约代码生成（`generate.mjs`）与 CI Android SDK 初始化脚本（`ci-android.sh`）。 |
 | `tools/midscene/` | 显式启动的 mx_b5 真机视觉验收。用 Midscene Test 驱动物理按键路径、回归静音离线对讲并生成本地 HTML 报告，独立于离线测试。 |
 | `tools/scripts/` | 开源发布前敏感信息与公开源检查（`check-public.py`），不访问设备或外部服务。 |
 
-根目录 `Makefile` 协调各独立子工程，仓库根目录无 `package.json` 或 Node 依赖。Android 工程直接通过 Python + JDK 17 + Android SDK 构建，无 Gradle，构建 APK 不依赖 Node 运行时。调整源码目录时须保留被忽略的 `data/android/private/` 本地签名密钥与私有配置。
+仓库根目录不设 `Makefile` 或根 `package.json`，保持根目录精简，各子目录按各自原生命令构建与测试。Android 工程直接通过 Python + JDK 17 + Android SDK 构建，无 Gradle，构建 APK 不依赖 Node 运行时。调整源码目录时须保留被忽略的 `data/android/private/` 本地签名密钥与私有配置。
 
 每次调整模块、协议、依赖或目录边界时，须在同一次变更中同步更新本索引及对应架构文档。
 
@@ -31,23 +31,23 @@
 - **无触屏实体按键设计**：所有手台应用均按无触屏设备设计。首页、菜单、模式选择和应用内对话框的可操作项须单列纵向排列；上、下键逐项移动可见焦点，确定键执行当前项，返回键返回上级或退出。完整操作路径须仅靠实体按键走通，不得依赖触摸、左右键或横排按钮。
 - **蓝牙交接**：仅桌面 `BluetoothControlService` 的串行执行器经 `BluetoothHardware` 操作适配器电源、名称及 ROM 角色。音箱和配网通过 `BluetoothLease` 申请，清理本地资源后才能释放。保留仲裁与恢复模型测试，见[蓝牙生命周期](docs/architecture.md#蓝牙生命周期)。
 - **机型适配隔离**：新增机型时，将厂商按键广播、屏幕参数与 ROM 差异集中在设备适配代码中；频道、模型配置、历史记录与手机通信协议沿用通用实现。
-- **UI 契约与视觉验收**：严禁直接手改生成的 UI 文件，须修改 `config/radio-ui/` 后运行 `make ui-generate` 重新生成。真机界面回归统一由 `tools/midscene/` E2E 视觉验收覆盖。
+- **UI 常量与视觉验收**：共享 UI 文案、布局、配色与计时常量直接维护在 `android/common/src/com/neotalkie/device/UiContract.java`。真机界面回归统一由 `tools/midscene/` E2E 视觉验收覆盖。
 - **构建、测试与部署**：
-  - 环境准备：`make setup`、`make android-setup`
-  - 构建与离线测试：`make build`（构建全部 4 个 APK，或 `python3 android/scripts/build.py <launcher|talk|audio-link|lan-link>` 单编）、`make test`（含 `android-test`、`sdk-test`、`check-public`）
-  - 真机部署：`make install SERIAL=<SERIAL>`（安装全部 4 个 APK 并校验 Device Owner）或用明确序列号覆盖安装本次改动涉及的 APK；改动通过构建和测试后，默认保留本地签名覆盖安装到已连接的目标手台并打开应用供操作者测试，设备离线或目标不明确时说明部署状态。
+  - Android：`python3 android/scripts/setup.py`、`python3 android/scripts/build.py`（或单编 `launcher|talk|audio-link|lan-link`）、`python3 android/scripts/test.py`
+  - Voice over Lan SDK：`npm --prefix voice-over-lan-sdk ci --ignore-scripts && npm --prefix voice-over-lan-sdk test`
+  - 微信小程序：`npm --prefix miniprogram ci --ignore-scripts && npm --prefix miniprogram run build && npm --prefix miniprogram test`
+  - 公开源码预检：`python3 tools/scripts/check-public.py`
+  - 真机部署：`python3 android/scripts/device.py --serial <SERIAL> install`（安装全部 4 个 APK 并校验 Device Owner）或用明确序列号覆盖安装本次改动涉及的 APK；改动通过构建和测试后，默认保留本地签名覆盖安装到已连接的目标手台并打开应用供操作者测试，设备离线或目标不明确时说明部署状态。
 
 ## 核心文档
 
-- [Android 工程与各应用说明](android/README.md) / [电脑端开发工具](tools/README.md)
+- [Android 工程与各应用说明](android/README.md) · [微信小程序助手](miniprogram/README.md) · [Design Kit](design-kit/README.md) · [Voice over Lan SDK](voice-over-lan-sdk/README.md) · [开发工具](tools/README.md)
 - [系统架构与模块边界](docs/architecture.md)
 - [手台配置服务、按应用定制表单与后台管理设计](docs/device-configuration.md)
 - [BLE 配网与局域网管理协议](docs/ble-provisioning.md)
 - [OTA 静默更新与发布流水线](docs/ota.md)
 - [新设备启用、SDK 与 ADB 配置](docs/getting-started.md)
 - [离线验证与真机验收记录](docs/verification.md)
-- [UI 一致性契约与视觉走查流程](docs/radio-ui-contract.md)
-- [离线手台模拟器](docs/radio-simulator.md) / [命名场景目录](docs/radio-simulator-states.md)
 - [项目 Backlog](docs/backlog.md)
 
 接入模式 `apiMode` 必填且仅支持 `payg`。方舟问答使用 `arkApiKey`，豆包语音识别与 3.0 合成使用 `speechApiKey`，留空沿用已保存的对应按量密钥。普通读取仅返回密钥状态，加密 BLE 同步使用 `includeKey=true` 临时回显，手机草稿不保存密钥。Agent Plan 暂停使用，不复用旧套餐或单字段密钥。每个频道的 `speaker` 由用户选择豆包 3.0 预置音色，未选或旧版音色留空待选，不根据频道名、提示词或语种代选。
