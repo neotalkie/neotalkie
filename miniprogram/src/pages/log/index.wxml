@@ -1,0 +1,18 @@
+<view class="log-page">
+ <view class="log-head">
+  <view>{{date}} · {{environment}}</view>
+  <view class="log-tools">
+   <text>仅本次运行 · 最新在上</text>
+   <button bindtap="toggle">{{all?'只看关键':'查看全部'}}</button>
+   <button bindtap="refresh">刷新</button>
+  </view>
+ </view>
+ <scroll-view scroll-y class="log-body">
+  <view wx:if="{{!rows.length}}" class="log-empty">暂无操作日志，扫描或连接设备后可在这里查看。</view>
+  <view wx:for="{{rows}}" wx:key="id" class="log-row {{item.failed?'log-error':''}}">
+   <text class="log-time">{{item.time}}</text>
+   <view class="log-message"><text class="log-label">{{item.label}}</text> {{item.detail}}<text wx:if="{{item.count}}"> ×{{item.count}}</text></view>
+  </view>
+  <view class="log-end"></view>
+ </scroll-view>
+</view>

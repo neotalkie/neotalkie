@@ -38,7 +38,7 @@ python3 android/scripts/device.py --serial YOUR_SERIAL home
 
 ```sh
 mkdir -p data/private
-cp config/device.example.json data/private/device.json
+cp android/config/device.example.json data/private/device.json
 chmod 600 data/private/device.json
 # 用本机编辑器保留 apiMode=payg，填写 arkApiKey、speechApiKey、model（已开通的模型/endpoint ID）及 speaker（3.0 预置音色 ID）。
 python3 android/scripts/provision.py --serial YOUR_SERIAL --config data/private/device.json

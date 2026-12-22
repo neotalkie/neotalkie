@@ -38,7 +38,9 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: packages/voice-over-lan-sdk/package-lock.json
+          cache-dependency-path: |
+            voice-over-lan-sdk/package-lock.json
+            miniprogram/package-lock.json
 
       - uses: actions/setup-java@v4
         with:
@@ -62,7 +64,8 @@ jobs:
       - name: Prepare SDK and dependencies
         run: |
           sdkmanager 'platforms;android-28' 'build-tools;35.0.0' 'platform-tools'
-          make setup
+          npm --prefix voice-over-lan-sdk ci --ignore-scripts
+          npm --prefix miniprogram ci --ignore-scripts
           python3 android/scripts/setup.py
 
       - name: Decode release keystore
@@ -82,7 +85,12 @@ jobs:
         run: python3 android/scripts/build.py all
 
       - name: Run offline verification
-        run: make test
+        run: |
+          python3 android/scripts/test.py
+          npm --prefix voice-over-lan-sdk test
+          npm --prefix miniprogram run build
+          npm --prefix miniprogram test
+          python3 tools/scripts/check-public.py
 
       - name: Generate OTA manifest and tag
         id: meta

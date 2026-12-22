@@ -1,0 +1,1466 @@
+[
+  {
+    "id": "ready",
+    "name": "新对话",
+    "note": "两行大字 · 等待按下 PTT",
+    "group": "对话流程",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "continue",
+    "name": "继续追问",
+    "note": "五分钟上下文 · 可创建新对话",
+    "group": "对话流程",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "listening",
+    "name": "正在听",
+    "note": "PTT 电平 · 固定讲话提示",
+    "group": "对话流程",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "recognizing",
+    "name": "识别收尾",
+    "note": "松手后仅显示状态，不显示 ASR",
+    "group": "对话流程",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "thinking",
+    "name": "思考中",
+    "note": "两行系统提示",
+    "group": "对话流程",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "searching",
+    "name": "联网查询",
+    "note": "查询状态与提示",
+    "group": "对话流程",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "synthesizing",
+    "name": "合成中",
+    "note": "开始生成回答",
+    "group": "对话流程",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "short-answer",
+    "name": "短回答",
+    "note": "正文从首行开始",
+    "group": "对话流程",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "long-answer",
+    "name": "长回答 / 翻行",
+    "note": "四行大字 · 上下键翻看",
+    "group": "对话流程",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "finished",
+    "name": "播报完成",
+    "note": "3 秒保留 · 翻看延长至 5 秒",
+    "group": "对话流程",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "volume",
+    "name": "调整音量",
+    "note": "两行横条 · 原厂 0–5 档",
+    "group": "边界与反馈",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "limit",
+    "name": "录音即将到限",
+    "note": "30 秒上限 · 自动提交",
+    "group": "边界与反馈",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "weak-wifi",
+    "name": "弱信号 / 低电量",
+    "note": "灰色外弧 · 白色电池",
+    "group": "边界与反馈",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "charging",
+    "name": "正在充电",
+    "note": "白色闪电 · 保留电量刻度",
+    "group": "边界与反馈",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "offline",
+    "name": "网络未连接",
+    "note": "离线提示",
+    "group": "边界与反馈",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "error",
+    "name": "服务异常",
+    "note": "两行错误提示",
+    "group": "边界与反馈",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "too-short",
+    "name": "说话太短",
+    "note": "不超过一秒 · 丢弃识别并跳过生成",
+    "group": "边界与反馈",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "nospeech",
+    "name": "没听清",
+    "note": "空转写提示",
+    "group": "边界与反馈",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "device",
+    "name": "设备状态",
+    "note": "设备、电池、内存与音量",
+    "group": "系统页面",
+    "app": "launcher",
+    "activity": "StatusActivity"
+  },
+  {
+    "id": "network",
+    "name": "网络状态",
+    "note": "Wi-Fi 与连接信息",
+    "group": "系统页面",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "checks",
+    "name": "连通检测",
+    "note": "模拟检测 · 无外部请求",
+    "group": "系统页面",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "results",
+    "name": "检测结果",
+    "note": "模拟结果 · 翻页查看",
+    "group": "系统页面",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "home",
+    "name": "NeoTalkie 桌面",
+    "note": "上下选择 · 确认打开",
+    "group": "系统页面",
+    "app": "launcher",
+    "activity": "HomeActivity"
+  },
+  {
+    "id": "sleep",
+    "name": "息屏",
+    "note": "按电源键返回",
+    "group": "系统页面",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "unconfigured",
+    "name": "待配置 / 请先配置",
+    "note": "固定两行，不展开",
+    "group": "系统提示",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "audio-busy",
+    "name": "暂不可用 / 音频被占用",
+    "note": "固定两行，不展开",
+    "group": "系统提示",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "clear-failed",
+    "name": "清除失败 / 请稍后重试",
+    "note": "固定两行，不展开",
+    "group": "系统提示",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "record-check",
+    "name": "录音检查 / 录制3秒",
+    "note": "固定两行，不展开",
+    "group": "系统提示",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "playback-check",
+    "name": "回放检查 / 正在回放",
+    "note": "固定两行，不展开",
+    "group": "系统提示",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "check-done",
+    "name": "检查完成 / 已自动停止",
+    "note": "固定两行，不展开",
+    "group": "系统提示",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "capture-stopped",
+    "name": "检查完成 / 已停止录音",
+    "note": "固定两行，不展开",
+    "group": "系统提示",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "capture-peak",
+    "name": "检查完成 / 峰值32768",
+    "note": "固定两行，不展开",
+    "group": "系统提示",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "capture-failed",
+    "name": "检查失败 / 检查诊断文件",
+    "note": "固定两行，不展开",
+    "group": "系统提示",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "stopped",
+    "name": "已停止 / 已停止",
+    "note": "固定两行，不展开",
+    "group": "系统提示",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "error-请先配置",
+    "name": "连接失败 / 请先配置",
+    "note": "安全错误文案",
+    "group": "系统提示",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "error-录音异常",
+    "name": "连接失败 / 录音异常",
+    "note": "安全错误文案",
+    "group": "系统提示",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "error-播放异常",
+    "name": "连接失败 / 播放异常",
+    "note": "安全错误文案",
+    "group": "系统提示",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "error-请检查网络",
+    "name": "连接失败 / 请检查网络",
+    "note": "安全错误文案",
+    "group": "系统提示",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "error-请稍后重试",
+    "name": "连接失败 / 请稍后重试",
+    "note": "安全错误文案",
+    "group": "系统提示",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "two-lines",
+    "name": "恰好两行",
+    "note": "20 px 固定大字 · 保留侧键图标",
+    "group": "正文边界",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "third-line",
+    "name": "第三行展开",
+    "note": "20 px 固定大字 · 保留侧键图标",
+    "group": "正文边界",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "four-lines",
+    "name": "恰好四行",
+    "note": "20 px 固定大字 · 保留侧键图标",
+    "group": "正文边界",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "scroll-middle",
+    "name": "翻看中段",
+    "note": "20 px 固定大字 · 保留侧键图标",
+    "group": "正文边界",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "scroll-end",
+    "name": "翻看末尾",
+    "note": "20 px 固定大字 · 保留侧键图标",
+    "group": "正文边界",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "mixed-text",
+    "name": "中英文混排",
+    "note": "20 px 固定大字 · 保留侧键图标",
+    "group": "正文边界",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "fade-out-half",
+    "name": "底部文案淡出 50ms",
+    "note": "过渡中间帧 · 图标保留",
+    "group": "正文边界",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "fade-in-half",
+    "name": "底部文案恢复 50ms",
+    "note": "恢复中间帧 · 图标保留",
+    "group": "正文边界",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "finished-short",
+    "name": "短回答结束",
+    "note": "保留三秒",
+    "group": "正文边界",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "listening-followup",
+    "name": "追问输入",
+    "note": "有上下文 · ASR 始终隐藏",
+    "group": "正文边界",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "meter-0",
+    "name": "麦克风电平 0%",
+    "note": "PTT 中央电平高度",
+    "group": "电平与等待",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "meter-5",
+    "name": "麦克风电平 5%",
+    "note": "PTT 中央电平高度",
+    "group": "电平与等待",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "meter-50",
+    "name": "麦克风电平 50%",
+    "note": "PTT 中央电平高度",
+    "group": "电平与等待",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "meter-100",
+    "name": "麦克风电平 100%",
+    "note": "PTT 中央电平高度",
+    "group": "电平与等待",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "progress-0",
+    "name": "思考等待 0 秒",
+    "note": "前快后慢，不伪装完成",
+    "group": "电平与等待",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "progress-500",
+    "name": "思考等待 0.5 秒",
+    "note": "前快后慢，不伪装完成",
+    "group": "电平与等待",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "progress-1500",
+    "name": "思考等待 1.5 秒",
+    "note": "前快后慢，不伪装完成",
+    "group": "电平与等待",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "progress-2500",
+    "name": "思考等待 2.5 秒",
+    "note": "前快后慢，不伪装完成",
+    "group": "电平与等待",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "progress-15000",
+    "name": "思考等待 15 秒",
+    "note": "前快后慢，不伪装完成",
+    "group": "电平与等待",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "volume-0",
+    "name": "音量 0/5",
+    "note": "原厂六个位置（含静音）",
+    "group": "音量与状态栏",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "volume-1",
+    "name": "音量 1/5",
+    "note": "原厂六个位置（含静音）",
+    "group": "音量与状态栏",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "volume-2",
+    "name": "音量 2/5",
+    "note": "原厂六个位置（含静音）",
+    "group": "音量与状态栏",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "volume-3",
+    "name": "音量 3/5",
+    "note": "原厂六个位置（含静音）",
+    "group": "音量与状态栏",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "volume-4",
+    "name": "音量 4/5",
+    "note": "原厂六个位置（含静音）",
+    "group": "音量与状态栏",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "volume-5",
+    "name": "音量 5/5",
+    "note": "原厂六个位置（含静音）",
+    "group": "音量与状态栏",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "volume-overlay",
+    "name": "回答时调整音量",
+    "note": "音量覆盖底部正文",
+    "group": "音量与状态栏",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "wifi-0",
+    "name": "Wi-Fi 0/4 格",
+    "note": "未亮弧线为灰色",
+    "group": "音量与状态栏",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "wifi-1",
+    "name": "Wi-Fi 1/4 格",
+    "note": "未亮弧线为灰色",
+    "group": "音量与状态栏",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "wifi-2",
+    "name": "Wi-Fi 2/4 格",
+    "note": "未亮弧线为灰色",
+    "group": "音量与状态栏",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "wifi-3",
+    "name": "Wi-Fi 3/4 格",
+    "note": "未亮弧线为灰色",
+    "group": "音量与状态栏",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "wifi-4",
+    "name": "Wi-Fi 4/4 格",
+    "note": "未亮弧线为灰色",
+    "group": "音量与状态栏",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "battery-empty",
+    "name": "电池 0%",
+    "note": "白色状态栏",
+    "group": "音量与状态栏",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "battery-unknown",
+    "name": "电池 未知",
+    "note": "白色状态栏",
+    "group": "音量与状态栏",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "battery-full",
+    "name": "电池 100%",
+    "note": "白色状态栏",
+    "group": "音量与状态栏",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "battery-full-charging",
+    "name": "电池 100% / 充电",
+    "note": "白色状态栏",
+    "group": "音量与状态栏",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "header-mobile",
+    "name": "移动网络",
+    "note": "4 格蜂窝信号图标，不显示「移动」文字",
+    "group": "音量与状态栏",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "header-other",
+    "name": "其他联网",
+    "note": "显示文字，不绘制蜂窝图标",
+    "group": "音量与状态栏",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "device-1",
+    "name": "电池状态",
+    "note": "设备状态分页",
+    "group": "菜单与设备",
+    "app": "launcher",
+    "activity": "StatusActivity"
+  },
+  {
+    "id": "device-2",
+    "name": "存储与内存",
+    "note": "设备状态分页",
+    "group": "菜单与设备",
+    "app": "launcher",
+    "activity": "StatusActivity"
+  },
+  {
+    "id": "device-3",
+    "name": "运行状态",
+    "note": "设备状态分页",
+    "group": "菜单与设备",
+    "app": "launcher",
+    "activity": "StatusActivity"
+  },
+  {
+    "id": "device-charging",
+    "name": "电池：已接电源",
+    "note": "电源状态可编辑",
+    "group": "菜单与设备",
+    "app": "launcher",
+    "activity": "StatusActivity"
+  },
+  {
+    "id": "device-full",
+    "name": "电池：已充满",
+    "note": "电池状态可编辑",
+    "group": "菜单与设备",
+    "app": "launcher",
+    "activity": "StatusActivity"
+  },
+  {
+    "id": "device-unknown",
+    "name": "电池：未知",
+    "note": "无有效电量读数",
+    "group": "菜单与设备",
+    "app": "launcher",
+    "activity": "StatusActivity"
+  },
+  {
+    "id": "device-no-battery",
+    "name": "无电池信息",
+    "note": "跳过电池页，仅三页",
+    "group": "菜单与设备",
+    "app": "launcher",
+    "activity": "StatusActivity"
+  },
+  {
+    "id": "device-no-config",
+    "name": "语音配置未加载",
+    "note": "配置缺失",
+    "group": "菜单与设备",
+    "app": "launcher",
+    "activity": "StatusActivity"
+  },
+  {
+    "id": "network-address",
+    "name": "Wi-Fi 地址",
+    "note": "仅展示模拟参数，无网络请求",
+    "group": "网络页面",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "network-quality",
+    "name": "Wi-Fi 质量",
+    "note": "仅展示模拟参数，无网络请求",
+    "group": "网络页面",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "network-offline",
+    "name": "网络未连接",
+    "note": "仅展示模拟参数，无网络请求",
+    "group": "网络页面",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "network-mobile",
+    "name": "当前移动网络",
+    "note": "仅展示模拟参数，无网络请求",
+    "group": "网络页面",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "network-other",
+    "name": "其他网络",
+    "note": "仅展示模拟参数，无网络请求",
+    "group": "网络页面",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "network-no-info",
+    "name": "Wi-Fi 无详细信息",
+    "note": "仅展示模拟参数，无网络请求",
+    "group": "网络页面",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "network-unknown",
+    "name": "地址尚未分配",
+    "note": "仅展示模拟参数，无网络请求",
+    "group": "网络页面",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "network-unicode",
+    "name": "多语言网络名称",
+    "note": "仅展示模拟参数，无网络请求",
+    "group": "网络页面",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "checking-0",
+    "name": "正在检测：语音识别",
+    "note": "返回取消 · 不连接服务",
+    "group": "服务检测",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "checking-1",
+    "name": "正在检测：语言模型",
+    "note": "返回取消 · 不连接服务",
+    "group": "服务检测",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "checking-2",
+    "name": "正在检测：语音合成",
+    "note": "返回取消 · 不连接服务",
+    "group": "服务检测",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "results-empty",
+    "name": "尚无检测结果",
+    "note": "空结果页",
+    "group": "服务检测",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "result-pass-0",
+    "name": "语音识别：通过",
+    "note": "单项详情",
+    "group": "服务检测",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "result-pass-1",
+    "name": "语言模型：通过",
+    "note": "单项详情",
+    "group": "服务检测",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "result-pass-2",
+    "name": "语音合成：通过",
+    "note": "单项详情",
+    "group": "服务检测",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "results-mixed",
+    "name": "部分服务未通过",
+    "note": "汇总页",
+    "group": "服务检测",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "checks-incomplete",
+    "name": "检测未完成",
+    "note": "可返回重新检测",
+    "group": "服务检测",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "check-error-0",
+    "name": "尚未配置密钥",
+    "note": "失败详情 · 消息、耗时、说明均可编辑",
+    "group": "检测错误",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "check-error-1",
+    "name": "连接已关闭",
+    "note": "失败详情 · 消息、耗时、说明均可编辑",
+    "group": "检测错误",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "check-error-2",
+    "name": "连接请求失败",
+    "note": "失败详情 · 消息、耗时、说明均可编辑",
+    "group": "检测错误",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "check-error-3",
+    "name": "服务拒绝连接",
+    "note": "失败详情 · 消息、耗时、说明均可编辑",
+    "group": "检测错误",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "check-error-4",
+    "name": "响应格式异常",
+    "note": "失败详情 · 消息、耗时、说明均可编辑",
+    "group": "检测错误",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "check-error-5",
+    "name": "服务关闭连接",
+    "note": "失败详情 · 消息、耗时、说明均可编辑",
+    "group": "检测错误",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "check-error-6",
+    "name": "连接超时",
+    "note": "失败详情 · 消息、耗时、说明均可编辑",
+    "group": "检测错误",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "check-error-7",
+    "name": "检测已取消",
+    "note": "失败详情 · 消息、耗时、说明均可编辑",
+    "group": "检测错误",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "check-error-8",
+    "name": "鉴权未通过",
+    "note": "失败详情 · 消息、耗时、说明均可编辑",
+    "group": "检测错误",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "check-error-9",
+    "name": "请求受到限制",
+    "note": "失败详情 · 消息、耗时、说明均可编辑",
+    "group": "检测错误",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "check-error-10",
+    "name": "服务暂不可用",
+    "note": "失败详情 · 消息、耗时、说明均可编辑",
+    "group": "检测错误",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "check-error-11",
+    "name": "接口未通过",
+    "note": "失败详情 · 消息、耗时、说明均可编辑",
+    "group": "检测错误",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "check-error-12",
+    "name": "域名解析失败",
+    "note": "失败详情 · 消息、耗时、说明均可编辑",
+    "group": "检测错误",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "check-error-13",
+    "name": "安全连接失败",
+    "note": "失败详情 · 消息、耗时、说明均可编辑",
+    "group": "检测错误",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "check-error-14",
+    "name": "网络连接失败",
+    "note": "失败详情 · 消息、耗时、说明均可编辑",
+    "group": "检测错误",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "home-1",
+    "name": "桌面：设备设置",
+    "note": "小顶栏 + 44×44 桌面图标与功能说明 · 设备设置入口",
+    "group": "桌面与息屏",
+    "app": "launcher",
+    "activity": "HomeActivity"
+  },
+  {
+    "id": "home-2",
+    "name": "桌面：Android Settings",
+    "note": "位于最后一个入口，说明为操作系统原生设置",
+    "group": "桌面与息屏",
+    "app": "launcher",
+    "activity": "HomeActivity"
+  },
+  {
+    "id": "home-extra",
+    "name": "桌面：其他应用",
+    "note": "动态应用列表、默认像素图标与长标题截断",
+    "group": "桌面与息屏",
+    "app": "launcher",
+    "activity": "HomeActivity"
+  },
+  {
+    "id": "diagnostics-running",
+    "name": "网络测试 · 进行中",
+    "note": "一级菜单、MENU 进入、EXIT 返回、PTT 回到对话",
+    "group": "菜单与详情",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "diagnostics-network",
+    "name": "网络测试 · 翻看网络信息",
+    "note": "一级菜单、MENU 进入、EXIT 返回、PTT 回到对话",
+    "group": "菜单与详情",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "diagnostics-done",
+    "name": "网络测试 · 完成",
+    "note": "一级菜单、MENU 进入、EXIT 返回、PTT 回到对话",
+    "group": "菜单与详情",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "diagnostics-done-1",
+    "name": "网络测试完成 · 第2页",
+    "note": "一级菜单、MENU 进入、EXIT 返回、PTT 回到对话",
+    "group": "菜单与详情",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "diagnostics-done-2",
+    "name": "网络测试完成 · 第3页",
+    "note": "一级菜单、MENU 进入、EXIT 返回、PTT 回到对话",
+    "group": "菜单与详情",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "diagnostics-done-3",
+    "name": "网络测试完成 · 第4页",
+    "note": "一级菜单、MENU 进入、EXIT 返回、PTT 回到对话",
+    "group": "菜单与详情",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "diagnostics-done-4",
+    "name": "网络测试完成 · 第5页",
+    "note": "一级菜单、MENU 进入、EXIT 返回、PTT 回到对话",
+    "group": "菜单与详情",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "diagnostics-done-5",
+    "name": "网络测试完成 · 第6页",
+    "note": "一级菜单、MENU 进入、EXIT 返回、PTT 回到对话",
+    "group": "菜单与详情",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "diagnostics-done-6",
+    "name": "网络测试完成 · 第7页",
+    "note": "一级菜单、MENU 进入、EXIT 返回、PTT 回到对话",
+    "group": "菜单与详情",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "diagnostics-checking-1",
+    "name": "网络测试中 · 语言模型",
+    "note": "一级菜单、MENU 进入、EXIT 返回、PTT 回到对话",
+    "group": "菜单与详情",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "diagnostics-checking-2",
+    "name": "网络测试中 · 语音合成",
+    "note": "一级菜单、MENU 进入、EXIT 返回、PTT 回到对话",
+    "group": "菜单与详情",
+    "app": "talk",
+    "activity": "ServiceStatusActivity"
+  },
+  {
+    "id": "menu-0",
+    "name": "功能菜单 · 网络测试",
+    "note": "上下选择，MENU 进入，EXIT 返回，PTT 回到对话",
+    "group": "菜单与详情",
+    "app": "talk",
+    "activity": "TalkMenuActivity"
+  },
+  {
+    "id": "menu-1",
+    "name": "功能菜单 · 系统状态",
+    "note": "上下选择，MENU 进入，EXIT 返回，PTT 回到对话",
+    "group": "菜单与详情",
+    "app": "talk",
+    "activity": "TalkMenuActivity"
+  },
+  {
+    "id": "launcher-settings",
+    "name": "桌面：设备管理",
+    "note": "独立桌面的网络状态、语音服务诊断与本机信息",
+    "group": "桌面",
+    "app": "launcher",
+    "activity": "StatusActivity"
+  },
+  {
+    "id": "launcher-network",
+    "name": "桌面：网络状态",
+    "note": "仅本机网络信息，不触发语音检查",
+    "group": "桌面",
+    "app": "launcher",
+    "activity": "StatusActivity"
+  },
+  {
+    "id": "launcher-system",
+    "name": "桌面：本机信息",
+    "note": "本机信息不依赖语音配置",
+    "group": "桌面",
+    "app": "launcher",
+    "activity": "StatusActivity"
+  },
+  {
+    "id": "launcher-settings-update",
+    "name": "桌面：设备管理 · 软件更新",
+    "note": "设备管理检测到新版本时显示软件更新入口",
+    "group": "桌面",
+    "app": "launcher",
+    "activity": "StatusActivity"
+  },
+  {
+    "id": "ota-checking",
+    "name": "OTA：检查更新中",
+    "note": "请求 GitHub Release 清单时的等待画面",
+    "group": "软件更新",
+    "app": "launcher",
+    "activity": "StatusActivity"
+  },
+  {
+    "id": "ota-up-to-date",
+    "name": "OTA：已是最新版本",
+    "note": "全部应用已与最新 Release 一致",
+    "group": "软件更新",
+    "app": "launcher",
+    "activity": "StatusActivity"
+  },
+  {
+    "id": "ota-available",
+    "name": "OTA：发现新版本",
+    "note": "检测到新发布版，按确定开始静默安装",
+    "group": "软件更新",
+    "app": "launcher",
+    "activity": "StatusActivity"
+  },
+  {
+    "id": "ota-downloading",
+    "name": "OTA：下载进度",
+    "note": "下载并校验全部待更新 APK",
+    "group": "软件更新",
+    "app": "launcher",
+    "activity": "StatusActivity"
+  },
+  {
+    "id": "ota-installing",
+    "name": "OTA：静默安装进度",
+    "note": "通过 Device Owner 静默安装，无需系统弹窗确认",
+    "group": "软件更新",
+    "app": "launcher",
+    "activity": "StatusActivity"
+  },
+  {
+    "id": "ota-completed",
+    "name": "OTA：更新完成",
+    "note": "全部应用静默安装完成",
+    "group": "软件更新",
+    "app": "launcher",
+    "activity": "StatusActivity"
+  },
+  {
+    "id": "ota-error",
+    "name": "OTA：更新失败",
+    "note": "网络、校验或静默权限异常提示",
+    "group": "软件更新",
+    "app": "launcher",
+    "activity": "StatusActivity"
+  },
+  {
+    "id": "home-ble",
+    "name": "桌面手机配网入口",
+    "note": "第一个入口",
+    "group": "手机配网",
+    "app": "launcher",
+    "activity": "HomeActivity"
+  },
+  {
+    "id": "ble-starting",
+    "name": "开启蓝牙",
+    "note": "固定中文数据验证，不修改 Wi-Fi",
+    "group": "手机配网",
+    "app": "launcher",
+    "activity": "BleSetupActivity"
+  },
+  {
+    "id": "ble-ready",
+    "name": "等待手机",
+    "note": "固定中文数据验证，不修改 Wi-Fi",
+    "group": "手机配网",
+    "app": "launcher",
+    "activity": "BleSetupActivity"
+  },
+  {
+    "id": "ble-connected",
+    "name": "手机连接",
+    "note": "固定中文数据验证，不修改 Wi-Fi",
+    "group": "手机配网",
+    "app": "launcher",
+    "activity": "BleSetupActivity"
+  },
+  {
+    "id": "ble-passed",
+    "name": "收发通过",
+    "note": "固定中文数据验证，不修改 Wi-Fi",
+    "group": "手机配网",
+    "app": "launcher",
+    "activity": "BleSetupActivity"
+  },
+  {
+    "id": "ble-failed",
+    "name": "测试失败",
+    "note": "固定中文数据验证，不修改 Wi-Fi",
+    "group": "手机配网",
+    "app": "launcher",
+    "activity": "BleSetupActivity"
+  },
+  {
+    "id": "ble-unavailable",
+    "name": "蓝牙不可用",
+    "note": "固定中文数据验证，不修改 Wi-Fi",
+    "group": "手机配网",
+    "app": "launcher",
+    "activity": "BleSetupActivity"
+  },
+  {
+    "id": "ble-expired",
+    "name": "验证过期",
+    "note": "固定中文数据验证，不修改 Wi-Fi",
+    "group": "手机配网",
+    "app": "launcher",
+    "activity": "BleSetupActivity"
+  },
+  {
+    "id": "manager-enabled",
+    "name": "后台管理已开启",
+    "note": "已绑定手台的后台管理授权",
+    "group": "手机配网",
+    "app": "launcher",
+    "activity": "BleSetupActivity"
+  },
+  {
+    "id": "manager-enable",
+    "name": "启用后台管理",
+    "note": "已绑定手台的后台管理授权",
+    "group": "手机配网",
+    "app": "launcher",
+    "activity": "BleSetupActivity"
+  },
+  {
+    "id": "manager-disable",
+    "name": "关闭后台管理",
+    "note": "已绑定手台的后台管理授权",
+    "group": "手机配网",
+    "app": "launcher",
+    "activity": "BleSetupActivity"
+  },
+  {
+    "id": "manager-revoke",
+    "name": "解除绑定",
+    "note": "已绑定手台的后台管理授权",
+    "group": "手机配网",
+    "app": "launcher",
+    "activity": "BleSetupActivity"
+  },
+  {
+    "id": "wifi-pair",
+    "name": "核对确认码",
+    "note": "物理授权、加密凭据和实际连接结果",
+    "group": "手机配网",
+    "app": "launcher",
+    "activity": "BleSetupActivity"
+  },
+  {
+    "id": "wifi-approved",
+    "name": "手台已授权",
+    "note": "物理授权、加密凭据和实际连接结果",
+    "group": "手机配网",
+    "app": "launcher",
+    "activity": "BleSetupActivity"
+  },
+  {
+    "id": "wifi-connecting",
+    "name": "正在连接Wi-Fi",
+    "note": "物理授权、加密凭据和实际连接结果",
+    "group": "手机配网",
+    "app": "launcher",
+    "activity": "BleSetupActivity"
+  },
+  {
+    "id": "wifi-success",
+    "name": "配网成功",
+    "note": "物理授权、加密凭据和实际连接结果",
+    "group": "手机配网",
+    "app": "launcher",
+    "activity": "BleSetupActivity"
+  },
+  {
+    "id": "wifi-auth",
+    "name": "认证失败",
+    "note": "物理授权、加密凭据和实际连接结果",
+    "group": "手机配网",
+    "app": "launcher",
+    "activity": "BleSetupActivity"
+  },
+  {
+    "id": "wifi-timeout",
+    "name": "配网超时",
+    "note": "物理授权、加密凭据和实际连接结果",
+    "group": "手机配网",
+    "app": "launcher",
+    "activity": "BleSetupActivity"
+  },
+  {
+    "id": "wifi-cancelled",
+    "name": "取消配网",
+    "note": "物理授权、加密凭据和实际连接结果",
+    "group": "手机配网",
+    "app": "launcher",
+    "activity": "BleSetupActivity"
+  },
+  {
+    "id": "wifi-wifiFailed",
+    "name": "保存或系统失败",
+    "note": "物理授权、加密凭据和实际连接结果",
+    "group": "手机配网",
+    "app": "launcher",
+    "activity": "BleSetupActivity"
+  },
+  {
+    "id": "link-ready",
+    "name": "等待 PTT",
+    "note": "首页 · 蓝牙配对获焦",
+    "group": "互联首页",
+    "app": "audio",
+    "activity": "AudioLinkActivity"
+  },
+  {
+    "id": "link-starting",
+    "name": "正在启用",
+    "note": "蓝牙角色切换中",
+    "group": "互联首页",
+    "app": "audio",
+    "activity": "AudioLinkActivity"
+  },
+  {
+    "id": "link-failed",
+    "name": "启用失败",
+    "note": "保留错误原因，可重新启用",
+    "group": "互联首页",
+    "app": "audio",
+    "activity": "AudioLinkActivity"
+  },
+  {
+    "id": "link-waiting",
+    "name": "等待电脑收音",
+    "note": "首页 · 讲话状态",
+    "group": "互联首页",
+    "app": "audio",
+    "activity": "AudioLinkActivity"
+  },
+  {
+    "id": "link-talking",
+    "name": "正在传音",
+    "note": "首页 · 讲话状态",
+    "group": "互联首页",
+    "app": "audio",
+    "activity": "AudioLinkActivity"
+  },
+  {
+    "id": "link-discoverable",
+    "name": "手台可被发现 120 秒",
+    "note": "配对操作反馈 · 系统提示外观由 ROM 决定",
+    "group": "互联首页",
+    "app": "audio",
+    "activity": "AudioLinkActivity"
+  },
+  {
+    "id": "link-already",
+    "name": "手台已可被发现",
+    "note": "配对操作反馈 · 系统提示外观由 ROM 决定",
+    "group": "互联首页",
+    "app": "audio",
+    "activity": "AudioLinkActivity"
+  },
+  {
+    "id": "link-disabled",
+    "name": "蓝牙尚未开启",
+    "note": "配对操作反馈 · 系统提示外观由 ROM 决定",
+    "group": "互联首页",
+    "app": "audio",
+    "activity": "AudioLinkActivity"
+  },
+  {
+    "id": "link-unavailable",
+    "name": "系统未提供蓝牙配对入口",
+    "note": "配对操作反馈 · 系统提示外观由 ROM 决定",
+    "group": "互联首页",
+    "app": "audio",
+    "activity": "AudioLinkActivity"
+  },
+  {
+    "id": "link-media-volume",
+    "name": "媒体音量",
+    "note": "首页 · 媒体音量 3/5",
+    "group": "互联首页",
+    "app": "audio",
+    "activity": "AudioLinkActivity"
+  },
+  {
+    "id": "link-call-volume",
+    "name": "通话音量",
+    "note": "讲话中 · HFP 扬声器音量 7/15",
+    "group": "互联首页",
+    "app": "audio",
+    "activity": "AudioLinkActivity"
+  },
+  {
+    "id": "home-lan",
+    "name": "Voice over Lan 入口",
+    "note": "桌面独立图标与功能说明",
+    "group": "桌面",
+    "app": "launcher",
+    "activity": "HomeActivity"
+  },
+  {
+    "id": "lan-waiting",
+    "name": "等待 PC 连接",
+    "note": "显示局域网地址与 6 位确认码",
+    "group": "Voice over Lan",
+    "app": "lan",
+    "activity": "LanVoiceActivity"
+  },
+  {
+    "id": "lan-no-wifi",
+    "name": "未连接 Wi-Fi",
+    "note": "无局域网时提示连接 Wi-Fi",
+    "group": "Voice over Lan",
+    "app": "lan",
+    "activity": "LanVoiceActivity"
+  },
+  {
+    "id": "lan-connected",
+    "name": "已连接待机",
+    "note": "6 位确认码校验通过后直连",
+    "group": "Voice over Lan",
+    "app": "lan",
+    "activity": "LanVoiceActivity"
+  },
+  {
+    "id": "lan-talking",
+    "name": "按住 PTT 传音",
+    "note": "仅按住 PTT 采集并推送 PCM 语音",
+    "group": "Voice over Lan",
+    "app": "lan",
+    "activity": "LanVoiceActivity"
+  },
+  {
+    "id": "lan-playing",
+    "name": "播报 PC 语音",
+    "note": "接收 PC 下行 PCM 并支持音量调节",
+    "group": "Voice over Lan",
+    "app": "lan",
+    "activity": "LanVoiceActivity"
+  },
+  {
+    "id": "channel-custom",
+    "name": "自定义频道",
+    "note": "下侧键显示配置名称，按配置顺序循环",
+    "group": "频道",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "channel-long",
+    "name": "长频道名",
+    "note": "名称较长时收在底部单行内",
+    "group": "频道",
+    "app": "talk",
+    "activity": "MainActivity"
+  },
+  {
+    "id": "followup-topic",
+    "name": "追问主题",
+    "note": "待机标题显示上一轮用户发言的六字主题",
+    "group": "对话流程",
+    "app": "talk",
+    "activity": "MainActivity"
+  }
+]

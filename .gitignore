@@ -14,3 +14,5 @@ __pycache__/
 *.pcm
 *.wav
 midscene_run/
+**/project.private.config.json
+miniprogram/src/generated/

@@ -126,7 +126,7 @@ def build(app, build_number=None, release=False):
     for name in ['classes', 'generated', 'dex', 'assets']:
         (OUT / name).mkdir(parents=True)
     if app == 'talk':
-        shutil.copyfile(ROOT / 'config/prompts/default.txt', OUT / 'assets/prompt.txt')
+        shutil.copyfile(ROOT / 'android/config/prompts/default.txt', OUT / 'assets/prompt.txt')
     if app == 'audio-link':
         shutil.copyfile(ROOT / 'LICENSE', OUT / 'assets/LICENSE-APACHE-2.0.txt')
     elif app == 'lan-link':

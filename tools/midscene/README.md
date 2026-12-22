@@ -19,11 +19,11 @@ unset MIDSCENE_MODEL_API_KEY
 - `npm run launcher`：回归 Launcher 桌面全部一级入口（配置本机、喂喂有回音、蓝牙音箱模式、Voice over Lan、设备管理、Android Settings）、配置本机页、设备管理各级菜单与子页面（网络状态、语音服务诊断、本机信息，确认无 USB 调试）以及 Talk 主页按 MENU 不弹出菜单。
 - `npm run smoke`：四个 APK 的基础冒烟与音量条检查，含最后一个故意失败的视觉对照（CLI 因此返回 1，其余正常用例均需通过）。报告位于 `midscene_run/report/`，包含各 App 操作前后的真机截图。同一张按键后截图用于报告与断言，蓝牙和局域网用例仅将底部音量条裁切图发给模型。报告可能含有设备信息和确认码，保存在本机。
 
-此入口独立于离线 `make test`。完整场景覆盖以 `config/radio-ui/scenarios.json` 为准，本轮只覆盖冒烟路径。
+此入口独立于离线单测，本轮覆盖核心冒烟与对讲回归路径。
 
 ## 静音对讲回归
 
-1. 将手台扬声器媒体音量调为 0。安装 `make build` 生成的可调试 Talk APK，确认 `adb -s "$ANDROID_DEVICE_ID" shell run-as com.neotalkie.talk id` 可用。
+1. 将手台扬声器媒体音量调为 0。安装 `python3 android/scripts/build.py talk` 生成的可调试 Talk APK，确认 `adb -s "$ANDROID_DEVICE_ID" shell run-as com.neotalkie.talk id` 可用。
 2. 设置上文的模型环境变量，运行 `npm run talk`。报告保留每个检查点的原生画面和断言。场景标题使用已有场景 ID，组合操作另外标注。
 3. 如也需要四个 APK 冒烟，运行 `npm run smoke`。音量检查使用减小键，适合在媒体音量为 0 时运行。
 
