@@ -2,7 +2,7 @@
 package com.neotalkie.device;
 
 final class UiContract {
-  static final String HASH="930c0ae39e041116e6062673a47d7705c20ddf18653bebfa35803b9e4b78b12e";
+  static final String HASH="99d6da8118f2bcfca88192c27985806e81ca1b318b31472c13930c9ffade5e09";
   static final String T_TEXT_000="";
   static final String T_TEXT_001=" 分钟";
   static final String T_TEXT_003=" 未通过";
@@ -163,7 +163,7 @@ final class UiContract {
   static final String T_BLE_ENTRY="配置本机";
   static final String T_BLE_STARTING="正在开启蓝牙";
   static final String T_BLE_READY="等待手机连接";
-  static final String T_BLE_SCAN="打开「喂喂有回音」";
+  static final String T_BLE_SCAN="打开\"喂喂有回音\"小程序";
   static final String T_BLE_SEARCH_HINT="在小程序中搜索此设备";
   static final String T_BLE_LAST_SYNC="上次同步 ";
   static final String T_BLE_NEVER_SYNCED="--";
