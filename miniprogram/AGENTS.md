@@ -24,13 +24,13 @@
 
 ## 构建、测试与预览发布
 
-发布目录使用 `dist/miniprogram/`，AppID 从环境变量 `NEOTALKIE_WECHAT_APPID` 或忽略的 `data/wechat-appid.txt` 读取。禁止在跟踪文件中写入官方配置。素材变更后同步同级 DesignKit。
+发布目录使用 `dist/miniprogram/`，AppID 从环境变量 `NEOTALKIE_WECHAT_APPID` 或忽略的 `data/wechat-appid.txt` 读取。禁止在跟踪文件中写入官方配置。素材变更后同步仓库内的 `design-kit/`。
 
-依赖环境：Node.js `>= 24.11.0`；`npm test` 中的 BLE/Wi-Fi/LAN 互通测试会调用 **JDK 17** 编译运行同级 `../NeoTalkie` 的 Android Java 互通类（可通过 `NEOTALKIE_FIRMWARE_ROOT`、`NEOTALKIE_JAVA_HOME` 覆盖，默认自动查找 `../NeoTalkie/.tools/android/jdk/Contents/Home`）。
+依赖环境：Node.js `>= 24.11.0`；`npm test` 中的 BLE/Wi-Fi/LAN 互通测试会调用 **JDK 17** 编译运行仓库根目录 `android/` 下的 Java 互通类（可通过 `NEOTALKIE_FIRMWARE_ROOT`、`NEOTALKIE_JAVA_HOME` 覆盖，默认自动查找仓库根目录下的 `.tools/android/jdk/Contents/Home`）。
 
 - 本地构建：`npm run build`（生成加密包、语法检查并打包至 `dist/miniprogram/`）
 - 离线测试：`npm test`（全程离线，不访问外部服务）
-- 真实预览交付：经操作者确认后执行 `npm run preview -- "版本说明"`（调用 `scripts/publish-preview.mjs` 与 `scripts/wechat-devtools.sh` 编译微信工程并在 `data/artifacts/wechat-preview/` 生成真实预览二维码；支持 `NEOTALKIE_WECHAT_CLI`，云端预览目标与配置须保留在环境变量或仓库外）。
+- 真实预览交付：经操作者确认后执行 `npm run preview -- "版本说明"`（调用 `scripts/publish-preview.mjs` 与 `scripts/wechat-devtools.sh` 编译微信工程并在 `data/artifacts/wechat-preview/` 生成真实预览二维码；支持 `NEOTALKIE_WECHAT_CLI`）。
 
 ## 核心文档
 

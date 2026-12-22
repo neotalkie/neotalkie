@@ -22,11 +22,3 @@ if(format==='jpeg'){const renamed=resolve(out,'device-latest.jpg');renameSync(qr
 const manifest=resolve(out,'latest.json');
 writeFileSync(manifest,JSON.stringify({publishedAt:new Date().toISOString(),notes,qr:{format,base64:bytes.toString('base64')}}),{mode:0o600});
 console.log('Preview QR: '+qr);
-// Optional existing admin-preview integration. No account identifiers/credentials in source.
-if (process.env.NEOTALKIE_PREVIEW_OBJECT) {
- const args=['ossutil','cp',manifest,process.env.NEOTALKIE_PREVIEW_OBJECT,'--acl','private','--force'];
- if(process.env.NEOTALKIE_CLOUD_PROFILE)args.push('--profile',process.env.NEOTALKIE_CLOUD_PROFILE);
- if(process.env.NEOTALKIE_CLOUD_REGION)args.push('--region',process.env.NEOTALKIE_CLOUD_REGION);
- execFileSync('aliyun',args,{cwd:root,stdio:'inherit'});
- console.log('Preview metadata synchronized.');
-}
