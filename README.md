@@ -5,16 +5,11 @@
 # NeoTalkie
 
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![Platform: Android 5.1+](https://img.shields.io/badge/Android-5.1%2B-3DDC84?logo=android&logoColor=white)](docs/getting-started.md)
-[![Language: Java](https://img.shields.io/badge/Native-Java-ED8B00?logo=openjdk&logoColor=white)](android/README.md)
-[![Docs PRs Welcome](https://img.shields.io/badge/Docs_PRs-welcome-brightgreen.svg)](#维护与开源说明)
-[![E2E by Midscene](https://badge.midscenejs.com/by-midscene)](https://www.midscenejs.com/)
+[![Platform: Android 8.1](https://img.shields.io/badge/Android-8.1-3DDC84?logo=android&logoColor=white)](docs/getting-started.md)
 
-**NeoTalkie: 唤醒经典对讲机，变成可自由魔改的语音 AI 硬件**
+**唤醒经典对讲机，变成可自由魔改的语音 AI 硬件**
 
-> NeoTalkie: Reawaken the classic walkie-talkie as hackable voice AI hardware.
-
-[改造潜力](#安卓对讲机的巨大改造潜力) · [NeoTalkie OS](#neotalkie-os) · [Design Kit](#design-kit为-160128-小屏而生的像素风设计体系) · [仓库结构](#仓库结构) · [硬件与购买](#硬件平台与购买渠道) · [快速启动](#快速启动) · [维护与合作](#维护与开源说明)
+**Reawaken the classic walkie-talkie as hackable voice AI hardware.**
 
 ---
 
@@ -26,8 +21,8 @@
    - 机身自带大尺寸侧面 PTT 键、顶部物理音量旋钮以及上下侧键 / MENU / EXIT，单手盲操即可完成按住说话、切频道与调音量。
    - 内置麦克风、专为人声外放调校的大功率扬声器、160×128 屏幕及长续航电池，省去音频腔体与整机结构打样。
    - 标配 4G SIM 卡槽、Wi-Fi、经典蓝牙与 BLE——除了连 Wi-Fi，插上一张流量卡就能走在马路上随时联网对讲，同时满足手机无线配网需求。
-2. **成本极低，整机约 300 元**
-   - 只需 300 元左右即可买到带外壳、屏幕、喇叭和电池的完整成机，比从零采购开发板、模组和 3D 打印外壳的 DIY 方案更便宜、更可靠。
+2. **成本极低，整机仅 200 多元**
+   - 只需 200 多元即可买到带外壳、屏幕、喇叭和电池的完整成机，比从零采购开发板、模组和 3D 打印外壳的 DIY 方案更便宜、更可靠。
 3. **丰富的 Android 开发生态**
    - 它本质上就是一台运行 Android 的设备，对应的主控方案与开发板经过了长期、大规模的量产验证，硬件驱动与外设支持十分完善。
    - 拥有海量现成的 Android 开发工具链与开源生态，插上 USB 即可 ADB 调试并直接安装 APK；会写原生 Android 或使用 AI 编程助手（Claude Code / Codex / Cursor），就能快速上手魔改。
@@ -126,53 +121,22 @@ NeoTalkie OS 默认开放完整的 ADB 调试环境，想要二次开发时插�
 
 ## 硬件平台与购买渠道
 
-目前我们只适配了一台机器：`mx_b5`（其他同类安卓手台也欢迎自行参考适配，通常只需核对实体按键键值、PTT 厂商广播与系统权限差异）。
+目前适配机型：**弘讯 T60**（其他同类安卓手台也欢迎自行参考适配）。
 
-### `mx_b5` 硬件规格概览
+### 弘讯 T60 硬件规格
 
-- **系统与芯片**：Android 5.1.1，高通 MSM8909 四核处理器，RAM _待核实_ / ROM _待核实_
-- **屏幕与交互**：160×128 横屏，无触屏，纯实体按键（侧面大 PTT 键、上下侧键、MENU / EXIT、顶部音量旋钮）
-- **连接与音频**：Wi-Fi（2.4GHz）、经典蓝牙 + BLE、内置麦克风与专为人声外放调校的大功率扬声器
-- **调试与续航**：USB ADB 调试（可直接安装 APK）；电池容量：_待核实_
+- **系统**：Android 8.1
+- **处理器**：高通 MSM8909
+- **内存与存储**：4GB + 512MB
+- **屏幕尺寸**：1.77 英寸
+- **电池**：3000mAh 可拆卸电池
+- **充电接口**：USB Type-C
 
-<!-- TODO: 补充 RAM / ROM / 电池容量等具体规格 -->
+### 购买渠道
 
-### 推荐厂家与购买渠道
+- **预刷了 NeoTalkie 固件的弘讯 T60** · [淘宝购买](https://m.tb.cn/h.jBjnMgE)
 
-建议购买前向商家确认所选版本已预刷 NeoTalkie 固件，这样就可以省去搭建编译环境和首次刷机的步骤。
-
-- **宏讯 T60** · [淘宝购买](https://m.tb.cn/h.jBjnMgE)
-
-> **重要免责声明**：NeoTalkie 为纯开源软件项目，本项目不生产、不销售任何硬件设备，也不负责任何硬件售后。硬件本身的质量、合规认证、固件预刷履约以及一切售后服务请全部直接联系对应厂家或销售商家处理；预刷固件不含任何 AI 对话额度，到手后需自行配置第三方云服务 API Key。
-
----
-
-## 快速启动
-
-### 一键复制 Prompt，让你的 AI 直接开工
-
-克隆仓库后，用你顺手的 AI 编程助手（Claude Code、Codex、Cursor 等）打开本项目，直接复制下面两行 Prompt 丢给它——仓库里的开发规范、硬件特性、踩坑记录和构建流程都已经整理成了清晰文档，AI 读完就能带你一步到位。
-
-**1）新机上手：检查环境、编译 APK 并刷入已连接的手台**
-
-```text
-请先阅读 AGENTS.md、docs/getting-started.md、docs/architecture.md 和 docs/verification.md，掌握本项目的硬件特性、按键/蓝牙踩坑记录与构建规则。
-然后帮我检查本机 JDK/Android SDK 环境，完成依赖准备、离线构建与测试，并引导我通过 ADB 将 APK 安装到已连接的手台。
-```
-
-**2）二次开发与魔改：基于现有架构给手台加新功能或改像素界面**
-
-```text
-请先阅读 AGENTS.md、docs/architecture.md 和 docs/verification.md，了解无触屏实体按键规范、共享音量条及 mx_b5 硬件踩坑经验。
-我想基于这套底座给手台实现【在这里写下你的想法，例如：一个像素风番茄钟 / 自定义按键快捷工具】，请先给我拆解方案并开始开发。
-```
-
-### 各模块构建与技术文档
-
-具体的环境依赖、构建打包、测试与真机安装说明分别维护在各子目录及文档中：
-
-- **模块开发指南**：[Android 工程](android/README.md) · [微信小程序助手](miniprogram/README.md) · [Design Kit](design-kit/README.md) · [Voice over Lan SDK](voice-over-lan-sdk/README.md) · [开发工具](tools/README.md)
-- **入门与架构**：[开发总览与约束](AGENTS.md) · [新设备启用](docs/getting-started.md) · [系统架构与模块边界](docs/architecture.md) · [BLE 配网与后台管理](docs/ble-provisioning.md) · [手台配置服务约定](docs/device-configuration.md) · [OTA 静默更新与发布流水线](docs/ota.md) · [真机验收记录](docs/verification.md) · [项目 Backlog](docs/backlog.md)
+> NeoTalkie 为纯开源软件项目，不生产也不销售硬件，设备质量、预刷履约与售后请直接联系商家；预刷固件不含 AI 额度，到手后需自行配置第三方云服务 API Key。
 
 ---
 
