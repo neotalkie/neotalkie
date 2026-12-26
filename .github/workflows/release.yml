@@ -90,7 +90,6 @@ jobs:
           npm --prefix voice-over-lan-sdk test
           npm --prefix miniprogram run build
           npm --prefix miniprogram test
-          python3 tools/scripts/check-public.py
 
       - name: Generate OTA manifest and tag
         id: meta

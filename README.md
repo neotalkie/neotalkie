@@ -1,11 +1,11 @@
 <p align="center">
-  <img src="docs/assets/banner.png" alt="NeoTalkie — 唤醒经典对讲机，可自由魔改的语音 AI 硬件" width="100%" />
+  <img src="assets/banner.png" alt="NeoTalkie — 唤醒经典对讲机，可自由魔改的语音 AI 硬件" width="100%" />
 </p>
 
 # NeoTalkie
 
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![Platform: Android 8.1](https://img.shields.io/badge/Android-8.1-3DDC84?logo=android&logoColor=white)](docs/getting-started.md)
+[![Platform: Android 8.1](https://img.shields.io/badge/Android-8.1-3DDC84?logo=android&logoColor=white)](android/README.md)
 
 **唤醒经典对讲机，变成可自由魔改的语音 AI 硬件**
 
@@ -27,23 +27,18 @@
 
 ### 首个适配机型：弘讯 T60
 
-为了把想法先落到一台具体可用的设备上，我们选定了 **弘讯 T60** 作为首个完整适配的参考机型（后续会继续扩展更多同类安卓手台，也欢迎社区参考适配）：
+本项目选定了 **弘讯 T60** 作为首个完整适配的参考机型：
 
-- **参考规格**：Android 8.1 · 高通 MSM8909 · 4GB + 512MB · 1.77 英寸屏 · 3000mAh 可拆卸电池 · Type-C
+- **参考规格**：Android 8.1 · 高通 MSM8909 · 512MB RAM + 4GB 存储 · 1.77 英寸屏（160×128）· 3000mAh 可拆卸电池 · Type-C
 - **获取硬件**：[预刷 NeoTalkie 固件的弘讯 T60（淘宝购买）](https://m.tb.cn/h.jBjnMgE)
 
-> NeoTalkie 为纯开源软件项目，不生产也不销售硬件，设备质量、预刷履约与售后请联系商家；预刷固件不含 AI 额度，到手后需自行配置第三方云服务 API Key。
+> 预刷固件由厂家代刷，本项目不提供也不承诺任何硬件售后服务，硬件相关服务请直接联系厂家。
 
 ---
 
 ## NeoTalkie OS
 
-我们为这台传统对讲机定义了一整套开源软件方案，具体包括：
-
-- **AI 语音对讲**
-- **蓝牙模式**
-- **小屏设计**
-- **开放调试环境**
+本项目定义了一整套开源方案，包括以下部分：
 
 ### 1. AI 语音对讲与扩展应用
 
@@ -53,7 +48,7 @@
 
 🎙️ **[喂喂有回音（AI 对讲）](android/talk/)** — 本项目最核心的主力应用。接入火山大模型，完整还原用传统对讲机和 AI 实时语音对讲的体验：**按住侧面 PTT 说话、松手即听回答**。支持多频道切换（按一下下侧键即可轮换频道），并可在配套微信小程序上为不同频道配置预设的人物人设、提示词与多种音色，同时支持上下文追问与播报时长控制。
 
-![喂喂有回音 AI 语音对讲界面](docs/assets/screens/strip-talk.png)
+![喂喂有回音 AI 语音对讲界面](assets/screens/strip-talk.png)
 
 #### (b) 两个趣味扩展模式
 
@@ -62,7 +57,7 @@
 - 🔊 **[蓝牙音箱模式](android/audio-link/)** — 把对讲机变成一台便携蓝牙音箱（纯 A2DP Sink 媒体播放）：打开配对后，手机或电脑连上就能把音频外放到手台大功率扬声器，并可通过顶部旋钮调节音量。
 - 🌐 **[Voice over Lan](android/lan-link/)** — 把对讲机上所有的实体按键状态和双向语音音频暴露在局域网上，供 PC 端直接订阅与控制。仓库直接配套提供 Node.js JS/TS 客户端 SDK（[`voice-over-lan-sdk/`](voice-over-lan-sdk/README.md)），如果你暂时不想折腾设备端代码，直接用电脑接收订阅就能快速玩出各种花样。
 
-![蓝牙音箱模式与 Voice over Lan 界面](docs/assets/screens/strip-extensions.png)
+![蓝牙音箱模式与 Voice over Lan 界面](assets/screens/strip-extensions.png)
 
 ### 2. 为它重新设计：小屏交互与 NeoTalkie 桌面
 
@@ -70,16 +65,16 @@
 
 🏠 **[NeoTalkie 桌面](android/launcher/)** 就是这套设计落地的直观体现——我们把整套上层界面与交互全改了：全面适配手台实体按键（上下键切换菜单、MENU 确认、EXIT 返回、转动顶部旋钮呼出底部像素音量条）。点亮屏幕，就能在顶栏一眼看到时间、电量与信号状态；主菜单直达配置本机、喂喂有回音、蓝牙音箱模式、Voice over Lan、设备管理与系统设置，在任意界面按住侧面 PTT 键还能直接唤醒对讲。
 
-![NeoTalkie 桌面界面总览](docs/assets/screens/strip-launcher.png)
+![NeoTalkie 桌面界面总览](assets/screens/strip-launcher.png)
 
 ### 3. 无线配网与直连云端（BYOK）体验
 
 针对无触屏设备无法直接输密码、填长密钥的问题，同时为了压低语音对话延迟，仓库打通了从配网到对话的完整链路：
 
-- **BLE 加密同步配网 + 亮屏局域网管理**：在手台桌面打开「配置本机」（进入「手机配置」页），用本仓库自带的微信小程序助手（[`miniprogram/`](miniprogram/README.md)）通过 BLE 建立 X25519 + AES-256-GCM 加密会话，即可下发 Wi-Fi 与模型配置并自动完成绑定；此后手台亮屏时可经同一 Wi-Fi 自动重连，随时修改频道与查看对话记录。设备端同时公开了 [BLE 与局域网协议](docs/ble-provisioning.md) 及 [配置服务约定](docs/device-configuration.md)，也可用 `android/scripts/provision.py`（ADB）或自建上位机替代。
+- **BLE 加密同步配网 + 亮屏局域网管理**：在手台桌面打开「配置本机」（进入「手机配置」页），用本仓库自带的微信小程序助手（[`miniprogram/`](miniprogram/README.md)）通过 BLE 建立 X25519 + AES-256-GCM 加密会话，即可下发 Wi-Fi 与模型配置并自动完成绑定；此后手台亮屏时可经同一 Wi-Fi 自动重连，随时修改频道与查看对话记录，也可用 `android/scripts/provision.py`（ADB）或自建上位机替代。
 - **自带 Key 直连云厂商（BYOK）**：手台内 ASR / LLM / TTS 全部直连你配置的第三方云厂商，无中间商转发——消除中转耗时（Every second matters）、密钥与对话只留本地、按官方定价透明计费。仅支持按量付费（`payg`）。填写方舟 API Key、豆包语音 API Key 和模型 ID，并为各频道选择豆包语音合成 3.0 音色。
 
-![无线配网与后台管理界面](docs/assets/screens/strip-provisioning.png)
+![无线配网与后台管理界面](assets/screens/strip-provisioning.png)
 
 ### 4. 开放调试环境
 
@@ -114,28 +109,14 @@ NeoTalkie OS 默认开放完整的 ADB 调试环境，想要二次开发时插�
 
 ## 仓库结构
 
-各子目录独立使用原生工具链构建与测试，按需进入对应目录即可：
-
-| 目录 | 说明 | 文档 |
-| --- | --- | --- |
-| [`android/`](android/) | 手台端 4 个独立 Android APK（桌面与配网/OTA、喂喂有回音 AI 对讲、蓝牙音箱模式、Voice over Lan）及构建/ADB 脚本 | [android/README.md](android/README.md) |
-| [`miniprogram/`](miniprogram/) | 配套微信小程序助手与移动端静态原型（BLE 加密配网、频道/音色配置、局域网记录同步） | [miniprogram/README.md](miniprogram/README.md) |
-| [`design-kit/`](design-kit/) | 160×128 设计体系资产：183 张基准界面 PNG、Design Tokens、点阵位图、本地渲染器、插画、图标与字体 | [design-kit/README.md](design-kit/README.md) |
-| [`voice-over-lan-sdk/`](voice-over-lan-sdk/) | Node.js JavaScript/TypeScript 客户端 SDK（`@neotalkie/voice-over-lan`），对接手台 Voice over Lan 服务 | [voice-over-lan-sdk/README.md](voice-over-lan-sdk/README.md) |
-| [`tools/`](tools/) | Midscene 真机视觉冒烟测试（`midscene/`）与开源发布预检脚本（`scripts/check-public.py`） | [tools/README.md](tools/README.md) |
-| [`docs/`](docs/) | 系统架构、新设备启用、BLE/局域网协议、OTA 静默更新与真机验收记录 | [docs/architecture.md](docs/architecture.md) |
+- **[`android/`](android/)**：手台端 4 个独立 Android APK（桌面与配网/OTA、喂喂有回音 AI 对讲、蓝牙音箱模式、Voice over Lan）及构建/ADB 脚本
+- **[`miniprogram/`](miniprogram/)**：配套微信小程序助手与移动端静态原型（BLE 加密配网、频道/音色配置、局域网记录同步）
+- **[`design-kit/`](design-kit/)**：160×128 像素风设计体系资产（183 张基准界面 PNG、Design Tokens、点阵位图、本地渲染器、插画、图标与字体）
+- **[`voice-over-lan-sdk/`](voice-over-lan-sdk/)**：Node.js JavaScript/TypeScript 客户端 SDK（`@neotalkie/voice-over-lan`），对接手台 Voice over Lan 服务
 
 ---
 
 ## 维护与开源说明
-
-### 维护方式
-
-- **🤖 AI 协作开发**：项目由人工设计把关、AI 协作编写，也鼓励你直接用 AI 读代码、修问题或适配手头的新设备。
-- **📝 欢迎硬件实测文档**：相比大段代码，我们更希望能一起记录不同机型的真实硬件经验——比如按键键值、ROM 广播、蓝牙与音频差异或踩坑笔记，这类文档 PR 会优先合并。
-- **🔧 代码合入说明**：维护精力有限，代码方面主要合并关键修复，其余新功能建议或一般性 PR 可能无法逐一回复。
-
-把 NeoTalkie 当作你的起跑线，叫上 AI 助手，尽情把它改成你想要的样子吧。
 
 ### 开源协议与免责声明
 
@@ -147,8 +128,4 @@ NeoTalkie OS 默认开放完整的 ADB 调试环境，想要二次开发时插�
 
 ### 联系与合作
 
-我们非常欢迎更多硬件厂商与供应链伙伴提供合适的设备接入 NeoTalkie，一起探索 AI 时代高可玩性硬件的更多可能。
-
-如果你手上有合适的安卓手台、便携音频设备或相关合作想法，欢迎发邮件联系：
-
-- **联系邮箱**：`ottomao[at]gmail.com`（发信时请将 `[at]` 替换为标准邮箱分隔符）
+欢迎硬件厂商、供应链伙伴及有合作想法的朋友发邮件至 `ottomao[at]gmail.com`（发信时将 `[at]` 替换为 `@`），一起探索 AI 时代高可玩性硬件的更多可能。
