@@ -55,8 +55,6 @@
 
 针对无触屏设备不便直接输入密码与长密钥的问题，在手台桌面打开「配置本机」后，可通过配套的微信小程序助手（[`miniprogram/`](miniprogram/README.md)）经蓝牙（BLE）加密完成 Wi-Fi 与模型配置；绑定后手台亮屏时可经同一局域网自动重连，随时调整频道与查看对话记录。
 
-![无线配网与后台管理界面](assets/screens/strip-provisioning.png)
-
 ### 4. 开放调试环境
 
 NeoTalkie OS 默认开放完整的 ADB 调试环境，想要二次开发时插上 USB 数据线就能直接调试、装包，不需要繁琐的解锁折腾。你可以直接用 Claude Code / Codex 或任意熟悉的安卓应用开发工具来开发和魔改自己的应用。
@@ -80,17 +78,8 @@ NeoTalkie OS 默认开放完整的 ADB 调试环境，想要二次开发时插�
   <img src="design-kit/preview/design-principles.png" alt="NeoTalkie Design Kit 总览：视觉语言、交互原则与设计资产" width="100%" />
 </p>
 
-<p align="center">
-  <img src="design-kit/preview/screens.png" alt="183 张 160×128 像素基准界面总览" width="100%" />
-</p>
-
-<p align="center">
-  <img src="design-kit/preview/assets.png" alt="NeoTalkie 设备插画与 22 个 SVG 图标预览" width="100%" />
-</p>
-
 **开箱即用的设计资产一览**（详情见 [`design-kit/README.md`](design-kit/README.md)）：
 
-- **183 张基准界面 PNG**：`160×128` 原始尺寸，完整覆盖桌面与配网（45 张）、AI 语音对讲（122 张）、蓝牙音箱（11 张）与 Voice over Lan（5 张）全部状态。
 - **跨端 Design Tokens & 点阵位图**：手台参数 [`radio.json`](design-kit/tokens/radio.json)、点阵位图 [`bitmaps.json`](design-kit/tokens/bitmaps.json) 与移动端 CSS 变量 [`mobile.css`](design-kit/tokens/mobile.css)。
 - **本地 160×128 像素屏渲染器**：零第三方依赖的网页预览与 PNG 导出工具（[`design-kit/renderer/`](design-kit/renderer/)）。
 - **插画、图标与字体**：6 张 M1 / S1 设备插画与配网线稿、22 个可编辑 SVG 图标，以及与真机一致的裁剪版思源黑体与 Roboto 字体。
@@ -101,7 +90,7 @@ NeoTalkie OS 默认开放完整的 ADB 调试环境，想要二次开发时插�
 
 - **[`android/`](android/)**：手台端 4 个独立 Android APK（桌面与配网/OTA、喂喂有回音 AI 对讲、蓝牙音箱模式、Voice over Lan）及构建/ADB 脚本
 - **[`miniprogram/`](miniprogram/)**：配套微信小程序助手与移动端静态原型（BLE 加密配网、频道/音色配置、局域网记录同步）
-- **[`design-kit/`](design-kit/)**：160×128 像素风设计体系资产（183 张基准界面 PNG、Design Tokens、点阵位图、本地渲染器、插画、图标与字体）
+- **[`design-kit/`](design-kit/)**：160×128 像素风设计体系资产（Design Tokens、点阵位图、本地渲染器、插画、图标与字体）
 - **[`voice-over-lan-sdk/`](voice-over-lan-sdk/)**：Node.js JavaScript/TypeScript 客户端 SDK（`@neotalkie/voice-over-lan`），对接手台 Voice over Lan 服务
 
 ---
