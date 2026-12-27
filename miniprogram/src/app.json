@@ -1,0 +1,21 @@
+{
+  "pages": [
+    "pages/home/index",
+    "pages/voices/index",
+    "pages/bluetooth/index",
+    "pages/detail/index",
+    "pages/log/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "NeoTalkie 蓝牙工具",
+    "navigationBarBackgroundColor": "#f3f2ed",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f3f2ed",
+    "navigationStyle": "custom"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "usingComponents": {
+    "pixel": "/components/pixel/index"
+  }
+}

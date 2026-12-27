@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>NeoTalkie 160×128 像素屏渲染器</title>
+    <link rel="stylesheet" href="../tokens/mobile.css" />
+    <style>
+      @font-face {
+        font-family: "Radio Latin";
+        src: url("../fonts/Roboto-Regular.woff2") format("woff2");
+      }
+      @font-face {
+        font-family: "Radio CJK";
+        src: url("../fonts/NotoSansHans-Regular.woff2") format("woff2");
+      }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        min-height: 100vh;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--font-sans);
+        display: flex;
+        flex-direction: column;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px 28px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--line);
+      }
+      .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--title); font-size: 15px; }
+      .tag {
+        font-family: var(--font-mono); font-size: 11px; font-weight: 600;
+        color: var(--accent); background: var(--accent-soft); border: 1px solid var(--accent-border);
+        padding: 3px 9px; border-radius: var(--r-pill);
+      }
+      .actions { display: flex; align-items: center; gap: 10px; }
+      button {
+        font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+        border-radius: var(--r-sm); padding: 8px 14px; border: 1px solid var(--line-strong);
+        background: var(--surface); color: var(--title);
+      }
+      button.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+      button.primary:hover { background: var(--accent-hover); }
+      main {
+        flex: 1;
+        max-width: 1040px;
+        width: 100%;
+        margin: 0 auto;
+        padding: 28px;
+        display: grid;
+        grid-template-columns: 1.2fr 340px;
+        gap: 24px;
+        align-items: start;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--r-lg);
+        padding: 22px;
+        box-shadow: var(--card-shadow);
+      }
+      .stage-bar {
+        display: flex; align-items: center; justify-content: space-between;
+        margin-bottom: 20px; gap: 12px;
+      }
+      .seg {
+        display: inline-flex; background: var(--seg-track); padding: 3px; border-radius: var(--r-sm); gap: 2px;
+      }
+      .seg button {
+        border: none; background: transparent; color: var(--ink-secondary);
+        padding: 6px 11px; font-size: 12px; border-radius: 7px;
+      }
+      .seg button.active { background: var(--seg-active-bg); color: var(--seg-active-fg); }
+      .stage-well {
+        background: var(--surface-subtle);
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        min-height: 430px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        padding: 24px;
+      }
+      .screen-frame {
+        position: relative;
+        background: #121316;
+        padding: 10px;
+        border-radius: 12px;
+        box-shadow: 0 18px 40px rgba(21, 22, 24, 0.22);
+      }
+      .screen-wrap { position: relative; line-height: 0; }
+      canvas { display: block; image-rendering: pixelated; border-radius: 2px; }
+      .grid-overlay {
+        position: absolute; inset: 0; pointer-events: none;
+        background-image:
+          linear-gradient(to right, rgba(255,255,255,0.09) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(255,255,255,0.09) 1px, transparent 1px);
+      }
+      .spec-line {
+        font-family: var(--font-mono); font-size: 12px; color: var(--ink-secondary);
+      }
+      .panel h2 { font-size: 14px; color: var(--title); margin-bottom: 14px; }
+      .field { margin-bottom: 14px; }
+      .field label { display: block; font-size: 12px; font-weight: 600; color: var(--ink-secondary); margin-bottom: 6px; }
+      .field input, .field textarea, .field select {
+        width: 100%; font: inherit; font-size: 13px; color: var(--title);
+        background: var(--input-bg); border: 1px solid var(--line-strong);
+        border-radius: var(--r-sm); padding: 8px 10px;
+      }
+      .field textarea { resize: vertical; min-height: 82px; line-height: 1.5; }
+      .inline { display: flex; align-items: center; gap: 14px; font-size: 12px; color: var(--ink-secondary); }
+      .inline label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+      .note {
+        margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line);
+        font-size: 12px; line-height: 1.6; color: var(--ink-secondary);
+      }
+      .note code { font-family: var(--font-mono); font-size: 11px; color: var(--title); background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <span>NEOTALKIE</span>
+        <span class="tag">160×128 RENDERER</span>
+      </div>
+      <div class="actions">
+        <button id="export-1x">导出 160×128 PNG</button>
+        <button id="export-4x" class="primary">导出 4× 展示图</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="card">
+        <div class="stage-bar">
+          <div class="seg" id="templates">
+            <button data-tpl="home" class="active">桌面图标</button>
+            <button data-tpl="menu">三行菜单</button>
+            <button data-tpl="status">状态卡片</button>
+            <button data-tpl="talk">对话大字</button>
+          </div>
+          <div class="inline">
+            <label><input type="checkbox" id="grid" checked /> 像素网格</label>
+            <select id="zoom" aria-label="缩放">
+              <option value="1">1×</option>
+              <option value="2">2×</option>
+              <option value="3" selected>3×</option>
+              <option value="4">4×</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="stage-well">
+          <div class="screen-frame">
+            <div class="screen-wrap">
+              <canvas id="screen" width="160" height="128"></canvas>
+              <div class="grid-overlay" id="grid-overlay"></div>
+            </div>
+          </div>
+          <div class="spec-line">160 × 128 px · tokens/radio.json · tokens/bitmaps.json</div>
+        </div>
+      </section>
+
+      <aside class="card panel">
+        <h2>页面内容</h2>
+        <div class="field">
+          <label for="title">标题 / 状态提示</label>
+          <input id="title" type="text" value="喂喂有回音" />
+        </div>
+        <div class="field">
+          <label for="body">正文（菜单与状态页支持换行）</label>
+          <textarea id="body">按住 PTT 语音对讲</textarea>
+        </div>
+        <div class="field">
+          <label for="clock">状态栏时间（3×5 点阵）</label>
+          <input id="clock" type="text" value="15:30" maxlength="5" />
+        </div>
+        <div class="field">
+          <label for="selected">焦点索引（0–2）</label>
+          <input id="selected" type="number" min="0" max="3" value="0" />
+        </div>
+        <p class="note">
+          渲染器直接读取 <code>tokens/radio.json</code>、<code>tokens/bitmaps.json</code> 与 <code>fonts/</code>。修改 <code>renderer/screen.js</code> 即可快速绘制自定义 160×128 界面。
+        </p>
+      </aside>
+    </main>
+
+    <script type="module">
+      import { renderScreen } from "./screen.js";
+
+      const PRESETS = {
+        home: { title: "喂喂有回音", body: "按住 PTT 语音对讲", selected: 0 },
+        menu: { title: "功能菜单", body: "新建对话\n切换频道\n本机信息", selected: 1 },
+        status: { title: "蓝牙配网已就绪", body: "NeoTalkie-A1B2\n在小程序中搜索此设备", selected: 0 },
+        talk: { title: "正在听", body: "松开发送语音", selected: 0 },
+      };
+
+      const [tokens, bitmaps] = await Promise.all([
+        fetch("../tokens/radio.json").then((r) => r.json()),
+        fetch("../tokens/bitmaps.json").then((r) => r.json()),
+      ]);
+      await document.fonts.ready;
+
+      const canvas = document.getElementById("screen");
+      const ctx = canvas.getContext("2d");
+      const gridOverlay = document.getElementById("grid-overlay");
+      const $ = (id) => document.getElementById(id);
+
+      const state = { template: "home", clock: "15:30", ...PRESETS.home };
+
+      function draw() {
+        const zoom = Number($("zoom").value);
+        canvas.style.width = `${160 * zoom}px`;
+        canvas.style.height = `${128 * zoom}px`;
+        gridOverlay.style.display = $("grid").checked && zoom >= 2 ? "block" : "none";
+        gridOverlay.style.backgroundSize = `${zoom}px ${zoom}px`;
+        renderScreen(ctx, tokens, bitmaps, state);
+      }
+
+      document.querySelectorAll("#templates button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#templates button").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          state.template = btn.dataset.tpl;
+          Object.assign(state, PRESETS[state.template]);
+          $("title").value = state.title;
+          $("body").value = state.body;
+          $("selected").value = state.selected;
+          draw();
+        });
+      });
+
+      $("title").addEventListener("input", (e) => { state.title = e.target.value; draw(); });
+      $("body").addEventListener("input", (e) => { state.body = e.target.value; draw(); });
+      $("clock").addEventListener("input", (e) => { state.clock = e.target.value; draw(); });
+      $("selected").addEventListener("input", (e) => { state.selected = Number(e.target.value) || 0; draw(); });
+      $("zoom").addEventListener("change", draw);
+      $("grid").addEventListener("change", draw);
+
+      function exportPng(scale) {
+        const out = document.createElement("canvas");
+        out.width = 160 * scale;
+        out.height = 128 * scale;
+        const octx = out.getContext("2d");
+        octx.imageSmoothingEnabled = false;
+        octx.drawImage(canvas, 0, 0, out.width, out.height);
+        const a = document.createElement("a");
+        a.download = `neotalkie-${state.template}-${scale}x.png`;
+        a.href = out.toDataURL("image/png");
+        a.click();
+      }
+      $("export-1x").addEventListener("click", () => exportPng(1));
+      $("export-4x").addEventListener("click", () => exportPng(4));
+
+      draw();
+    </script>
+  </body>
+</html>

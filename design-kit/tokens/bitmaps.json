@@ -1,0 +1,153 @@
+{
+  "digits": {
+    "description": "3x5 pixel-art digits 0-9 for the status bar clock and battery readout. Each row is a 3-bit mask (MSB = left pixel).",
+    "width": 3,
+    "height": 5,
+    "glyphs": [
+      [
+        7,
+        5,
+        5,
+        5,
+        7
+      ],
+      [
+        2,
+        6,
+        2,
+        2,
+        7
+      ],
+      [
+        7,
+        1,
+        7,
+        4,
+        7
+      ],
+      [
+        7,
+        1,
+        7,
+        1,
+        7
+      ],
+      [
+        5,
+        5,
+        7,
+        1,
+        1
+      ],
+      [
+        7,
+        4,
+        7,
+        1,
+        7
+      ],
+      [
+        7,
+        4,
+        7,
+        5,
+        7
+      ],
+      [
+        7,
+        1,
+        2,
+        2,
+        2
+      ],
+      [
+        7,
+        5,
+        7,
+        5,
+        7
+      ],
+      [
+        7,
+        5,
+        7,
+        1,
+        7
+      ]
+    ]
+  },
+  "bolt": {
+    "description": "6x12 charging bolt icon for the status bar battery. Each row is a 6-bit mask (MSB = left pixel).",
+    "width": 6,
+    "height": 12,
+    "rows": [
+      6,
+      6,
+      12,
+      12,
+      24,
+      31,
+      62,
+      12,
+      12,
+      24,
+      16,
+      16
+    ]
+  },
+  "pageArrows": {
+    "description": "7x11 up/down pagination indicator rendered as [x, y, width, height] pixel rectangles.",
+    "width": 7,
+    "height": 11,
+    "rects": [
+      [
+        3,
+        0,
+        1,
+        1
+      ],
+      [
+        2,
+        1,
+        3,
+        1
+      ],
+      [
+        1,
+        2,
+        5,
+        1
+      ],
+      [
+        0,
+        3,
+        7,
+        1
+      ],
+      [
+        0,
+        7,
+        7,
+        1
+      ],
+      [
+        1,
+        8,
+        5,
+        1
+      ],
+      [
+        2,
+        9,
+        3,
+        1
+      ],
+      [
+        3,
+        10,
+        1,
+        1
+      ]
+    ]
+  }
+}

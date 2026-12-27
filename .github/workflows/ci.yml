@@ -1,0 +1,56 @@
+name: Checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            voice-over-lan-sdk/package-lock.json
+            miniprogram/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Configure Android SDK tools
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -maxdepth 3 -name sdkmanager -type f 2>/dev/null | head -n 1)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "::error::sdkmanager not found under $SDK_ROOT/cmdline-tools"
+            exit 1
+          fi
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+      - name: Build and test Android apps
+        run: |
+          sdkmanager 'platforms;android-28' 'build-tools;35.0.0' 'platform-tools'
+          python3 android/scripts/setup.py
+          python3 android/scripts/build.py
+          python3 android/scripts/test.py
+      - name: Test Voice over Lan SDK
+        run: |
+          npm --prefix voice-over-lan-sdk ci --ignore-scripts
+          npm --prefix voice-over-lan-sdk test
+      - name: Build and test MiniProgram
+        run: |
+          npm --prefix miniprogram ci --ignore-scripts
+          npm --prefix miniprogram run build
+          npm --prefix miniprogram test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: neotalkie-development-build
+          path: |
+            android/launcher/build/neotalkie-launcher.apk
+            android/talk/build/neotalkie-talk.apk
+            android/audio-link/build/neotalkie-audio-link.apk
+            android/lan-link/build/neotalkie-lan-link.apk

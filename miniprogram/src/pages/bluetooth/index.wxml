@@ -1,0 +1,30 @@
+<view class="shell sheet">
+ <view class="sheet-head" style="padding-top:{{navTop}}px"><view class="wx-sub-left"><button class="wx-sys-back" bindtap="back"><image src="/assets/icons/chevronLeft0.svg" style="width:22px;height:22px"/></button><view class="wx-sub-title">选择附近手台</view></view></view>
+ <view class="sheet-body">
+  <view class="card ble-guide-card">
+   <view class="ble-guide-art">
+    <view class="radio-art-compact"><image src="/assets/radio.png" mode="aspectFill"/></view>
+    <view class="ble-guide-badge {{scanning?'breathing':''}}"><image src="/assets/icons/bluetooth1.svg" style="width:14px;height:14px"/></view>
+   </view>
+   <view class="ble-guide-copy">
+    <view class="ble-guide-title">打开手台「手机配置」</view>
+    <view class="ble-guide-sub">无需配对确认码，选定手台即可直接读写配置</view>
+   </view>
+  </view>
+  <view class="ble-list-head">
+   <view class="section-title"><image src="/assets/icons/dots-{{scanning||devices.length?'orange':'muted'}}.svg" style="width:14px;height:6px"/>附近手台</view>
+   <view wx:if="{{scanning}}" class="pill-badge accent"><view class="status-dot accent" style="width:6px;height:6px"/>扫描中…</view>
+   <button wx:else class="section-action" bindtap="start">重新扫描</button>
+  </view>
+  <view wx:if="{{devices.length}}" class="ble-device-list">
+   <button wx:for="{{devices}}" wx:key="deviceId" class="pick-row {{selectedId===item.deviceId?'selected':''}}" bindtap="pick" data-id="{{item.deviceId}}" data-name="{{item.name}}"><view class="list-left"><view class="list-icon-box"><image src="/assets/icons/radio0.svg" style="width:17px;height:17px"/></view><view><view class="list-title">{{item.name}}</view><view class="list-sub">信号 {{item.RSSI}} dBm</view></view></view><image src="/assets/icons/chevronRight0.svg" style="width:16px;height:16px"/></button>
+  </view>
+  <view wx:else class="card ble-empty-stage">
+   <view wx:if="{{scanning}}" class="prov-echo"><image class="prov-echo-arc a1" src="/assets/icons/echo-arc-1.svg"/><image class="prov-echo-arc a2" src="/assets/icons/echo-arc-2.svg"/><image class="prov-echo-arc a3" src="/assets/icons/echo-arc-3.svg"/></view>
+   <view class="ble-empty-title">{{scanning?'正在搜索附近的手台…':'暂未发现手台'}}</view>
+   <view class="ble-empty-sub">{{scanning?'请确认手台处于「手机配置」页且蓝牙已开启':status}}</view>
+  </view>
+  <view wx:if="{{result}}" class="notice">{{result}}</view>
+ </view>
+ <view class="sheet-foot"><button class="btn primary full" disabled="{{scanning}}" bindtap="start">{{scanning?'扫描中…':'扫描附近手台'}}</button></view>
+</view>

@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NeoTalkie · Voice over Lan</title>
+<style>
+:root { --bg:#0d1417; --card:#142026; --border:#253842; --fg:#eaf2f5; --muted:#8aa0aa; --orange:#f04e1a; --teal:#42b49a; --sky:#38bdf8; }
+* { box-sizing:border-box; }
+body { margin:0; font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; background:var(--bg); color:var(--fg); padding:24px 16px; }
+main { max-width:680px; margin:0 auto; display:grid; gap:16px; }
+header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+h1 { margin:0; font-size:20px; letter-spacing:.02em; }
+.badge { padding:4px 10px; border-radius:999px; font-size:12px; background:#1e2f38; color:var(--muted); border:1px solid var(--border); }
+.badge.on { background:rgba(66,180,154,.16); color:var(--teal); border-color:rgba(66,180,154,.45); }
+.card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px; }
+.card h2 { margin:0 0 12px; font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); }
+form { display:flex; gap:8px; flex-wrap:wrap; }
+input { flex:1; min-width:160px; padding:10px 12px; border-radius:8px; border:1px solid var(--border); background:#0a1013; color:var(--fg); font:18px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.2em; text-align:center; }
+button { padding:10px 18px; border-radius:8px; border:0; background:var(--orange); color:#fff; font-weight:600; cursor:pointer; }
+button.secondary { background:#233540; color:var(--fg); }
+button:disabled { opacity:.45; cursor:default; }
+.keys { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+.key { border:1px solid var(--border); border-radius:8px; padding:14px 10px; text-align:center; background:#0f191e; transition:border-color .1s,background .1s; }
+.key strong { display:block; font-size:15px; }
+.key span { font-size:12px; color:var(--muted); }
+.key.active { border-color:var(--orange); background:rgba(240,78,26,.18); }
+.key.active.ptt { border-color:var(--teal); background:rgba(66,180,154,.2); }
+.meter-row { display:flex; align-items:center; gap:12px; }
+.meter { flex:1; height:12px; background:#0a1013; border:1px solid var(--border); border-radius:6px; overflow:hidden; }
+.meter > i { display:block; height:100%; width:0%; background:linear-gradient(90deg,var(--teal),var(--sky)); transition:width 60ms linear; }
+.hint { margin:8px 0 0; font-size:12px; color:var(--muted); }
+pre { margin:0; max-height:220px; overflow:auto; padding:10px; background:#0a1013; border:1px solid var(--border); border-radius:8px; font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace; color:#b8ccd4; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Voice over Lan</h1>
+      <div class="hint" id="sub">输入手台屏幕上的 6 位确认码建立连接</div>
+    </div>
+    <span class="badge" id="state">未连接</span>
+  </header>
+
+  <section class="card">
+    <h2>连接认证</h2>
+    <form id="auth-form">
+      <input id="code" inputmode="numeric" maxlength="7" placeholder="000 000" autocomplete="one-time-code" required>
+      <button type="submit" id="connect-btn">连接</button>
+      <button type="button" class="secondary" id="disconnect-btn" disabled>断开</button>
+    </form>
+    <p class="hint" id="auth-msg">本页面用于实时查看手台按键状态与监听 PTT 语音。</p>
+  </section>
+
+  <section class="card">
+    <h2>实体按键实时状态</h2>
+    <div class="keys">
+      <div class="key ptt" id="k-ptt"><strong>PTT</strong><span>松开</span></div>
+      <div class="key" id="k-up"><strong>上键 (F7)</strong><span>松开</span></div>
+      <div class="key" id="k-down"><strong>下键 (F8)</strong><span>松开</span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>手台 PTT 语音监听</h2>
+    <div class="meter-row">
+      <div class="meter"><i id="level"></i></div>
+      <span id="audio-state" class="hint" style="margin:0">空闲</span>
+    </div>
+    <p class="hint">仅当手台按住 PTT 键时采集并推送 16 kHz 单声道 PCM 语音。</p>
+  </section>
+
+  <section class="card">
+    <h2>实时事件日志</h2>
+    <pre id="log"></pre>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let ws = null, audioCtx = null, nextPlayTime = 0, rxFrames = 0;
+
+function log(msg) {
+  const t = new Date().toTimeString().slice(0, 8);
+  const el = $("log");
+  el.textContent = `[${t}] ${msg}\n` + el.textContent.slice(0, 8000);
+}
+
+function setState(connected, text) {
+  const b = $("state");
+  b.textContent = text;
+  b.className = "badge" + (connected ? " on" : "");
+  $("connect-btn").disabled = connected;
+  $("disconnect-btn").disabled = !connected;
+}
+
+function setKey(key, down) {
+  const el = $("k-" + key);
+  if (!el) return;
+  el.classList.toggle("active", down);
+  el.querySelector("span").textContent = down ? "按下" : "松开";
+}
+
+function ensureAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+  if (audioCtx.state === "suspended") audioCtx.resume();
+}
+
+function playPcm16(buffer) {
+  const view = new Int16Array(buffer);
+  let sum = 0;
+  const floats = new Float32Array(view.length);
+  for (let i = 0; i < view.length; i++) {
+    const v = view[i] / 32768;
+    floats[i] = v;
+    sum += v * v;
+  }
+  const rms = Math.sqrt(sum / Math.max(1, view.length));
+  $("level").style.width = Math.min(100, Math.round(rms * 260)) + "%";
+  rxFrames++;
+  try {
+    ensureAudio();
+    const audioBuf = audioCtx.createBuffer(1, floats.length, 16000);
+    audioBuf.copyToChannel(floats, 0);
+    const src = audioCtx.createBufferSource();
+    src.buffer = audioBuf;
+    src.connect(audioCtx.destination);
+    const now = audioCtx.currentTime;
+    if (nextPlayTime < now) nextPlayTime = now + 0.02;
+    src.start(nextPlayTime);
+    nextPlayTime += audioBuf.duration;
+  } catch (e) {}
+}
+
+$("auth-form").addEventListener("submit", ev => {
+  ev.preventDefault();
+  const code = $("code").value.replace(/\D/g, "");
+  if (code.length !== 6) { $("auth-msg").textContent = "请输入 6 位数字确认码"; return; }
+  ensureAudio();
+  const proto = location.protocol === "https:" ? "wss://" : "ws://";
+  ws = new WebSocket(proto + location.host + "/ws");
+  ws.binaryType = "arraybuffer";
+  setState(false, "正在连接…");
+  ws.onopen = () => {
+    ws.send(JSON.stringify({ type: "auth", code, client: "Web Status" }));
+  };
+  ws.onmessage = ev => {
+    if (ev.data instanceof ArrayBuffer) {
+      playPcm16(ev.data);
+      return;
+    }
+    let msg;
+    try { msg = JSON.parse(ev.data); } catch { return; }
+    if (msg.type === "auth_ok") {
+      setState(true, "已连接 · " + (msg.device || "NeoTalkie"));
+      $("auth-msg").textContent = "认证通过，正在监听手台实时事件。";
+      log("已连接到 " + (msg.device || "NeoTalkie"));
+    } else if (msg.type === "auth_err") {
+      const reason = msg.reason === "already_connected" ? "手台已被其他设备占用"
+        : msg.reason === "code_rotated" ? "输错次数过多，手台已刷新确认码"
+        : msg.reason === "rate_limited" ? "请稍后再试" : "确认码错误";
+      $("auth-msg").textContent = reason;
+      log("认证失败: " + msg.reason);
+    } else if (msg.type === "key") {
+      setKey(msg.key, msg.state === "down");
+      log(`按键 ${msg.key.toUpperCase()} ${msg.state === "down" ? "按下" : "松开"}`);
+    } else if (msg.type === "audio_up_start") {
+      rxFrames = 0; nextPlayTime = 0;
+      $("audio-state").textContent = "正在接收语音…";
+      log("开始接收 PTT 语音");
+    } else if (msg.type === "audio_up_end") {
+      $("level").style.width = "0%";
+      $("audio-state").textContent = "空闲";
+      log(`语音结束 (${rxFrames} 帧)`);
+    }
+  };
+  ws.onclose = () => {
+    setState(false, "已断开");
+    setKey("ptt", false); setKey("up", false); setKey("down", false);
+    $("level").style.width = "0%";
+    $("audio-state").textContent = "空闲";
+    log("连接已断开");
+    ws = null;
+  };
+});
+
+$("disconnect-btn").addEventListener("click", () => { if (ws) ws.close(); });
+</script>
+</body>
+</html>

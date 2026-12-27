@@ -1,0 +1,195 @@
+<view class="shell">
+<view class="wx-nav-bar" style="padding-top:{{navTop}}px">
+ <view class="wx-nav-left"><image class="wx-brand-logo" src="/assets/weiwei-logo.png" mode="heightFix"/></view>
+</view>
+<view class="app-scroll-slot">
+<scroll-view class="app-viewport" scroll-y show-scrollbar="{{false}}" scroll-top="{{scrollTop}}" scroll-with-animation>
+<view class="app-scroll-content {{tab==='device' && !connected ? 'is-gate-center' : ''}}">
+<block wx:if="{{tab==='device'}}">
+ <view wx:if="{{deviceId}}" class="card device-bar-card">
+  <view class="device-bar-left" catchtap="openDevicePicker">
+   <view class="device-bar-thumb"><image src="{{deviceProfile==='S1'?'/assets/radio-s1-cutout.png':'/assets/radio-cutout.png'}}" mode="aspectFit"/></view>
+   <view class="device-bar-info">
+    <view class="device-bar-title-row">
+     <text class="device-bar-name">{{radioName||'未连接蓝牙设备'}}</text>
+     <image class="hero-chevron" src="/assets/icons/chevronDown0.svg" style="width:13px;height:13px"/>
+    </view>
+    <text class="device-bar-sub">{{connected?(deviceSnapshot||'已连接 · 可读取数据或直接写入'):'未连接 · 点击右侧连接或切换设备'}}</text>
+   </view>
+  </view>
+  <button class="device-bar-read" disabled="{{busy}}" catchtap="pullFromRadio"><image src="/assets/icons/refresh0.svg" style="width:13px;height:13px"/>{{connected?'读取':'连接'}}</button>
+ </view>
+
+ <view wx:if="{{syncHint}}" class="connect-status is-warn" style="margin-bottom:12px">
+  <view class="connect-dot is-warn"/>
+  <text class="connect-status-text">{{syncHint}}</text>
+ </view>
+
+ <block wx:if="{{connected}}">
+ <view class="section-header"><view class="section-title"><image src="/assets/icons/dots-orange.svg" style="width:14px;height:6px"/>Wi-Fi 网络</view></view>
+ <view class="card">
+  <view class="wifi-collapse-head" bindtap="toggleWifiCard">
+   <view class="wifi-collapse-left">
+    <text class="wifi-collapse-title">配置 2.4GHz Wi-Fi（可选）</text>
+    <text class="wifi-collapse-sub">{{wifiSsid?'写入时一并发送 Wi-Fi 设置':'留空则不修改手台网络设置'}}</text>
+   </view>
+   <view class="wifi-collapse-toggle">{{wifiExpanded?'收起':'展开'}}<image src="/assets/icons/chevronDown0.svg" style="width:13px;height:13px;transform:rotate({{wifiExpanded?'180deg':'0deg'}})"/></view>
+  </view>
+  <view wx:if="{{wifiExpanded}}" class="wifi-collapse-body">
+   <view class="field"><view class="field-head">网络名称 (SSID)</view><input class="input" value="{{wifiSsid}}" bindinput="inputWifiSsid" maxlength="32" placeholder="输入 2.4GHz Wi-Fi 或手机热点名"/></view>
+   <view class="field" style="margin-bottom:0"><view class="field-head">Wi-Fi 密码</view><input class="input" password value="{{wifiPassword}}" bindinput="inputWifiPassword" maxlength="63" placeholder="有密码填 8 位以上，无密码开放网络留空即可"/></view>
+  </view>
+ </view>
+
+ <view class="section-header"><view class="section-title"><image src="/assets/icons/dots-orange.svg" style="width:14px;height:6px"/>火山大模型 · 按量付费</view></view>
+ <view class="card">
+  <view class="field"><view class="field-head">语言模型</view>
+   <picker mode="selector" range="{{modelOptions}}" range-key="label" value="{{modelIndex}}" bindchange="pickModel">
+    <view class="model-entry select"><text class="model-picker-text">{{customModel?(cfg.model||'自定义模型 ID'):modelOptions[modelIndex].label}}</text><image src="/assets/icons/chevronDown0.svg" style="width:14px;height:14px"/></view>
+   </picker>
+   <input wx:if="{{customModel}}" class="input voice-id" value="{{cfg.model}}" data-field="model" bindinput="edit" maxlength="180" placeholder="输入自定义模型或 Endpoint ID"/>
+  </view>
+   <view class="field"><view class="field-head">问答模型的 API Key</view><input class="input" value="{{arkApiKey}}" data-field="arkApiKey" bindinput="edit" maxlength="512" placeholder="{{cfg.hasArkApiKey?'已保存（留空沿用，点顶部「读取」可回填）':'输入火山方舟问答模型的 API Key'}}"/></view>
+   <view class="field"><view class="field-head">语音服务 API Key</view><input class="input" value="{{speechApiKey}}" data-field="speechApiKey" bindinput="edit" maxlength="512" placeholder="{{cfg.hasSpeechApiKey?'已保存（留空沿用，点顶部「读取」可回填）':'输入豆包语音识别与合成 API Key'}}"/></view>
+ </view>
+
+ <view class="section-header"><view class="section-title"><image src="/assets/icons/dots-green.svg" style="width:14px;height:6px"/>频道 <pixel value="{{channelCount+'/3'}}" scale="{{2}}" color="#42b49a"/></view></view>
+ <view class="card">
+  <view class="channel-tabs"><button wx:for="{{cfg.channels}}" wx:key="id" class="channel-tab {{selected===index?'editing':''}}" data-i="{{index}}" bindtap="channel"><text class="ch-code">CH0{{index+1}}</text>{{item.name}}</button><button wx:if="{{channelCount<3}}" class="channel-tab-add" bindtap="add">＋ 新增</button></view>
+  <view class="field"><view class="field-head">频道名称<button wx:if="{{channelCount>1}}" class="channel-delete-btn" bindtap="remove">删除</button></view><input class="input" placeholder="输入频道名称" value="{{cfg.channels[selected].name}}" data-field="name" bindinput="edit" bindblur="blurChannelName" maxlength="24"/></view>
+  <view class="field">
+   <view class="field-head">播报音色 · 豆包 3.0</view>
+   <view class="speaker-grid">
+    <view wx:for="{{quickVoices}}" wx:key="id" class="speaker-tile quick-voice {{cfg.channels[selected].speaker===item.id?'selected':''}}" data-id="{{item.id}}" bindtap="speaker">
+     <view class="speaker-tile-top">
+      <text class="speaker-name">{{item.name}}</text>
+      <view class="sample-btn {{playingId===item.id?'is-playing':loadingId===item.id?'is-loading':''}}" data-id="{{item.id}}" catchtap="preview">
+       <view wx:if="{{playingId===item.id}}" class="sample-ico-stop"></view>
+       <view wx:elif="{{loadingId!==item.id}}" class="sample-ico-play"></view>
+       <text>{{loadingId===item.id?'加载中':playingId===item.id?'停止':'试听'}}</text>
+      </view>
+     </view>
+     <text class="speaker-desc">{{item.tag}}</text>
+    </view>
+    <view class="speaker-tile quick-voice quick-voice-more {{extraLabels[cfg.channels[selected].speaker]?'selected':''}}" bindtap="moreVoices">
+     <view class="speaker-tile-top">
+      <text class="speaker-name">更多音色</text>
+      <image class="quick-voice-chevron" src="/assets/icons/chevronRight0.svg" style="width:13px;height:13px"/>
+     </view>
+     <text class="speaker-desc">{{extraLabels[cfg.channels[selected].speaker] || '全部 67 种音色'}}</text>
+    </view>
+   </view>
+  </view>
+  <view class="field"><view class="field-head">System Prompt</view><textarea class="textarea" show-confirm-bar="{{false}}" placeholder="可选，填写频道角色或回答偏好" value="{{cfg.channels[selected].systemPrompt}}" data-field="systemPrompt" bindinput="edit" maxlength="2000"/></view>
+  <view class="list-row" style="padding:12px 0;border-top:1px solid var(--line)"><view class="list-title">回答限时</view><view class="segmented"><button wx:for="{{replyLimits}}" wx:key="*this" data-seconds="{{item}}" bindtap="replyLimit" class="seg-btn {{cfg.channels[selected].replySeconds===item?'active':''}}">{{item}}秒</button></view></view>
+  <view class="list-row" style="padding:12px 0;margin-bottom:4px;border-top:1px solid var(--line)"><view class="list-title">会话保留</view><view class="segmented"><button wx:for="{{retentionOptions}}" wx:key="min" data-min="{{item.min}}" bindtap="pickRetention" class="seg-btn {{cfg.channels[selected].contextMin===item.min?'active':''}}">{{item.label}}</button></view></view>
+ </view>
+ </block>
+
+ <view wx:else class="ble-gate-wrap">
+  <view class="card ble-gate-card">
+   <view class="ble-gate-stage">
+    <image class="ble-gate-radio" src="/assets/ble-terminal-sketch.svg" mode="aspectFit"/>
+    <view class="prov-echo"><image class="prov-echo-arc a1" src="/assets/icons/echo-arc-1.svg"/><image class="prov-echo-arc a2" src="/assets/icons/echo-arc-2.svg"/><image class="prov-echo-arc a3" src="/assets/icons/echo-arc-3.svg"/></view>
+   </view>
+   <view class="ble-gate-title">请先连接蓝牙设备</view>
+   <view class="ble-gate-desc">本工具用于通过低功耗蓝牙（BLE）与配套终端进行本地数据传输与参数同步。<view>请先进入配置界面</view></view>
+   <button class="btn primary full ble-gate-btn" disabled="{{busy}}" bindtap="openDevicePicker"><image src="/assets/icons/bluetooth0.svg" style="width:15px;height:15px"/>扫描附近蓝牙设备</button>
+  </view>
+ </view>
+ <view class="notice-link-wrap">
+  <button class="notice-link-btn" bindtap="openNotice">使用须知与免责声明</button>
+  <text class="notice-link-sep">·</text>
+  <button class="notice-link-btn" bindtap="openLog">操作日志</button>
+  <block wx:if="{{known.length || records.length}}">
+   <text class="notice-link-sep">·</text>
+   <button class="notice-link-btn" bindtap="clearLocalCache">清理本地缓存</button>
+  </block>
+ </view>
+ <view class="mini-program-version">小程序版本 {{miniProgramVersion}}</view>
+</block>
+
+<block wx:else>
+  <view class="kpi-row"><view wx:for="{{kpis}}" wx:key="name" class="kpi-card"><view class="kpi-label">{{item.name}}</view><view class="kpi-val"><pixel value="{{item.value}}" color="{{item.color}}"/><text class="metric-unit">{{item.unit}}</text></view></view></view>
+  <view class="search-row"><view class="search-input-wrap"><image src="/assets/icons/search0.svg" style="width:16px;height:16px"/><input placeholder="搜索记录内容…" value="{{query}}" bindinput="search"/></view><button class="pull-btn" disabled="{{busy}}" bindtap="pullNewRecords"><image src="/assets/icons/refresh0.svg" style="width:14px;height:14px"/>同步记录</button></view>
+  <view class="chip-scroll"><button wx:for="{{filterNames}}" wx:key="*this" class="filter-pill {{channelFilter===item?'active':''}}" data-name="{{item}}" bindtap="chooseFilter">{{item}}</button></view>
+  <view wx:if="{{!filtered.length}}" class="empty-state">点击「同步记录」获取手台最近的问答</view>
+  <view wx:for="{{filtered}}" wx:key="id" class="session-card"><view class="session-card-head"><view class="session-card-meta"><pixel value="{{'#'+item.id}}" scale="{{2}}"/><text class="ch-mini-pill">{{item.channelName}}</text><text wx:if="{{item.followUp}}" class="turn-mode-pill">接上一轮</text></view><text class="session-time">{{item.time}}</text></view><view class="qa-rounds"><view class="qa-round"><view wx:if="{{item.topic}}" class="turn-topic">{{item.topic}}</view><view class="qa-line"><text class="qa-tag q">问</text><view class="qa-content turn-body">{{item.question}}</view></view><view class="qa-line"><text class="qa-tag a">答</text><view class="qa-content turn-body">{{item.answer||'未完成回复'}}</view></view></view></view><view class="session-card-foot"><view class="foot-stats">{{item.tokens}} tok</view><button class="detail-link-btn" data-id="{{item.id}}" bindtap="detail">耗时明细 ›</button></view></view>
+  <view wx:if="{{records.length}}" class="limit-footer" style="margin-top:8px">已缓存 {{records.length}} 条记录</view>
+</block>
+<view wx:if="{{message}}" class="notice">{{message}}</view>
+</view>
+</scroll-view>
+</view>
+<view wx:if="{{tab==='device' && connected}}" class="sticky-write-bar">
+ <button class="btn primary full" disabled="{{busy}}" bindtap="syncToRadio"><view wx:if="{{dirty}}" class="dirty-dot"/>{{dirty?'写入到设备（有未同步修改）':'写入到设备'}}</button>
+</view>
+<view class="app-dock"><button wx:for="{{tabs}}" wx:key="id" class="dock-tab {{tab===item.id?'active':''}}" hover-class="none" data-tab="{{item.id}}" bindtap="tab"><view class="dock-icon-wrap"><image class="dock-icon {{tab===item.id?'':'show'}}" src="/assets/icons/{{item.icon}}0.svg"/><image class="dock-icon {{tab===item.id?'show':''}}" src="/assets/icons/{{item.icon}}1.svg"/></view><text class="dock-label">{{item.name}}</text></button></view>
+
+<view wx:if="{{menu}}" class="picker-sheet-mask" bindtap="dismissMenu">
+ <view class="picker-sheet" catchtap="noop">
+  <view class="picker-sheet-head">
+   <text class="picker-sheet-title">选择附近蓝牙设备</text>
+   <view class="picker-sheet-close" bindtap="dismissMenu">关闭</view>
+  </view>
+  <scroll-view class="picker-sheet-list" scroll-y>
+   <block wx:if="{{nearbyDevices.length}}">
+    <view class="dropdown-section-label">附近发现</view>
+    <view wx:for="{{nearbyDevices}}" wx:key="deviceId" class="picker-sheet-row">
+     <view class="picker-sheet-item {{item.deviceId===deviceId?'is-active':''}}" data-id="{{item.deviceId}}" data-name="{{item.name}}" data-profile="{{item.deviceProfile}}" bindtap="pickNearbyDevice">
+      <view class="picker-sheet-item-left"><view class="status-dot accent"/><text class="picker-sheet-name">{{item.name}}</text></view>
+      <text wx:if="{{item.RSSI!=null}}" class="picker-sheet-meta">{{item.RSSI}} dBm</text>
+     </view>
+    </view>
+   </block>
+   <view wx:elif="{{inlineScanning}}" class="picker-sheet-empty">
+    <view class="picker-scan-stage">
+     <image class="picker-scan-radio" src="/assets/ble-terminal-sketch.svg" mode="aspectFit"/>
+     <view class="prov-echo"><image class="prov-echo-arc a1" src="/assets/icons/echo-arc-1.svg"/><image class="prov-echo-arc a2" src="/assets/icons/echo-arc-2.svg"/><image class="prov-echo-arc a3" src="/assets/icons/echo-arc-3.svg"/></view>
+    </view>
+    <text class="picker-scan-title">正在搜索附近蓝牙设备…</text>
+    <text class="picker-scan-desc">请在设备上开启蓝牙同步页，保持亮屏并靠近手机</text>
+   </view>
+   <view wx:elif="{{inlineScanHint}}" class="picker-sheet-empty"><text>{{inlineScanHint}}</text></view>
+  </scroll-view>
+  <button class="btn primary full" disabled="{{inlineScanning}}" bindtap="scanNearbyInline">{{inlineScanning?'正在扫描…':'重新扫描附近设备'}}</button>
+ </view>
+</view>
+
+<view wx:if="{{busy || syncError}}" class="sync-modal-mask">
+ <view class="sync-modal-card">
+  <block wx:if="{{busy}}">
+   <view class="prov-echo"><image class="prov-echo-arc a1" src="/assets/icons/echo-arc-1.svg"/><image class="prov-echo-arc a2" src="/assets/icons/echo-arc-2.svg"/><image class="prov-echo-arc a3" src="/assets/icons/echo-arc-3.svg"/></view>
+   <view class="sync-modal-title">{{radioName||'蓝牙传输中'}}</view>
+   <view class="sync-modal-sub">{{syncStatus||'正在与蓝牙设备通信，请保持设备亮屏并靠近手机…'}}</view>
+   <button class="btn secondary full sync-modal-btn" bindtap="cancelSync">取消</button>
+  </block>
+  <block wx:else>
+   <view class="sync-modal-title is-error">{{syncErrorTitle||'传输失败'}}</view>
+   <view class="sync-modal-sub">{{syncError}}</view>
+   <button class="btn primary full sync-modal-btn" bindtap="dismissSyncError">我知道了</button>
+  </block>
+ </view>
+</view>
+
+<view wx:if="{{showNotice}}" class="notice-mask">
+ <view class="notice-dialog">
+  <view class="notice-title">使用须知与免责声明</view>
+  <scroll-view class="notice-body" scroll-y>
+   <view class="notice-item"><text class="notice-strong">1. AI 回答与风险：</text>NeoTalkie 对讲是 AI 语音工具，不提供真人对讲或陪伴服务。AI 回答可能出错，仅供参考。请核实重要信息，使用风险由您自行承担。</view>
+   <view class="notice-item"><text class="notice-strong">2. 未成年人保护与使用限制：</text>未成年人须在监护人引导下使用。请勿用手台代替家长或监护人陪伴儿童。禁止将手台用于应急、医疗等关键场景。</view>
+   <view class="notice-item"><text class="notice-strong">3. 手台采音与云端处理：</text>手台仅在按住通话键（PTT）时采音，直接连接第三方云服务处理语音识别、AI 问答和语音合成。语音和问答内容会发送至相应服务商。NeoTalkie 项目方不收集您的录音或密钥。</view>
+   <view class="notice-item"><text class="notice-strong">4. 密钥与费用：</text>请自备合规的第三方模型和语音服务密钥，并妥善保管。相关服务按量计费，费用由您承担。密钥通过加密蓝牙连接传输，保存在手台上，读取配置时可在手机上临时显示，不写入手机草稿。</view>
+   <view class="notice-item"><text class="notice-strong">5. 配置与记录同步：</text>本小程序用于配置配套手台和查看问答记录。读写配置时，请点亮手台屏幕，打开「手机配置」，并将手台靠近手机。同步记录时，请保持手台亮屏，手机与手台连接同一 Wi-Fi，通过局域网传输记录。</view>
+   <view class="notice-item"><text class="notice-strong">6. 音色试听：</text>点击「试听」会联网播放火山引擎的公开样音，不会提交您的文本或密钥，也不会调用语音合成服务。</view>
+   <view class="notice-item"><text class="notice-strong">7. 蓝牙权限：</text>小程序使用蓝牙发现、连接附近的配套手台并读写配置，不收集或上报无关设备信息。</view>
+   <view class="notice-item"><text class="notice-strong">8. 本地数据与隐私：</text>小程序不会将配置或问答记录上传至项目方服务器。手机会缓存设备与绑定信息、Wi-Fi 名称、频道草稿和问答记录。可在「传输」页底部点「清理本地缓存」，手台上的数据会保留。操作日志仅保留在本次运行的内存中。</view>
+  </scroll-view>
+  <view class="notice-actions">
+   <button wx:if="{{noticeRequired}}" class="btn secondary" bindtap="declineNotice">暂不使用</button>
+   <button wx:if="{{noticeRequired}}" class="btn primary grow" bindtap="acceptNotice">已知晓并同意</button>
+   <button wx:else class="btn primary full" bindtap="closeNotice">我知道了</button>
+  </view>
+ </view>
+</view>
+</view>

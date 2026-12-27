@@ -1,0 +1,67 @@
+:root {
+  --bg-backdrop: #e6e4dc;
+  --bg: #f3f2ed;
+  --bg-canvas:
+    radial-gradient(60% 42% at 14% 10%, rgba(240, 148, 108, 0.08) 0%, rgba(240, 148, 108, 0) 70%),
+    radial-gradient(56% 40% at 88% 14%, rgba(66, 180, 154, 0.07) 0%, rgba(66, 180, 154, 0) 70%),
+    var(--bg);
+  --bg-canvas-size: 100% 100%, 100% 100%, auto;
+  --surface: #ffffff;
+  --surface-2: #eceae2;
+  --surface-3: #e3e0d6;
+  --surface-subtle: #f7f6f2;
+  --hero-bg: linear-gradient(160deg, #ffffff 0%, #f8f7f3 100%);
+  --dock-bg: #ffffff;
+  --sheet-foot-bg: rgba(255, 255, 255, 0.96);
+
+  /* Locked Palette: 工程白 + 信号橙 (#f04e1a) + Android C_PTT (#42b49a) */
+  --accent: #f04e1a;
+  --accent-hover: #dc4312;
+  --accent-soft: rgba(240, 78, 26, 0.11);
+  --accent-border: rgba(240, 78, 26, 0.28);
+  --on-accent: #ffffff;
+
+  --ptt: #42b49a;                 /* Exact Android UiContract.C_PTT */
+  --ptt-ink: #227c68;             /* AA-legible text companion of #42b49a on light surface */
+  --ptt-soft: rgba(66, 180, 154, 0.14);
+  --ptt-border: rgba(66, 180, 154, 0.34);
+
+  --ok: #42b49a;
+  --ok-ink: #227c68;
+  --ok-soft: rgba(66, 180, 154, 0.14);
+  --info: #20518a;                /* Exact Android UiContract.C_SELECTION */
+  --info-soft: rgba(32, 81, 138, 0.11);
+  --warn: #d97706;
+  --warn-soft: rgba(217, 119, 6, 0.12);
+
+  /* Typography & Borders */
+  --title: #151618;
+  --ink: #27292c;
+  --ink-secondary: #686a66;
+  --ink-muted: #989a94;
+  --line: rgba(21, 22, 24, 0.08);
+  --line-strong: rgba(21, 22, 24, 0.15);
+
+  /* Controls & Shadows */
+  --seg-track: #ebe9e1;
+  --seg-active-bg: #18191c;
+  --seg-active-fg: #ffffff;
+  --input-bg: #f6f5f0;
+  --card-shadow: 0 2px 10px rgba(20, 20, 18, 0.045);
+  --hero-shadow: 0 10px 28px rgba(20, 20, 18, 0.07);
+  --shell-frame: #d8d5cc;
+  --shell-shadow: 0 28px 70px rgba(20, 20, 18, 0.16);
+  --toast-bg: #18191c;
+  --toast-fg: #ffffff;
+  --bar-bg: rgba(243, 242, 237, 0.88);
+  --wave-idle: rgba(21, 22, 24, 0.14);
+  --pick-active-bg: var(--accent-soft);
+  --pick-active-border: var(--accent-border);
+
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 18px;
+  --r-pill: 999px;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
