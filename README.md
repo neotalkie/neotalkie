@@ -31,6 +31,10 @@
 
 > 预刷固件由厂家代刷，本项目不提供也不承诺任何硬件售后服务，硬件相关服务请直接联系厂家。
 
+<p align="center">
+  <img src="docs/assets/t60-hardware.png" alt="弘讯 T60 实体按键与接口一览" width="560" />
+</p>
+
 ---
 
 ## NeoTalkie OS
