@@ -1,5 +1,5 @@
 <view class="shell">
-<view class="wx-nav-bar" style="padding-top:{{navTop}}px">
+<view class="wx-nav-bar" style="padding-top:{{navTop}}px;height:{{navHeight}}px">
  <view class="wx-nav-left"><image class="wx-brand-logo" src="/assets/weiwei-logo.png" mode="heightFix"/></view>
 </view>
 <view class="app-scroll-slot">

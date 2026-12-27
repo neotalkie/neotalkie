@@ -81,6 +81,7 @@ view,text,button,input,textarea,image,scroll-view{box-sizing:border-box}button{b
 
 .wx-nav-left {
   position: relative;
+  height: 100%;
   display: flex;
   align-items: center;
   min-width: 0;
@@ -421,8 +422,8 @@ view,text,button,input,textarea,image,scroll-view{box-sizing:border-box}button{b
 }
 
 .wx-brand-logo {
-  height: 28px;
-  width: 184px;
+  height: 24px;
+  width: 158px;
   margin-left: 2px;
   display: block;
   image-rendering: pixelated;

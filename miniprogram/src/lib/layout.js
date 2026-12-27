@@ -1,14 +1,24 @@
 let cachedNavTop = 0;
+let cachedNavHeight = 0;
 
-function navTop() {
+function navMetrics() {
   try {
     const capsule = wx.getMenuButtonBoundingClientRect && wx.getMenuButtonBoundingClientRect();
-    if (capsule && Number.isFinite(capsule.top) && capsule.top >= 20 && capsule.top <= 100) {
+    if (capsule && Number.isFinite(capsule.top) && capsule.top >= 20 && capsule.top <= 120) {
       cachedNavTop = capsule.top;
-      return cachedNavTop;
+    }
+    if (capsule && Number.isFinite(capsule.height) && capsule.height >= 24 && capsule.height <= 48) {
+      cachedNavHeight = capsule.height;
     }
   } catch (_) {}
-  return cachedNavTop || 32;
+  return {
+    top: cachedNavTop || 32,
+    height: cachedNavHeight || 32
+  };
 }
 
-module.exports = { navTop };
+function navTop() {
+  return navMetrics().top;
+}
+
+module.exports = { navTop, navMetrics };

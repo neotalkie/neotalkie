@@ -2,7 +2,7 @@ const journal = require('../../lib/operation-log');
 const bleSync = require('../../lib/ble-sync-client');
 const { validateWifiInput } = require('../../lib/ble-sync-protocol');
 const management = require('../../lib/management');
-const { navTop } = require('../../lib/layout');
+const { navTop, navMetrics } = require('../../lib/layout');
 
 const { voices, voiceLabel, validVoice } = require('../../lib/voices');
 const { preview, stopPreview } = require('../../lib/voice-preview');
@@ -228,7 +228,7 @@ Page({
     cfg: defaultConfig(), channelCount: defaultChannels().length, selected: 0, dirty: false,
     quickVoices, extraLabels, playingId: '', loadingId: '',
     modelOptions: paygModels, modelIndex: 0, customModel: false,
-    navTop: 32, menu: false, known: [], inlineScanning: false, nearbyDevices: [], inlineScanHint: '',
+    navTop: 32, navHeight: 32, menu: false, known: [], inlineScanning: false, nearbyDevices: [], inlineScanHint: '',
     radioName: '', deviceId: '', deviceProfile: '', device: null, deviceSnapshot: '', updated: '',
     wifiSsid: '', wifiPassword: '', wifiOpen: false, wifiHidden: false, wifiExpanded: false,
     arkApiKey: '', speechApiKey: '', supportsReplyLimit: true,
@@ -240,12 +240,14 @@ Page({
   },
 
   onLoad() {
-    this.setData({ miniProgramVersion: miniProgramVersion() });
+    const nav = navMetrics();
+    this.setData({ miniProgramVersion: miniProgramVersion(), navTop: nav.top, navHeight: nav.height });
     this.loadDraft();
   },
 
   onShow() {
     this.visible = true;
+    const nav = navMetrics();
     const accepted = Number(wx.getStorageSync(NOTICE_STORAGE_KEY) || 0) >= NOTICE_VERSION;
     if (!accepted) this.setData({ showNotice: true, noticeRequired: true });
 
@@ -255,14 +257,15 @@ Page({
       const picked = app.selectedBleDevice;
       app.selectedBleDevice = null;
       known = saveKnownDevice(picked);
-      this.setData({ known, deviceId: picked.id, radioName: picked.name, deviceProfile: inferDeviceProfile(picked.deviceProfile, picked.deviceModel), syncHint: '已选择 ' + picked.name + '，点击上方按钮读取或同步' });
+      this.setData({ known, navTop: nav.top, navHeight: nav.height, deviceId: picked.id, radioName: picked.name, deviceProfile: inferDeviceProfile(picked.deviceProfile, picked.deviceModel), syncHint: '已选择 ' + picked.name + '，点击上方按钮读取或同步' });
       this.loadRecordsCache(picked.id);
     } else {
       const currentId = this.data.deviceId || (known[0] && known[0].id) || '';
       const currentDev = known.find(d => d.id === currentId) || known[0] || null;
       this.setData({
         known,
-        navTop: navTop(),
+        navTop: nav.top,
+        navHeight: nav.height,
         deviceId: currentDev ? currentDev.id : '',
         radioName: currentDev ? currentDev.name : '',
         deviceProfile: currentDev ? inferDeviceProfile(currentDev.deviceProfile, currentDev.deviceModel) : ''
