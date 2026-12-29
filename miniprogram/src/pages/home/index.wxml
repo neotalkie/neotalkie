@@ -41,7 +41,7 @@
   </view>
  </view>
 
- <view class="section-header"><view class="section-title"><image src="/assets/icons/dots-orange.svg" style="width:14px;height:6px"/>火山大模型 · 按量付费</view></view>
+ <view class="section-header"><view class="section-title"><image src="/assets/icons/dots-orange.svg" style="width:14px;height:6px"/>火山大模型 · 按量付费<button class="section-help-btn" bindtap="openGuideModal">?</button></view></view>
  <view class="card">
   <view class="field"><view class="field-head">语言模型</view>
    <picker mode="selector" range="{{modelOptions}}" range-key="label" value="{{modelIndex}}" bindchange="pickModel">
@@ -98,15 +98,13 @@
   </view>
  </view>
  <view class="notice-link-wrap">
-  <button class="notice-link-btn" bindtap="openNotice">使用须知与免责声明</button>
-  <text class="notice-link-sep">·</text>
-  <button class="notice-link-btn" bindtap="openLog">操作日志</button>
+  <button class="notice-link-btn" bindtap="openNotice">使用须知</button>
   <block wx:if="{{known.length || records.length}}">
    <text class="notice-link-sep">·</text>
    <button class="notice-link-btn" bindtap="clearLocalCache">清理本地缓存</button>
   </block>
  </view>
- <view class="mini-program-version">小程序版本 {{miniProgramVersion}}</view>
+ <view class="mini-program-version" bindtap="tapVersion">小程序版本 {{miniProgramVersion}}</view>
 </block>
 
 <block wx:else>
@@ -183,13 +181,25 @@
    <view class="notice-item"><text class="notice-strong">5. 配置与记录同步：</text>本小程序用于配置配套手台和查看问答记录。读写配置时，请点亮手台屏幕，打开「手机配置」，并将手台靠近手机。同步记录时，请保持手台亮屏，手机与手台连接同一 Wi-Fi，通过局域网传输记录。</view>
    <view class="notice-item"><text class="notice-strong">6. 音色试听：</text>点击「试听」会联网播放火山引擎的公开样音，不会提交您的文本或密钥，也不会调用语音合成服务。</view>
    <view class="notice-item"><text class="notice-strong">7. 蓝牙权限：</text>小程序使用蓝牙发现、连接附近的配套手台并读写配置，不收集或上报无关设备信息。</view>
-   <view class="notice-item"><text class="notice-strong">8. 本地数据与隐私：</text>小程序不会将配置或问答记录上传至项目方服务器。手机会缓存设备与绑定信息、Wi-Fi 名称、频道草稿和问答记录。可在「传输」页底部点「清理本地缓存」，手台上的数据会保留。操作日志仅保留在本次运行的内存中。</view>
+   <view class="notice-item"><text class="notice-strong">8. 本地数据与隐私：</text>小程序不会将配置或问答记录上传至项目方服务器。手机会缓存设备与绑定信息、Wi-Fi 名称、频道草稿和问答记录。可在「配置」页底部点「清理本地缓存」，手台上的数据会保留。操作日志仅保留在本次运行的内存中。</view>
   </scroll-view>
   <view class="notice-actions">
    <button wx:if="{{noticeRequired}}" class="btn secondary" bindtap="declineNotice">暂不使用</button>
    <button wx:if="{{noticeRequired}}" class="btn primary grow" bindtap="acceptNotice">已知晓并同意</button>
    <button wx:else class="btn primary full" bindtap="closeNotice">我知道了</button>
   </view>
+ </view>
+</view>
+
+<view wx:if="{{showGuideModal}}" class="sync-modal-mask" bindtap="closeGuideModal">
+ <view class="sync-modal-card guide-modal-card" catchtap="noop">
+  <view class="guide-modal-title">配置方法</view>
+  <view class="guide-modal-desc">火山引擎开通与密钥配置方法详见以下网址（建议在电脑浏览器打开）：</view>
+  <view class="guide-url-row">
+   <text class="guide-url-text">docs.neotalkie.com</text>
+   <button class="guide-copy-btn" bindtap="copyGuideUrl">复制</button>
+  </view>
+  <button class="btn primary full" bindtap="closeGuideModal">我知道了</button>
  </view>
 </view>
 </view>

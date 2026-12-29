@@ -45,7 +45,7 @@
 
 🎙️ **喂喂有回音（AI 对讲）** — 本项目最核心的主力应用。接入火山引擎大模型，完整还原用传统对讲机和 AI 实时语音对讲的体验：**按住侧面 PTT 说话、松手即听回答**。支持多频道切换（按一下下侧键即可轮换频道），并可在配套微信小程序上为不同频道配置人设、提示词与豆包 3.0 音色，同时支持上下文追问与播报时长控制。
 
-> 注意：应用不含任何内置 AI 额度，使用前**必须自行申请并配置火山引擎按量付费（`payg`）的方舟 API Key 与豆包语音 API Key**，密钥仅保存在手台本地并直连云端服务。首次使用请查看文档与火山引擎开通指南：[docs.NeoTalkie.com](https://docs.neotalkie.com)。
+> 注意：应用不含任何内置 AI 额度，使用前**必须自行申请并配置火山引擎按量付费（`payg`）的方舟 API Key 与豆包语音 API Key**，密钥仅保存在手台本地并直连云端服务。首次使用请查看文档与火山引擎开通指南：[docs.neotalkie.com](https://docs.neotalkie.com)。
 
 ![喂喂有回音 AI 语音对讲界面](docs/assets/screens/strip-talk.png)
 
@@ -90,7 +90,7 @@ NeoTalkie OS 默认开放完整的 ADB 调试环境，想要二次开发时插�
 - **[`android/`](android/)**：手台端独立 Android APK（桌面与配网/OTA、喂喂有回音 AI 对讲、蓝牙音箱模式等）及构建/ADB 脚本
 - **[`miniprogram/`](miniprogram/)**：配套微信小程序助手与移动端静态原型（BLE 加密配网、频道/音色配置、局域网记录同步）
 - **[`design-kit/`](design-kit/)**：160×128 像素风设计体系资产（Design Tokens、点阵位图、本地渲染器、品牌 Logo、插画、图标与字体）
-- **在线文档（[docs.NeoTalkie.com](https://docs.neotalkie.com)）**：项目使用说明与火山引擎按量服务开通指南
+- **在线文档（[docs.neotalkie.com](https://docs.neotalkie.com)）**：项目使用说明与火山引擎按量服务开通指南
 
 ---
 

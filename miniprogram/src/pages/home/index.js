@@ -232,11 +232,11 @@ Page({
     radioName: '', deviceId: '', deviceProfile: '', device: null, deviceSnapshot: '', updated: '',
     wifiSsid: '', wifiPassword: '', wifiOpen: false, wifiHidden: false, wifiExpanded: false,
     arkApiKey: '', speechApiKey: '', supportsReplyLimit: true,
-    tabs: [{ id: 'device', icon: 'radio', name: '传输' }, { id: 'logs', icon: 'logs', name: '记录' }],
+    tabs: [{ id: 'device', icon: 'radio', name: '配置' }, { id: 'logs', icon: 'logs', name: '记录' }],
     retentionOptions, replyLimits: [30, 60, 120],
     records: [], rawRecords: [], filtered: [], hasMoreOlder: false,
     query: '', channelFilter: '全部', filterNames: ['全部'], kpis: kpis(),
-    message: '', scrollTop: 0, showNotice: false, noticeRequired: false
+    message: '', scrollTop: 0, showNotice: false, noticeRequired: false, showGuideModal: false
   },
 
   onLoad() {
@@ -291,6 +291,26 @@ Page({
     wx.navigateTo({ url: '/pages/log/index' });
   },
   openNotice() { this.dismissMenu(); this.setData({ showNotice: true, noticeRequired: false }); },
+  openGuideModal() { this.dismissMenu(); this.setData({ showGuideModal: true }); },
+  closeGuideModal() { this.setData({ showGuideModal: false }); },
+  copyGuideUrl() {
+    wx.setClipboardData({
+      data: 'https://docs.neotalkie.com',
+      success: () => {
+        if (wx.showToast) wx.showToast({ title: '已复制链接', icon: 'success' });
+      }
+    });
+  },
+  tapVersion() {
+    if (this._versionTapTimer) clearTimeout(this._versionTapTimer);
+    this._versionTapCount = (this._versionTapCount || 0) + 1;
+    if (this._versionTapCount >= 3) {
+      this._versionTapCount = 0;
+      this.openLog();
+      return;
+    }
+    this._versionTapTimer = setTimeout(() => { this._versionTapCount = 0; }, 1500);
+  },
   acceptNotice() { wx.setStorageSync(NOTICE_STORAGE_KEY, NOTICE_VERSION); this.setData({ showNotice: false, noticeRequired: false }); },
   closeNotice() { if (!this.data.noticeRequired) this.setData({ showNotice: false }); },
   declineNotice() {
