@@ -2347,69 +2347,6 @@ view,text,button,input,textarea,image,scroll-view{box-sizing:border-box}button{b
   opacity: 0.6;
 }
 
-.section-help-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 17px;
-  height: 17px;
-  border-radius: 999px;
-  border: 1px solid var(--line-strong);
-  background: transparent;
-  color: var(--ink-muted);
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 1;
-}
-
-.guide-modal-card {
-  text-align: left;
-  padding: 20px 18px 16px;
-}
-
-.guide-modal-title {
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--title);
-  margin-bottom: 8px;
-}
-
-.guide-modal-desc {
-  font-size: 13px;
-  line-height: 1.55;
-  color: var(--ink-secondary);
-  margin-bottom: 12px;
-}
-
-.guide-url-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  background: var(--input-bg);
-  border: 1px solid var(--line);
-  border-radius: var(--r-sm);
-  padding: 8px 8px 8px 12px;
-  margin-bottom: 14px;
-}
-
-.guide-url-text {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ink);
-  font-family: var(--font-mono);
-}
-
-.guide-copy-btn {
-  flex: none;
-  background: var(--seg-active-bg);
-  color: #ffffff;
-  font-size: 12px;
-  font-weight: 600;
-  padding: 5px 12px;
-  border-radius: 8px;
-}
-
 .notice-mask {
   position: fixed;
   inset: 0;
@@ -3052,4 +2989,73 @@ view,text,button,input,textarea,image,scroll-view{box-sizing:border-box}button{b
   height: 6px;
   border-radius: 1.5px;
   background: currentColor;
+}
+
+.section-help-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 17px;
+  height: 17px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.sync-modal-card.guide-modal-card {
+  align-items: stretch;
+  text-align: left;
+  padding: 20px 18px 18px;
+  gap: 0;
+}
+
+.guide-modal-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--title);
+  margin-bottom: 8px;
+}
+
+.guide-modal-desc {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink-secondary);
+  margin-bottom: 14px;
+}
+
+.guide-url-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--input-bg);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: 8px 8px 8px 12px;
+  margin-bottom: 14px;
+}
+
+.guide-url-text {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  font-family: var(--font-mono);
+}
+
+.guide-copy-btn {
+  flex: none;
+  background: var(--seg-active-bg);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 7px 12px;
+  border-radius: 8px;
 }

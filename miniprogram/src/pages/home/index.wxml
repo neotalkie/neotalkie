@@ -41,7 +41,7 @@
   </view>
  </view>
 
- <view class="section-header"><view class="section-title"><image src="/assets/icons/dots-orange.svg" style="width:14px;height:6px"/>火山大模型 · 按量付费<button class="section-help-btn" bindtap="openGuideModal">?</button></view></view>
+ <view class="section-header"><view class="section-title"><image src="/assets/icons/dots-orange.svg" style="width:14px;height:6px"/>火山大模型 · 按量付费<view class="section-help-btn" bindtap="openGuideModal">?</view></view></view>
  <view class="card">
   <view class="field"><view class="field-head">语言模型</view>
    <picker mode="selector" range="{{modelOptions}}" range-key="label" value="{{modelIndex}}" bindchange="pickModel">
@@ -197,7 +197,7 @@
   <view class="guide-modal-desc">火山引擎开通与密钥配置方法详见以下网址（建议在电脑浏览器打开）：</view>
   <view class="guide-url-row">
    <text class="guide-url-text">docs.neotalkie.com</text>
-   <button class="guide-copy-btn" bindtap="copyGuideUrl">复制</button>
+   <view class="guide-copy-btn" bindtap="copyGuideUrl">复制</view>
   </view>
   <button class="btn primary full" bindtap="closeGuideModal">我知道了</button>
  </view>
