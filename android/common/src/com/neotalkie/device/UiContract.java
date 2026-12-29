@@ -160,7 +160,7 @@ final class UiContract {
   static final String T_MENU_ENTER="MENU 进入";
   static final String T_DEVICE_SETTINGS="设备管理";
   static final String T_BLE_TITLE="手机配置";
-  static final String T_BLE_ENTRY="配置本机";
+  static final String T_BLE_ENTRY="配置模式";
   static final String T_BLE_STARTING="正在开启蓝牙";
   static final String T_BLE_READY="等待手机连接";
   static final String T_BLE_SCAN="打开\"喂喂有回音\"小程序";
